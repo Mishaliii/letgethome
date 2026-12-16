@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+.env
+.env.local
+apps/backend/src/generated/
+*.tsbuildinfo
+.DS_Store

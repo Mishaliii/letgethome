@@ -1,0 +1,81 @@
+export enum UserRole {
+  GUEST = 'GUEST',
+  OWNER = 'OWNER',
+  ADMIN = 'ADMIN',
+}
+
+export enum OwnerStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  SUSPENDED = 'SUSPENDED',
+}
+
+export enum PropertyType {
+  HOTEL = 'HOTEL',
+  VILLA = 'VILLA',
+  HOMESTAY = 'HOMESTAY',
+  APARTMENT = 'APARTMENT',
+}
+
+export enum PropertyStatus {
+  DRAFT = 'DRAFT',
+  PENDING_REVIEW = 'PENDING_REVIEW',
+  ACTIVE = 'ACTIVE',
+  SUSPENDED = 'SUSPENDED',
+}
+
+export enum RatePlanType {
+  HOURLY = 'HOURLY',
+  DAILY = 'DAILY',
+}
+
+export enum BookingStatus {
+  HELD = 'HELD',
+  CONFIRMED = 'CONFIRMED',
+  CANCELLED = 'CANCELLED',
+  COMPLETED = 'COMPLETED',
+  NO_SHOW = 'NO_SHOW',
+}
+
+export enum PaymentStatus {
+  CREATED = 'CREATED',
+  CAPTURED = 'CAPTURED',
+  FAILED = 'FAILED',
+}
+
+export enum LedgerEntryType {
+  BOOKING_CREDIT = 'BOOKING_CREDIT',
+  COMMISSION_DEBIT = 'COMMISSION_DEBIT',
+  GST_DEBIT = 'GST_DEBIT',
+  CANCELLATION_REVERSAL = 'CANCELLATION_REVERSAL',
+  PAYOUT_DEBIT = 'PAYOUT_DEBIT',
+  ADJUSTMENT = 'ADJUSTMENT',
+}
+
+export enum WalletLedgerEntryType {
+  CASHBACK_CREDIT = 'CASHBACK_CREDIT',
+  REFUND_CREDIT = 'REFUND_CREDIT',
+  GIFT_CARD_REDEEM = 'GIFT_CARD_REDEEM',
+  REFERRAL_CREDIT = 'REFERRAL_CREDIT',
+  BOOKING_DEBIT = 'BOOKING_DEBIT',
+  REVERSAL = 'REVERSAL',
+}
+
+export enum GiftCardStatus {
+  PENDING_PAYMENT = 'PENDING_PAYMENT',
+  ACTIVE = 'ACTIVE',
+  REDEEMED = 'REDEEMED',
+  EXPIRED = 'EXPIRED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum CallbackStatus {
+  NEW = 'NEW',
+  CONTACTED = 'CONTACTED',
+  CLOSED = 'CLOSED',
+}
+
+export interface HealthResponse {
+  status: 'ok';
+  service: string;
+}

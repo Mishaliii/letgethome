@@ -1,0 +1,130 @@
+model RoomBlock {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @map("room_id") @db.Uuid
+  startAt   DateTime @map("start_at") @db.Timestamptz
+  endAt     DateTime @map("end_at") @db.Timestamptz
+  reason    String?
+  createdBy String   @map("created_by") @db.Uuid
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  creator   User     @relation(fields: [createdBy], references: [id])
+  @@index([roomId, startAt, endAt])
+  @@map("room_blocks")
+}
+
+model Booking {
+  id               String            @id @default(uuid()) @db.Uuid
+  referenceCode    String            @unique @map("reference_code")
+  guestId          String            @map("guest_id") @db.Uuid
+  roomId           String            @map("room_id") @db.Uuid
+  ratePlanId       String            @map("rate_plan_id") @db.Uuid
+  bookingType      RatePlanType      @map("booking_type")
+  status           BookingStatus     @default(HELD)
+  startAt          DateTime          @map("start_at") @db.Timestamptz
+  endAt            DateTime          @map("end_at") @db.Timestamptz
+  bufferEndAt      DateTime          @map("buffer_end_at") @db.Timestamptz
+  baseAmountPaise  Int               @map("base_amount_paise")
+  discountPaise    Int               @default(0) @map("discount_paise")
+  walletUsedPaise  Int               @default(0) @map("wallet_used_paise")
+  gstPaise         Int               @map("gst_paise")
+  totalAmountPaise Int               @map("total_amount_paise")
+  commissionPaise  Int               @map("commission_paise")
+  couponId         String?           @map("coupon_id") @db.Uuid
+  holdExpiresAt    DateTime?         @map("hold_expires_at") @db.Timestamptz
+  guestIdType      String?           @map("guest_id_type")
+  guestIdNumber    String?           @map("guest_id_number")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  guest            User              @relation(fields: [guestId], references: [id])
+  room             Room              @relation(fields: [roomId], references: [id])
+  ratePlan         RatePlan          @relation(fields: [ratePlanId], references: [id])
+  coupon           Coupon?           @relation(fields: [couponId], references: [id])
+  payments         Payment[]
+  refunds          Refund[]
+  ledgerEntries    LedgerEntry[]
+  couponRedemption CouponRedemption?
+  review           Review?
+  @@index([guestId, createdAt(sort: Desc)])
+  @@index([status, holdExpiresAt])
+  @@map("bookings")
+}
+
+model IdempotencyKey {
+  key            String   @id
+  scope          String
+  requestHash    String   @map("request_hash")
+  responseStatus Int      @map("response_status")
+  responseBody   Json     @map("response_body")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@map("idempotency_keys")
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  bookingId         String?       @map("booking_id") @db.Uuid
+  provider          String
+  providerOrderId   String        @unique @map("provider_order_id")
+  providerPaymentId String?       @unique @map("provider_payment_id")
+  amountPaise       Int           @map("amount_paise")
+  status            PaymentStatus @default(CREATED)
+  rawPayload        Json?         @map("raw_payload")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  booking           Booking?      @relation(fields: [bookingId], references: [id])
+  refunds           Refund[]
+  giftCard          GiftCard?
+  @@map("payments")
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  paymentId        String       @map("payment_id") @db.Uuid
+  bookingId        String       @map("booking_id") @db.Uuid
+  providerRefundId String?      @unique @map("provider_refund_id")
+  amountPaise      Int          @map("amount_paise")
+  status           RefundStatus @default(PENDING)
+  reason           String?
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  payment          Payment      @relation(fields: [paymentId], references: [id])
+  booking          Booking      @relation(fields: [bookingId], references: [id])
+  @@map("refunds")
+}
+
+model LedgerEntry {
+  id          String          @id @default(uuid()) @db.Uuid
+  ownerId     String          @map("owner_id") @db.Uuid
+  bookingId   String?         @map("booking_id") @db.Uuid
+  payoutId    String?         @map("payout_id") @db.Uuid
+  entryType   LedgerEntryType @map("entry_type")
+  amountPaise BigInt          @map("amount_paise")
+  description String
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  owner       OwnerProfile    @relation(fields: [ownerId], references: [id])
+  booking     Booking?        @relation(fields: [bookingId], references: [id])
+  payout      Payout?         @relation(fields: [payoutId], references: [id])
+  payoutItems PayoutItem[]
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@map("ledger_entries")
+}
+
+model Payout {
+  id          String        @id @default(uuid()) @db.Uuid
+  ownerId     String        @map("owner_id") @db.Uuid
+  totalPaise  BigInt        @map("total_paise")
+  status      PayoutStatus  @default(PENDING)
+  referenceNo String?       @map("reference_no")
+  createdBy   String        @map("created_by") @db.Uuid
+  paidAt      DateTime?     @map("paid_at") @db.Timestamptz
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  owner       OwnerProfile  @relation(fields: [ownerId], references: [id])
+  entries     LedgerEntry[]
+  items       PayoutItem[]
+  @@map("payouts")
+}
+
+model PayoutItem {
+  id            String      @id @default(uuid()) @db.Uuid
+  payoutId      String      @map("payout_id") @db.Uuid
+  ledgerEntryId String      @map("ledger_entry_id") @db.Uuid
+  payout        Payout      @relation(fields: [payoutId], references: [id])
+  ledgerEntry   LedgerEntry @relation(fields: [ledgerEntryId], references: [id])
+  @@map("payout_items")
+}

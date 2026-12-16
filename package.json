@@ -1,0 +1,14 @@
+{
+  "name": "letgethome",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter @letgethome/backend test",
+    "db:generate": "pnpm --filter @letgethome/backend db:generate",
+    "db:migrate": "pnpm --filter @letgethome/backend db:migrate",
+    "db:seed": "pnpm --filter @letgethome/backend db:seed"
+  }
+}

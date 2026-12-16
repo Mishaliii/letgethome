@@ -1,0 +1,117 @@
+enum UserRole {
+  GUEST
+  OWNER
+  ADMIN
+}
+
+enum OwnerStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
+enum PropertyType {
+  HOTEL
+  VILLA
+  HOMESTAY
+  APARTMENT
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  SUSPENDED
+}
+
+enum DocumentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum RatePlanType {
+  HOURLY
+  DAILY
+}
+
+enum BookingStatus {
+  HELD
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  CREATED
+  CAPTURED
+  FAILED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum LedgerEntryType {
+  BOOKING_CREDIT
+  COMMISSION_DEBIT
+  GST_DEBIT
+  CANCELLATION_REVERSAL
+  PAYOUT_DEBIT
+  ADJUSTMENT
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum WalletLedgerEntryType {
+  CASHBACK_CREDIT
+  REFUND_CREDIT
+  GIFT_CARD_REDEEM
+  REFERRAL_CREDIT
+  BOOKING_DEBIT
+  REVERSAL
+}
+
+enum DiscountType {
+  PERCENT
+  FLAT_PAISE
+}
+
+enum GiftCardStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  REDEEMED
+  EXPIRED
+  CANCELLED
+}
+
+enum ReferralStatus {
+  PENDING
+  QUALIFIED
+  CREDITED
+}
+
+enum CallbackSource {
+  HOME_FORM
+  FOOTER
+  CHATBOT
+}
+
+enum CallbackStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+  TOOL
+}

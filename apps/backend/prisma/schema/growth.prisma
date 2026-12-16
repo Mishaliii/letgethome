@@ -1,0 +1,222 @@
+model Wallet {
+  id           String         @id @default(uuid()) @db.Uuid
+  userId       String         @unique @map("user_id") @db.Uuid
+  balancePaise BigInt         @default(0) @map("balance_paise")
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  user         User           @relation(fields: [userId], references: [id])
+  entries      WalletLedger[]
+  @@map("wallets")
+}
+
+model WalletLedger {
+  id            String                @id @default(uuid()) @db.Uuid
+  walletId      String                @map("wallet_id") @db.Uuid
+  entryType     WalletLedgerEntryType @map("entry_type")
+  amountPaise   BigInt                @map("amount_paise")
+  referenceType String                @map("reference_type")
+  referenceId   String                @map("reference_id") @db.Uuid
+  description   String
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  wallet        Wallet                @relation(fields: [walletId], references: [id])
+  @@index([walletId, createdAt(sort: Desc)])
+  @@map("wallet_ledger")
+}
+
+model Coupon {
+  id               String             @id @default(uuid()) @db.Uuid
+  code             String             @unique
+  discountType     DiscountType       @map("discount_type")
+  value            Int
+  maxDiscountPaise Int?               @map("max_discount_paise")
+  minBookingPaise  Int                @default(0) @map("min_booking_paise")
+  maxUses          Int?               @map("max_uses")
+  perUserLimit     Int                @default(1) @map("per_user_limit")
+  usedCount        Int                @default(0) @map("used_count")
+  validFrom        DateTime           @map("valid_from") @db.Timestamptz
+  validTo          DateTime           @map("valid_to") @db.Timestamptz
+  isActive         Boolean            @default(true) @map("is_active")
+  bookings         Booking[]
+  redemptions      CouponRedemption[]
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id            String   @id @default(uuid()) @db.Uuid
+  couponId      String   @map("coupon_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  bookingId     String   @unique @map("booking_id") @db.Uuid
+  discountPaise Int      @map("discount_paise")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  coupon        Coupon   @relation(fields: [couponId], references: [id])
+  user          User     @relation(fields: [userId], references: [id])
+  booking       Booking  @relation(fields: [bookingId], references: [id])
+  @@index([couponId, userId])
+  @@map("coupon_redemptions")
+}
+
+model GiftCard {
+  id             String         @id @default(uuid()) @db.Uuid
+  code           String         @unique
+  amountPaise    Int            @map("amount_paise")
+  purchaserId    String         @map("purchaser_id") @db.Uuid
+  recipientEmail String         @map("recipient_email")
+  paymentId      String?        @unique @map("payment_id") @db.Uuid
+  status         GiftCardStatus @default(PENDING_PAYMENT)
+  redeemedBy     String?        @map("redeemed_by") @db.Uuid
+  redeemedAt     DateTime?      @map("redeemed_at") @db.Timestamptz
+  expiresAt      DateTime       @map("expires_at") @db.Timestamptz
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  purchaser      User           @relation("GiftCardPurchaser", fields: [purchaserId], references: [id])
+  redeemer       User?          @relation("GiftCardRedeemer", fields: [redeemedBy], references: [id])
+  payment        Payment?       @relation(fields: [paymentId], references: [id])
+  @@map("gift_cards")
+}
+
+model Referral {
+  id          String         @id @default(uuid()) @db.Uuid
+  referrerId  String         @map("referrer_id") @db.Uuid
+  refereeId   String         @unique @map("referee_id") @db.Uuid
+  status      ReferralStatus @default(PENDING)
+  rewardPaise Int            @map("reward_paise")
+  creditedAt  DateTime?      @map("credited_at") @db.Timestamptz
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  referrer    User           @relation("Referrer", fields: [referrerId], references: [id])
+  referee     User           @relation("Referee", fields: [refereeId], references: [id])
+  @@map("referrals")
+}
+
+model Callback {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String?        @map("user_id") @db.Uuid
+  name      String
+  phone     String
+  city      String?
+  topic     String?
+  source    CallbackSource
+  status    CallbackStatus @default(NEW)
+  notes     String?
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  user      User?          @relation(fields: [userId], references: [id])
+  @@map("callbacks")
+}
+
+model ChatSession {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String?       @map("user_id") @db.Uuid
+  guestToken String?       @map("guest_token")
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  user       User?         @relation(fields: [userId], references: [id])
+  messages   ChatMessage[]
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id            String      @id @default(uuid()) @db.Uuid
+  sessionId     String      @map("session_id") @db.Uuid
+  role          ChatRole
+  content       String
+  toolCallsJson Json?       @map("tool_calls_json")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  session       ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@map("chat_messages")
+}
+
+model FaqEntry {
+  id        String  @id @default(uuid()) @db.Uuid
+  slug      String  @unique
+  category  String
+  question  String
+  answer    String
+  isActive  Boolean @default(true) @map("is_active")
+  sortOrder Int     @default(0) @map("sort_order")
+  @@map("faq_entries")
+}
+
+model Wishlist {
+  userId     String   @map("user_id") @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@id([userId, propertyId])
+  @@map("wishlist")
+}
+
+model RecentlyViewed {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  guestToken String?  @map("guest_token")
+  propertyId String   @map("property_id") @db.Uuid
+  viewedAt   DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@index([userId, viewedAt(sort: Desc)])
+  @@map("recently_viewed")
+}
+
+model Collection {
+  id        String           @id @default(uuid()) @db.Uuid
+  slug      String           @unique
+  title     String
+  subtitle  String?
+  isActive  Boolean          @default(true) @map("is_active")
+  sortOrder Int              @default(0) @map("sort_order")
+  items     CollectionItem[]
+  @@map("collections")
+}
+
+model CollectionItem {
+  collectionId String     @map("collection_id") @db.Uuid
+  propertyId   String     @map("property_id") @db.Uuid
+  sortOrder    Int        @default(0) @map("sort_order")
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  property     Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@id([collectionId, propertyId])
+  @@map("collection_items")
+}
+
+model Review {
+  id         String   @id @default(uuid()) @db.Uuid
+  bookingId  String   @unique @map("booking_id") @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  guestId    String   @map("guest_id") @db.Uuid
+  rating     Int      @db.SmallInt
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  booking    Booking  @relation(fields: [bookingId], references: [id])
+  property   Property @relation(fields: [propertyId], references: [id])
+  guest      User     @relation(fields: [guestId], references: [id])
+  @@map("reviews")
+}
+
+model ContentBanner {
+  id        String  @id @default(uuid()) @db.Uuid
+  title     String
+  subtitle  String?
+  imageKey  String  @map("image_key")
+  targetUrl String  @map("target_url")
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+  @@map("content_banners")
+}
+
+model AdminSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  @@map("admin_settings")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  actor      User?    @relation(fields: [actorId], references: [id])
+  @@map("audit_logs")
+}

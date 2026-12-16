@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              String            @id @default(uuid()) @db.Uuid
+  email           String            @unique
+  phone           String?           @unique
+  passwordHash    String?           @map("password_hash")
+  name            String
+  role            UserRole          @default(GUEST)
+  referralCode    String            @unique @map("referral_code")
+  isActive        Boolean           @default(true) @map("is_active")
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  ownerProfile    OwnerProfile?
+  wallet          Wallet?
+  bookings        Booking[]
+  reviews         Review[]
+  wishlist        Wishlist[]
+  recentlyViewed  RecentlyViewed[]
+  chatSessions    ChatSession[]
+  callbacks       Callback[]
+  couponUses      CouponRedemption[]
+  purchasedCards  GiftCard[]        @relation("GiftCardPurchaser")
+  redeemedCards   GiftCard[]        @relation("GiftCardRedeemer")
+  referralsSent   Referral[]        @relation("Referrer")
+  referralRecv    Referral?         @relation("Referee")
+  roomBlocks      RoomBlock[]
+  auditLogs       AuditLog[]
+  @@map("users")
+}
+
+model OwnerProfile {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @unique @map("user_id") @db.Uuid
+  businessName    String        @map("business_name")
+  status          OwnerStatus   @default(PENDING)
+  bankAccountJson Json?         @map("bank_account_json")
+  approvedBy      String?       @map("approved_by") @db.Uuid
+  approvedAt      DateTime?     @map("approved_at") @db.Timestamptz
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  user            User          @relation(fields: [userId], references: [id])
+  properties      Property[]
+  documents       Document[]
+  ledgerEntries   LedgerEntry[]
+  payouts         Payout[]
+  @@map("owner_profiles")
+}
+
+model City {
+  id         String     @id @default(uuid()) @db.Uuid
+  name       String
+  slug       String     @unique
+  isActive   Boolean    @default(true) @map("is_active")
+  areas      Area[]
+  properties Property[]
+  @@map("cities")
+}
+
+model Area {
+  id         String     @id @default(uuid()) @db.Uuid
+  cityId     String     @map("city_id") @db.Uuid
+  name       String
+  slug       String
+  city       City       @relation(fields: [cityId], references: [id])
+  properties Property[]
+  @@unique([cityId, slug])
+  @@map("areas")
+}
+
+model Property {
+  id             String            @id @default(uuid()) @db.Uuid
+  ownerId        String            @map("owner_id") @db.Uuid
+  referenceCode  String            @unique @map("reference_code")
+  name           String
+  type           PropertyType
+  description    String
+  addressLine    String            @map("address_line")
+  areaId         String            @map("area_id") @db.Uuid
+  cityId         String            @map("city_id") @db.Uuid
+  lat            Float
+  lng            Float
+  status         PropertyStatus    @default(DRAFT)
+  verified       Boolean           @default(false)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  owner          OwnerProfile      @relation(fields: [ownerId], references: [id])
+  city           City              @relation(fields: [cityId], references: [id])
+  area           Area              @relation(fields: [areaId], references: [id])
+  rooms          Room[]
+  photos         PropertyPhoto[]
+  amenities      PropertyAmenity[]
+  documents      Document[]
+  reviews        Review[]
+  wishlists      Wishlist[]
+  recentlyViewed RecentlyViewed[]
+  collections    CollectionItem[]
+  @@index([cityId, status, verified])
+  @@index([ownerId])
+  @@map("properties")
+}
+
+model Amenity {
+  id         String            @id @default(uuid()) @db.Uuid
+  code       String            @unique
+  label      String
+  icon       String
+  properties PropertyAmenity[]
+  @@map("amenities")
+}
+
+model PropertyAmenity {
+  propertyId String   @map("property_id") @db.Uuid
+  amenityId  String   @map("amenity_id") @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity    Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  @@id([propertyId, amenityId])
+  @@map("property_amenities")
+}
+
+model PropertyPhoto {
+  id         String   @id @default(uuid()) @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  storageKey String   @map("storage_key")
+  url        String
+  sortOrder  Int      @default(0) @map("sort_order")
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@map("property_photos")
+}
+
+model Room {
+  id          String      @id @default(uuid()) @db.Uuid
+  propertyId  String      @map("property_id") @db.Uuid
+  name        String
+  roomType    String      @map("room_type")
+  maxGuests   Int         @map("max_guests")
+  bedSummary  String      @map("bed_summary")
+  bathSummary String      @map("bath_summary")
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  property    Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  photos      RoomPhoto[]
+  ratePlans   RatePlan[]
+  blocks      RoomBlock[]
+  bookings    Booking[]
+  @@index([propertyId, isActive])
+  @@map("rooms")
+}
+
+model RoomPhoto {
+  id         String @id @default(uuid()) @db.Uuid
+  roomId     String @map("room_id") @db.Uuid
+  storageKey String @map("storage_key")
+  url        String
+  sortOrder  Int    @default(0) @map("sort_order")
+  room       Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  @@map("room_photos")
+}
+
+model RatePlan {
+  id         String       @id @default(uuid()) @db.Uuid
+  roomId     String       @map("room_id") @db.Uuid
+  type       RatePlanType
+  slotHours  Int?         @map("slot_hours")
+  minHours   Int?         @map("min_hours")
+  pricePaise Int          @map("price_paise")
+  activeDays Int[]        @map("active_days")
+  isActive   Boolean      @default(true) @map("is_active")
+  room       Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  bookings   Booking[]
+  @@index([roomId, type, isActive])
+  @@map("rate_plans")
+}
+
+model Document {
+  id         String         @id @default(uuid()) @db.Uuid
+  ownerId    String         @map("owner_id") @db.Uuid
+  propertyId String?        @map("property_id") @db.Uuid
+  docType    String         @map("doc_type")
+  storageKey String         @map("storage_key")
+  status     DocumentStatus @default(PENDING)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  owner      OwnerProfile   @relation(fields: [ownerId], references: [id])
+  property   Property?      @relation(fields: [propertyId], references: [id])
+  @@map("documents")
+}
