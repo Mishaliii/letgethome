@@ -1,5 +1,8 @@
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import type { HealthResponse } from '@letgethome/types';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { UsersModule } from './modules/users/users.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 import { PrismaService } from './prisma/prisma.service.js';
 
 @Controller('health')
@@ -22,8 +25,7 @@ export class HealthController {
 }
 
 @Module({
+  imports: [PrismaModule, AuthModule, UsersModule],
   controllers: [HealthController],
-  providers: [PrismaService],
-  exports: [PrismaService],
 })
 export class AppModule {}

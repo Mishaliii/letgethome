@@ -1,0 +1,26 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { AuthRepository } from '../auth.repository.js';
+import type { AuthenticatedUser } from '../decorators/current-user.decorator.js';
+
+@Injectable()
+export class ApprovedOwnerGuard implements CanActivate {
+  constructor(private readonly authRepo: AuthRepository) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<{ user?: AuthenticatedUser }>();
+    if (!request.user || request.user.role !== 'OWNER') {
+      throw new ForbiddenException('Owner access required');
+    }
+
+    const profile = await this.authRepo.findUserProfileById(request.user.userId);
+    if (!profile?.ownerProfile || profile.ownerProfile.status !== 'APPROVED') {
+      throw new ForbiddenException('Owner account is pending approval');
+    }
+    return true;
+  }
+}
