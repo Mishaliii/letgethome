@@ -69,6 +69,7 @@ model OwnerProfile {
   userId          String        @unique @map("user_id") @db.Uuid
   businessName    String        @map("business_name")
   status          OwnerStatus   @default(PENDING)
+  rejectionReason String?       @map("rejection_reason")
   bankAccountJson Json?         @map("bank_account_json")
   approvedBy      String?       @map("approved_by") @db.Uuid
   approvedAt      DateTime?     @map("approved_at") @db.Timestamptz
@@ -114,9 +115,12 @@ model Property {
   cityId         String            @map("city_id") @db.Uuid
   lat            Float
   lng            Float
-  status         PropertyStatus    @default(DRAFT)
-  verified       Boolean           @default(false)
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  status          PropertyStatus    @default(DRAFT)
+  verified        Boolean           @default(false)
+  rejectionReason String?           @map("rejection_reason")
+  checkinTime     String?           @map("checkin_time")
+  checkoutTime    String?           @map("checkout_time")
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
   owner          OwnerProfile      @relation(fields: [ownerId], references: [id])
   city           City              @relation(fields: [cityId], references: [id])
@@ -157,6 +161,7 @@ model PropertyPhoto {
   propertyId String   @map("property_id") @db.Uuid
   storageKey String   @map("storage_key")
   url        String
+  isCover    Boolean  @default(false) @map("is_cover")
   sortOrder  Int      @default(0) @map("sort_order")
   property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   @@map("property_photos")
@@ -186,8 +191,9 @@ model RoomPhoto {
   roomId     String @map("room_id") @db.Uuid
   storageKey String @map("storage_key")
   url        String
-  sortOrder  Int    @default(0) @map("sort_order")
-  room       Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  isCover    Boolean @default(false) @map("is_cover")
+  sortOrder  Int     @default(0) @map("sort_order")
+  room       Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
   @@map("room_photos")
 }
 

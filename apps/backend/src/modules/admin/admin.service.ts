@@ -1,0 +1,62 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service.js';
+import { AdminRepository } from './admin.repository.js';
+
+@Injectable()
+export class AdminService {
+  constructor(
+    private readonly repo: AdminRepository,
+    private readonly audit: AuditService,
+  ) {}
+
+  async approveOwner(adminUserId: string, ownerId: string) {
+    const owner = await this.repo.findOwnerById(ownerId);
+    if (!owner) throw new NotFoundException('Owner not found');
+    const updated = await this.repo.approveOwner(ownerId, adminUserId);
+    await this.audit.record({ actorId: adminUserId, action: 'OWNER_APPROVED', entityType: 'OwnerProfile', entityId: ownerId });
+    return updated;
+  }
+
+  async rejectOwner(adminUserId: string, ownerId: string, reason: string) {
+    const owner = await this.repo.findOwnerById(ownerId);
+    if (!owner) throw new NotFoundException('Owner not found');
+    const updated = await this.repo.rejectOwner(ownerId, reason);
+    await this.audit.record({ actorId: adminUserId, action: 'OWNER_REJECTED', entityType: 'OwnerProfile', entityId: ownerId, metadata: { reason } });
+    return updated;
+  }
+
+  async approveProperty(adminUserId: string, propertyId: string) {
+    const prop = await this.repo.findPropertyById(propertyId);
+    if (!prop) throw new NotFoundException('Property not found');
+    const updated = await this.repo.approveProperty(propertyId);
+    await this.audit.record({ actorId: adminUserId, action: 'PROPERTY_APPROVED', entityType: 'Property', entityId: propertyId });
+    return updated;
+  }
+
+  async rejectProperty(adminUserId: string, propertyId: string, reason: string) {
+    const prop = await this.repo.findPropertyById(propertyId);
+    if (!prop) throw new NotFoundException('Property not found');
+    const updated = await this.repo.rejectProperty(propertyId, reason);
+    await this.audit.record({ actorId: adminUserId, action: 'PROPERTY_REJECTED', entityType: 'Property', entityId: propertyId, metadata: { reason } });
+    return updated;
+  }
+
+  async verifyDocument(adminUserId: string, documentId: string, status: 'VERIFIED' | 'REJECTED') {
+    const doc = await this.repo.findDocumentById(documentId);
+    if (!doc) throw new NotFoundException('Document not found');
+    const updated = await this.repo.updateDocumentStatus(documentId, status);
+    await this.audit.record({ actorId: adminUserId, action: `DOCUMENT_${status}`, entityType: 'Document', entityId: documentId });
+    return updated;
+  }
+
+  async verifyProperty(adminUserId: string, propertyId: string, verified: boolean) {
+    const prop = await this.repo.findPropertyById(propertyId);
+    if (!prop) throw new NotFoundException('Property not found');
+    if (verified && !prop.documents.some((d) => d.status === 'VERIFIED')) {
+      throw new BadRequestException('At least one VERIFIED document is required before verifying a property');
+    }
+    const updated = await this.repo.setPropertyVerified(propertyId, verified);
+    await this.audit.record({ actorId: adminUserId, action: 'PROPERTY_VERIFIED_UPDATED', entityType: 'Property', entityId: propertyId, metadata: { verified } });
+    return updated;
+  }
+}

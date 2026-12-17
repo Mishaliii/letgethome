@@ -105,3 +105,28 @@ export interface AuthResponse {
   accessToken: string;
   user: UserProfileResponse;
 }
+
+export interface UploadedFileResponse {
+  storageKey: string;
+  url: string;
+}
+
+export interface PropertySummaryResponse {
+  id: string;
+  referenceCode: string;
+  name: string;
+  type: PropertyType;
+  cityName: string;
+  areaName: string;
+  verified: boolean;
+  coverPhotoUrl: string | null;
+  minHourlyPaise: number | null;
+  minDailyPaise: number | null;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
