@@ -3,8 +3,10 @@ import type { HealthResponse } from '@letgethome/types';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { AvailabilityModule } from './modules/availability/availability.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { PropertiesModule } from './modules/properties/properties.module.js';
+import { SearchModule } from './modules/search/search.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PrismaService } from './prisma/prisma.service.js';
@@ -29,7 +31,7 @@ export class HealthController {
 }
 
 @Module({
-  imports: [PrismaModule, AuditModule, AuthModule, UsersModule, FilesModule, PropertiesModule, AdminModule],
+  imports: [PrismaModule, AuditModule, AuthModule, UsersModule, FilesModule, PropertiesModule, AdminModule, AvailabilityModule, SearchModule],
   controllers: [HealthController],
 })
 export class AppModule {}
