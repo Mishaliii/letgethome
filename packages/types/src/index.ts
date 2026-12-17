@@ -130,3 +130,44 @@ export interface PaginatedResponse<T> {
   page: number;
   limit: number;
 }
+
+export interface AvailableRatePlanItem {
+  id: string;
+  type: RatePlanType;
+  slotHours: number | null;
+  minHours: number | null;
+  pricePaise: number;
+}
+
+export interface AvailableRoomItem {
+  roomId: string;
+  name: string;
+  roomType: string;
+  maxGuests: number;
+  ratePlans: AvailableRatePlanItem[];
+}
+
+export interface PropertyAvailabilityResponse {
+  propertyId: string;
+  referenceCode: string;
+  window: {
+    startAt: string;
+    endAt: string;
+    bufferEndAt: string;
+    cleaningBufferMinutes: number;
+  };
+  availableRooms: AvailableRoomItem[];
+}
+
+export interface SearchStayItem extends PropertySummaryResponse {
+  lat: number;
+  lng: number;
+  distanceKm: number | null;
+}
+
+export type SearchStaysResponse = PaginatedResponse<SearchStayItem>;
+
+export interface AutocompleteResponse {
+  cities: Array<{ id: string; name: string; slug: string }>;
+  areas: Array<{ id: string; name: string; slug: string; cityName: string; citySlug: string }>;
+}
