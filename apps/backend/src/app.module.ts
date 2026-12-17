@@ -4,6 +4,8 @@ import { AdminModule } from './modules/admin/admin.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AvailabilityModule } from './modules/availability/availability.module.js';
+import { CallbacksModule } from './modules/callbacks/callbacks.module.js';
+import { CouponsModule } from './modules/coupons/coupons.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { PropertiesModule } from './modules/properties/properties.module.js';
 import { SearchModule } from './modules/search/search.module.js';
@@ -31,7 +33,19 @@ export class HealthController {
 }
 
 @Module({
-  imports: [PrismaModule, AuditModule, AuthModule, UsersModule, FilesModule, PropertiesModule, AdminModule, AvailabilityModule, SearchModule],
+  imports: [
+    PrismaModule,
+    AuditModule,
+    AuthModule,
+    UsersModule,
+    FilesModule,
+    PropertiesModule,
+    AdminModule,
+    AvailabilityModule,
+    SearchModule,
+    CouponsModule,
+    CallbacksModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}
