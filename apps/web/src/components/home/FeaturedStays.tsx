@@ -56,7 +56,7 @@ export function FeaturedStays({ stays, loading, error, heading }: FeaturedStaysP
                   </span>
                   {stay.verified && (
                     <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[var(--color-ink)] shadow-xs">
-                      <img src="/brand/badge.jpeg" alt="Verified property" className="h-4 w-4 object-contain" />
+                      <img src="/brand/badge.png" alt="Verified property" className="h-4 w-4 object-contain" />
                       Verified
                     </span>
                   )}

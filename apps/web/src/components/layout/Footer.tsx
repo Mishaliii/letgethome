@@ -48,7 +48,7 @@ export function Footer() {
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[var(--color-input-border)] pt-6 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-6">
             <img
-              src="/brand/logo.jpeg"
+              src="/brand/logo.png"
               alt="Let Get Home"
               className="h-9 w-auto object-contain"
             />
