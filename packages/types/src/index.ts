@@ -80,3 +80,28 @@ export interface HealthResponse {
   service: string;
   database: 'up' | 'down';
 }
+
+export interface OtpRequestDto {
+  email: string;
+}
+
+export interface OtpVerifyDto {
+  email: string;
+  code: string;
+  role?: UserRole.GUEST | UserRole.OWNER;
+  name?: string;
+  businessName?: string;
+}
+
+export interface UserProfileResponse {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  ownerStatus?: OwnerStatus;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  user: UserProfileResponse;
+}
