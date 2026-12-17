@@ -1,0 +1,61 @@
+import { Body, Controller, Param, Patch, UseGuards } from '@nestjs/common';
+import { UserRole } from '@letgethome/types';
+import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { AdminService } from './admin.service.js';
+import { RejectReasonDto, VerifyDocumentDto, VerifyPropertyDto } from './dto/admin.dto.js';
+
+@Controller('admin')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN)
+export class AdminController {
+  constructor(private readonly service: AdminService) {}
+
+  @Patch('owners/:id/approve')
+  approveOwner(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string) {
+    return this.service.approveOwner(admin.userId, id);
+  }
+
+  @Patch('owners/:id/reject')
+  rejectOwner(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: RejectReasonDto,
+  ) {
+    return this.service.rejectOwner(admin.userId, id, dto.reason);
+  }
+
+  @Patch('properties/:id/approve')
+  approveProperty(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string) {
+    return this.service.approveProperty(admin.userId, id);
+  }
+
+  @Patch('properties/:id/reject')
+  rejectProperty(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: RejectReasonDto,
+  ) {
+    return this.service.rejectProperty(admin.userId, id, dto.reason);
+  }
+
+  @Patch('documents/:id/verify')
+  verifyDocument(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: VerifyDocumentDto,
+  ) {
+    return this.service.verifyDocument(admin.userId, id, dto.status);
+  }
+
+  @Patch('properties/:id/verify')
+  verifyProperty(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: VerifyPropertyDto,
+  ) {
+    return this.service.verifyProperty(admin.userId, id, dto.verified);
+  }
+}

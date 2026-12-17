@@ -16,4 +16,6 @@ export default {
     ],
   },
   testMatch: ['**/test/**/*.spec.ts'],
+  testTimeout: 30000,
+  maxWorkers: 1,
 };

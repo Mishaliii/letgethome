@@ -1,0 +1,256 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import type {
+  AttachPhotoDto,
+  CreatePropertyDto,
+  CreateRoomDto,
+  RatePlanItemDto,
+  UpdatePropertyDto,
+  UpdateRoomDto,
+} from './dto/property.dto.js';
+
+@Injectable()
+export class PropertiesRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findOwnerByUserId(userId: string) {
+    return this.prisma.client.ownerProfile.findUnique({ where: { userId } });
+  }
+
+  listByOwner(ownerId: string) {
+    return this.prisma.client.property.findMany({
+      where: { ownerId },
+      include: { photos: { orderBy: { sortOrder: 'asc' } }, rooms: { include: { ratePlans: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  findPropertyWithOwner(propertyId: string) {
+    return this.prisma.client.property.findUnique({
+      where: { id: propertyId },
+      include: { owner: true },
+    });
+  }
+
+  createProperty(ownerId: string, referenceCode: string, dto: CreatePropertyDto) {
+    return this.prisma.client.property.create({
+      data: {
+        ownerId,
+        referenceCode,
+        name: dto.name,
+        type: dto.type,
+        description: dto.description,
+        addressLine: dto.addressLine,
+        cityId: dto.cityId,
+        areaId: dto.areaId,
+        lat: dto.lat,
+        lng: dto.lng,
+        checkinTime: dto.checkinTime,
+        checkoutTime: dto.checkoutTime,
+        status: 'DRAFT',
+      },
+    });
+  }
+
+  updateProperty(id: string, dto: UpdatePropertyDto) {
+    return this.prisma.client.property.update({ where: { id }, data: dto });
+  }
+
+  submitProperty(id: string) {
+    return this.prisma.client.property.update({
+      where: { id },
+      data: { status: 'PENDING_REVIEW', rejectionReason: null },
+    });
+  }
+
+  async setAmenities(propertyId: string, amenityIds: string[]) {
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.propertyAmenity.deleteMany({ where: { propertyId } });
+      if (amenityIds.length > 0) {
+        await tx.propertyAmenity.createMany({
+          data: amenityIds.map((amenityId) => ({ propertyId, amenityId })),
+        });
+      }
+      return tx.propertyAmenity.findMany({ where: { propertyId }, include: { amenity: true } });
+    });
+  }
+
+  findRoomWithOwner(roomId: string) {
+    return this.prisma.client.room.findUnique({
+      where: { id: roomId },
+      include: { property: { include: { owner: true } } },
+    });
+  }
+
+  createRoom(propertyId: string, dto: CreateRoomDto) {
+    return this.prisma.client.room.create({ data: { propertyId, ...dto } });
+  }
+
+  updateRoom(roomId: string, dto: UpdateRoomDto) {
+    return this.prisma.client.room.update({ where: { id: roomId }, data: dto });
+  }
+
+  async replaceRatePlans(roomId: string, plans: RatePlanItemDto[]) {
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.ratePlan.deleteMany({ where: { roomId } });
+      await tx.ratePlan.createMany({
+        data: plans.map((p) => ({
+          roomId,
+          type: p.type,
+          slotHours: p.slotHours ?? null,
+          minHours: p.minHours ?? null,
+          pricePaise: p.pricePaise,
+          activeDays: p.activeDays,
+          isActive: p.isActive ?? true,
+        })),
+      });
+      return tx.ratePlan.findMany({ where: { roomId } });
+    });
+  }
+
+  createBlock(roomId: string, startAt: Date, endAt: Date, reason: string | undefined, createdBy: string) {
+    return this.prisma.client.roomBlock.create({
+      data: { roomId, startAt, endAt, reason, createdBy },
+    });
+  }
+
+  findBlockWithOwner(blockId: string) {
+    return this.prisma.client.roomBlock.findUnique({
+      where: { id: blockId },
+      include: { room: { include: { property: { include: { owner: true } } } } },
+    });
+  }
+
+  deleteBlock(blockId: string) {
+    return this.prisma.client.roomBlock.delete({ where: { id: blockId } });
+  }
+
+  async addPropertyPhoto(propertyId: string, dto: AttachPhotoDto) {
+    return this.prisma.client.$transaction(async (tx) => {
+      if (dto.isCover) {
+        await tx.propertyPhoto.updateMany({ where: { propertyId }, data: { isCover: false } });
+      }
+      return tx.propertyPhoto.create({
+        data: {
+          propertyId,
+          storageKey: dto.storageKey,
+          url: dto.url,
+          sortOrder: dto.sortOrder ?? 0,
+          isCover: dto.isCover ?? false,
+        },
+      });
+    });
+  }
+
+  async addRoomPhoto(roomId: string, dto: AttachPhotoDto) {
+    return this.prisma.client.$transaction(async (tx) => {
+      if (dto.isCover) {
+        await tx.roomPhoto.updateMany({ where: { roomId }, data: { isCover: false } });
+      }
+      return tx.roomPhoto.create({
+        data: {
+          roomId,
+          storageKey: dto.storageKey,
+          url: dto.url,
+          sortOrder: dto.sortOrder ?? 0,
+          isCover: dto.isCover ?? false,
+        },
+      });
+    });
+  }
+
+  findPropertyPhoto(photoId: string) {
+    return this.prisma.client.propertyPhoto.findUnique({
+      where: { id: photoId },
+      include: { property: { include: { owner: true } } },
+    });
+  }
+
+  findRoomPhoto(photoId: string) {
+    return this.prisma.client.roomPhoto.findUnique({
+      where: { id: photoId },
+      include: { room: { include: { property: { include: { owner: true } } } } },
+    });
+  }
+
+  async setPropertyCover(propertyId: string, photoId: string) {
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.propertyPhoto.updateMany({ where: { propertyId }, data: { isCover: false } });
+      return tx.propertyPhoto.update({ where: { id: photoId }, data: { isCover: true } });
+    });
+  }
+
+  async setRoomCover(roomId: string, photoId: string) {
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.roomPhoto.updateMany({ where: { roomId }, data: { isCover: false } });
+      return tx.roomPhoto.update({ where: { id: photoId }, data: { isCover: true } });
+    });
+  }
+
+  async listPublicProperties(citySlug?: string, page = 1, limit = 12) {
+    const where = {
+      status: 'ACTIVE' as const,
+      ...(citySlug ? { city: { slug: citySlug } } : {}),
+    };
+    const [items, total] = await Promise.all([
+      this.prisma.client.property.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          city: true,
+          area: true,
+          photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
+          rooms: { where: { isActive: true }, include: { ratePlans: { where: { isActive: true } } } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.client.property.count({ where }),
+    ]);
+    return { items, total };
+  }
+
+  findPublicProperty(slugOrId: string) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
+    return this.prisma.client.property.findFirst({
+      where: {
+        status: 'ACTIVE',
+        ...(isUuid ? { id: slugOrId } : { referenceCode: slugOrId }),
+      },
+      include: {
+        city: true,
+        area: true,
+        photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
+        amenities: { include: { amenity: true } },
+        rooms: {
+          where: { isActive: true },
+          include: {
+            photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
+            ratePlans: { where: { isActive: true } },
+          },
+        },
+      },
+    });
+  }
+
+  listPublicCollections() {
+    return this.prisma.client.collection.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      include: {
+        items: {
+          orderBy: { sortOrder: 'asc' },
+          include: {
+            property: {
+              include: {
+                city: true,
+                area: true,
+                photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1 },
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+}
