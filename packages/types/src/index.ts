@@ -78,4 +78,5 @@ export enum CallbackStatus {
 export interface HealthResponse {
   status: 'ok';
   service: string;
+  database: 'up' | 'down';
 }

@@ -55,14 +55,15 @@ sequenceDiagram
     actor Guest
     participant Book as Bookings
     participant PG as PostgreSQL (GiST)
-    participant Queue as BullMQ (Hold Expiry)
+    participant Queue as JobQueue (jobs table)
     participant Pay as Payments
     participant Ledger as Ledger
 
     Guest->>Book: POST /bookings (Idempotency-Key, HOURLY, start_at, slot=3h)
-    Book->>PG: INSERT bookings (status=HELD, stay_range=[start, end+buffer))
+    Book->>PG: BEGIN TX: UPDATE bookings SET status=CANCELLED WHERE room_id & HELD & hold_expires_at <= now()
+    Book->>PG: INSERT bookings (status=HELD, stay_range=[start, end+buffer)) -> COMMIT
     PG-->>Book: OK (or 23P01 exclusion -> 409 Conflict)
-    Book->>Queue: Schedule hold-expiry job (delay = hold_window_minutes)
+    Book->>Queue: Enqueue hold-expiry job (run_at = hold_expires_at)
     Book->>Pay: Create payment order (Mock / Razorpay test)
     Pay-->>Guest: Return order_id
     Guest->>Pay: Complete payment -> Webhook / verify
@@ -87,7 +88,7 @@ sequenceDiagram
     Guest->>Book: POST /bookings (Idempotency-Key, DAILY, check_in_date, nights)
     Book->>AdminCfg: Read daily_checkin_time, daily_checkout_time, buffer, GST
     Book->>Book: Compute [check_in 12:00, check_out 11:00) + buffer_end_at
-    Book->>PG: INSERT bookings (status=HELD, stay_range)
+    Book->>PG: BEGIN TX: expire stale HELD on room_id -> INSERT bookings (status=HELD, stay_range) -> COMMIT
     Book->>Pay: Create payment order
     Guest->>Pay: Pay via Razorpay test / MockPaymentProvider
     Pay->>Book: Payment captured -> status=CONFIRMED
@@ -100,11 +101,11 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant Queue as BullMQ HoldExpiryWorker
+    participant Queue as "@nestjs/schedule (1-min) + JobQueue"
     participant Book as Bookings
     participant PG as PostgreSQL
 
-    Queue->>Book: Trigger hold-expiry job (booking_id)
+    Queue->>Book: Poll jobs / expired HELD bookings every minute
     Book->>PG: SELECT booking WHERE id = booking_id
     alt status == HELD and now() >= hold_expires_at
         Book->>PG: UPDATE status = CANCELLED (reason=HOLD_EXPIRED)

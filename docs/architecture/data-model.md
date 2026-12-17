@@ -1,6 +1,6 @@
 # Let Get Home — PostgreSQL Data Model
 
-Back to [ARCHITECTURE.md](../../ARCHITECTURE.md). All money columns use `INTEGER` or `BIGINT` in **paise** (`INR`). All timestamps use `TIMESTAMPTZ`.
+Back to [ARCHITECTURE.md](../../ARCHITECTURE.md). All money columns use `INTEGER` or `BIGINT` in **paise** (`INR`). All timestamps use `TIMESTAMPTZ`. Connects to Supabase PostgreSQL via `DATABASE_URL` (pooled) for runtime and `DIRECT_URL` for Prisma migrations, with `btree_gist` enabled.
 
 ---
 
@@ -68,4 +68,5 @@ Back to [ARCHITECTURE.md](../../ARCHITECTURE.md). All money columns use `INTEGER
 - **`reviews`**: `id (UUID PK)`, `booking_id (FK -> bookings.id UNIQUE)`, `property_id (FK -> properties.id)`, `guest_id (FK -> users.id)`, `rating (SMALLINT 1..5)`, `comment`, `created_at`.
 - **`content_banners`**: `id (UUID PK)`, `title`, `subtitle`, `image_key`, `target_url`, `sort_order`, `is_active`.
 - **`admin_settings`**: `key (TEXT PK)`, `value (JSONB)`, `updated_by (FK -> users.id)`, `updated_at`. Includes `gst_rate_bps`, `hold_window_minutes`, `cleaning_buffer_minutes`, `commission_bps`, `daily_checkin_time`, `daily_checkout_time`, `reward_tiers` (Silver/Gold/Platinum thresholds & cashback %), `gift_card_amounts`, `gift_card_expiry_days`.
+- **`jobs`** (Postgres `JobQueue`): `id (UUID PK)`, `type (TEXT — HOLD_EXPIRY, SEND_EMAIL, REMINDER)`, `payload (JSONB)`, `status (ENUM: PENDING, PROCESSING, DONE, FAILED)`, `run_at (TIMESTAMPTZ)`, `attempts (INT DEFAULT 0)`, `last_error (TEXT NULLABLE)`, `created_at`, `updated_at`. Index: `(status, run_at)`.
 - **`audit_logs`**: `id (UUID PK)`, `actor_id (FK -> users.id NULLABLE)`, `action`, `entity_type`, `entity_id`, `metadata (JSONB)`, `created_at`.

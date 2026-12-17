@@ -115,3 +115,10 @@ enum ChatRole {
   ASSISTANT
   TOOL
 }
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
