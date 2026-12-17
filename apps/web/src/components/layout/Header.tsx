@@ -20,7 +20,7 @@ export function Header() {
       <div className="lgh-container flex h-16 items-center justify-between gap-4">
         <Link href="/" className="flex shrink-0 items-center" aria-label="Let Get Home">
           <img
-            src="/brand/logo.jpeg"
+            src="/brand/logo.png"
             alt="Let Get Home"
             className="h-10 w-auto object-contain"
           />
