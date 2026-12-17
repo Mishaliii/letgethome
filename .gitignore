@@ -8,5 +8,7 @@ coverage/
 apps/backend/src/generated/
 uploads/
 apps/backend/uploads/
+test-results/
+playwright-report/
 *.tsbuildinfo
 .DS_Store
