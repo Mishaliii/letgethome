@@ -8,6 +8,7 @@
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
     "test": "pnpm --filter @letgethome/backend test",
+    "demo:smoke": "pnpm --filter @letgethome/backend demo:smoke",
     "db:generate": "pnpm --filter @letgethome/backend db:generate",
     "db:migrate": "pnpm --filter @letgethome/backend db:migrate",
     "db:seed": "pnpm --filter @letgethome/backend db:seed"

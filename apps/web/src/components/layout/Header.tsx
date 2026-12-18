@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 const NAV_LINKS = [
-  { href: '/#featured', label: 'Stays' },
-  { href: '/#search-bar', label: 'Hourly' },
-  { href: '/#search-bar', label: 'Daily' },
-  { href: '/#explore', label: 'Collections' },
-  { href: '/#owner-cta', label: 'List your property' },
+  { href: '/stays', label: 'Stays' },
+  { href: '/offers', label: 'Offers' },
+  { href: '/collections', label: 'Collections' },
+  { href: '/gift-cards', label: 'Gift cards' },
+  { href: '/help', label: 'Help' },
 ];
 
 export function Header() {
@@ -40,7 +40,7 @@ export function Header() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="/#our-cities"
+            href="/stays?city=kochi"
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--color-input-border)] px-3.5 py-2 text-sm font-medium text-[var(--color-ink)] hover:border-[var(--color-brand-orange)]"
           >
             <MapPin className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
@@ -48,7 +48,14 @@ export function Header() {
           </Link>
 
           <Link
-            href="/#callback"
+            href="/owner"
+            className="hidden min-h-[44px] items-center px-2 text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-brand-orange)] xl:inline-flex"
+          >
+            List your property
+          </Link>
+
+          <Link
+            href="/signin"
             className="hidden min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-95 sm:inline-flex"
           >
             Sign in
@@ -82,6 +89,20 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              href="/owner"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-2 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-cream-page)]"
+            >
+              List your property
+            </Link>
+            <Link
+              href="/signin"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-orange)] hover:bg-[var(--color-cream-page)]"
+            >
+              Sign in
+            </Link>
           </div>
         </nav>
       )}

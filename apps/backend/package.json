@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "openapi:export": "tsc && node dist/scripts/export-openapi.js",
+    "demo:smoke": "tsc && node dist/scripts/demo-smoke.js",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
   },
   "dependencies": {

@@ -39,20 +39,30 @@ export function TrustOffersSection({ coupons, couponsError }: TrustOffersProps) 
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {coupons.map((c) => (
-              <div
-                key={c.id}
-                className="flex items-center justify-between rounded-xl border border-dashed border-[var(--color-offer-border)] bg-[var(--color-offer-fill)] p-4"
-              >
-                <div>
-                  <p className="text-sm font-bold text-[var(--color-brand-orange)]">{c.code}</p>
-                  <p className="text-xs text-[var(--color-ink-muted)]">
-                    {c.discountType === 'PERCENT' ? `${c.value}% off` : `₹${Math.round(c.value / 100)} off`}
-                  </p>
+            {coupons.map((c) => {
+              const isSample = c.code.startsWith('SAMPLE');
+              return (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between rounded-xl border border-dashed border-[var(--color-offer-border)] bg-[var(--color-offer-fill)] p-4"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold text-[var(--color-brand-orange)]">{c.code}</p>
+                      {isSample && (
+                        <span className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-ink-muted)]">
+                          Sample (TODO-confirm)
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--color-ink-muted)]">
+                      {c.discountType === 'PERCENT' ? `${c.value}% off` : `₹${Math.round(c.value / 100)} off`}
+                    </p>
+                  </div>
+                  <Tag className="h-5 w-5 text-[var(--color-brand-orange)]" aria-hidden="true" />
                 </div>
-                <Tag className="h-5 w-5 text-[var(--color-brand-orange)]" aria-hidden="true" />
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

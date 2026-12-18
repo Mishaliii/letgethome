@@ -13,14 +13,16 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { rawBody: true });
   configureApp(app);
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Let Get Home API')
-    .setDescription('Phase 1 REST API')
-    .setVersion('1.0.0')
-    .addBearerAuth()
-    .build();
-  const doc = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, doc);
+  if (process.env.NODE_ENV !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Let Get Home API')
+      .setDescription('Phase 1 REST API')
+      .setVersion('1.0.0')
+      .addBearerAuth()
+      .build();
+    const doc = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, doc);
+  }
   const port = Number(process.env.PORT ?? 4000);
   await app.listen(port);
 }
