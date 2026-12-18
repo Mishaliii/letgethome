@@ -845,6 +845,54 @@
         ]
       }
     },
+    "/api/v1/coupons/validate": {
+      "post": {
+        "operationId": "CouponsController_validate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateCouponDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Coupons"
+        ]
+      }
+    },
+    "/api/v1/admin/coupons": {
+      "post": {
+        "operationId": "CouponsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCouponDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Coupons"
+        ]
+      }
+    },
     "/api/v1/callbacks": {
       "post": {
         "operationId": "CallbacksController_create",
@@ -1084,6 +1132,39 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/complete": {
+      "post": {
+        "operationId": "BookingsController_completeBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -1124,6 +1205,194 @@
         },
         "tags": [
           "Bookings"
+        ]
+      }
+    },
+    "/api/v1/wallet": {
+      "get": {
+        "operationId": "WalletController_getMyWallet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      }
+    },
+    "/api/v1/wallet/ledger": {
+      "get": {
+        "operationId": "WalletController_getMyLedger",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      }
+    },
+    "/api/v1/rewards/me": {
+      "get": {
+        "operationId": "RewardsController_getMyRewards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Rewards"
+        ]
+      }
+    },
+    "/api/v1/gift-cards": {
+      "post": {
+        "operationId": "GiftCardsController_purchase",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseGiftCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GiftCards"
+        ]
+      }
+    },
+    "/api/v1/gift-cards/{id}/mock-activate": {
+      "post": {
+        "operationId": "GiftCardsController_mockActivate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GiftCards"
+        ]
+      }
+    },
+    "/api/v1/gift-cards/redeem": {
+      "post": {
+        "operationId": "GiftCardsController_redeem",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemGiftCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GiftCards"
+        ]
+      }
+    },
+    "/api/v1/gift-cards/me": {
+      "get": {
+        "operationId": "GiftCardsController_listMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GiftCards"
+        ]
+      }
+    },
+    "/api/v1/admin/gift-cards/{id}/void": {
+      "patch": {
+        "operationId": "GiftCardsController_voidCard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GiftCards"
+        ]
+      }
+    },
+    "/api/v1/referrals/me": {
+      "get": {
+        "operationId": "ReferralsController_getMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Referrals"
+        ]
+      }
+    },
+    "/api/v1/referrals/apply": {
+      "post": {
+        "operationId": "ReferralsController_apply",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyReferralDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Referrals"
         ]
       }
     }
@@ -1201,6 +1470,14 @@
         "type": "object",
         "properties": {}
       },
+      "ValidateCouponDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateCouponDto": {
+        "type": "object",
+        "properties": {}
+      },
       "CreateCallbackDto": {
         "type": "object",
         "properties": {}
@@ -1213,7 +1490,23 @@
         "type": "object",
         "properties": {}
       },
+      "CancelBookingBodyDto": {
+        "type": "object",
+        "properties": {}
+      },
       "CaptureGuestIdDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "PurchaseGiftCardDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RedeemGiftCardDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ApplyReferralDto": {
         "type": "object",
         "properties": {}
       }

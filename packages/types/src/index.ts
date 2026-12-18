@@ -233,4 +233,47 @@ export interface CancelBookingResponse {
   status: BookingStatus;
   refundPaise: number;
   freeCancellation: boolean;
+  refundTo?: 'ORIGINAL' | 'WALLET';
+}
+
+export interface WalletResponse {
+  id: string;
+  userId: string;
+  balancePaise: number;
+}
+
+export interface CouponValidationResponse {
+  valid: boolean;
+  code: string;
+  discountPaise: number;
+  reason?: string;
+}
+
+export interface RewardsMeResponse {
+  completedBookings: number;
+  tierName: string;
+  cashbackBps: number;
+  nextTierName: string | null;
+  nextTierMinBookings: number | null;
+}
+
+export interface GiftCardResponse {
+  id: string;
+  code: string;
+  amountPaise: number;
+  recipientEmail: string;
+  status: GiftCardStatus;
+  expiresAt: string;
+  providerOrderId?: string;
+  mockSuccessUrl?: string;
+}
+
+export interface ReferralMeResponse {
+  referralCode: string;
+  referrals: Array<{
+    id: string;
+    status: string;
+    rewardPaise: number;
+    creditedAt: string | null;
+  }>;
 }

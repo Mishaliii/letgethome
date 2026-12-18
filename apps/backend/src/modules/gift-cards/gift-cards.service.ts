@@ -1,0 +1,97 @@
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import crypto from 'node:crypto';
+import type { GiftCardResponse, GiftCardStatus } from '@letgethome/types';
+import { MAILER_PROVIDER, type MailerProvider } from '../auth/mailer.interface.js';
+import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/payment-provider.interface.js';
+import { GiftCardsRepository } from './gift-cards.repository.js';
+
+@Injectable()
+export class GiftCardsService {
+  constructor(
+    private readonly repo: GiftCardsRepository,
+    @Inject(PAYMENT_PROVIDER) private readonly paymentProvider: PaymentProvider,
+    @Inject(MAILER_PROVIDER) private readonly mailer: MailerProvider,
+  ) {}
+
+  async purchase(purchaserId: string, amountPaise: number, recipientEmail: string): Promise<GiftCardResponse> {
+    const expiryDays = await this.repo.getGiftCardExpiryDays();
+    const expiresAt = new Date(Date.now() + expiryDays * 86_400_000);
+    const code = `LGHGC-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const { providerOrderId } = await this.paymentProvider.createOrder(amountPaise, code);
+
+    const { card } = await this.repo.createGiftCardWithPayment({
+      code,
+      amountPaise,
+      purchaserId,
+      recipientEmail: recipientEmail.trim().toLowerCase(),
+      expiresAt,
+      provider: this.paymentProvider.providerName,
+      providerOrderId,
+    });
+
+    return {
+      id: card.id,
+      code: card.code,
+      amountPaise: card.amountPaise,
+      recipientEmail: card.recipientEmail,
+      status: card.status as GiftCardStatus,
+      expiresAt: card.expiresAt.toISOString(),
+      providerOrderId,
+      ...(this.paymentProvider.providerName === 'MOCK'
+        ? { mockSuccessUrl: `/api/v1/gift-cards/${card.id}/mock-activate` }
+        : {}),
+    };
+  }
+
+  async mockActivate(id: string) {
+    if (this.paymentProvider.providerName !== 'MOCK') {
+      throw new BadRequestException('Mock activation is disabled in RAZORPAY mode');
+    }
+    const card = await this.repo.findById(id);
+    if (!card) throw new NotFoundException('Gift card not found');
+    if (card.status === 'ACTIVE' || card.status === 'REDEEMED') {
+      return { id: card.id, status: card.status, code: card.code };
+    }
+    if (card.status !== 'PENDING_PAYMENT') {
+      throw new BadRequestException(`Cannot activate gift card in status ${card.status}`);
+    }
+
+    const activated = await this.repo.activateGiftCard(
+      card.id,
+      card.paymentId,
+      `mock_gc_pay_${crypto.randomUUID()}`,
+    );
+    await this.mailer.sendGiftCard(
+      activated.recipientEmail,
+      activated.code,
+      activated.amountPaise,
+      activated.expiresAt,
+    );
+    return { id: activated.id, status: activated.status, code: activated.code };
+  }
+
+  redeem(userId: string, code: string) {
+    return this.repo.redeemAtomic(code.trim().toUpperCase(), userId);
+  }
+
+  async listMine(userId: string): Promise<GiftCardResponse[]> {
+    const rows = await this.repo.listMine(userId);
+    return rows.map((c) => ({
+      id: c.id,
+      code: c.code,
+      amountPaise: c.amountPaise,
+      recipientEmail: c.recipientEmail,
+      status: c.status as GiftCardStatus,
+      expiresAt: c.expiresAt.toISOString(),
+    }));
+  }
+
+  async voidCard(id: string) {
+    const card = await this.repo.findById(id);
+    if (!card) throw new NotFoundException('Gift card not found');
+    if (card.status === 'REDEEMED') {
+      throw new BadRequestException('Cannot void an already redeemed gift card');
+    }
+    return this.repo.voidCard(id);
+  }
+}

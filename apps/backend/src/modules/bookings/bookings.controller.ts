@@ -1,11 +1,13 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import jwt from 'jsonwebtoken';
 import { UserRole } from '@letgethome/types';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { BookingsService } from './bookings.service.js';
-import { CaptureGuestIdDto, QuoteRequestBodyDto } from './dto/booking.dto.js';
+import { CancelBookingBodyDto, CaptureGuestIdDto, QuoteRequestBodyDto } from './dto/booking.dto.js';
 
 @Controller('bookings')
 export class BookingsController {
@@ -13,8 +15,18 @@ export class BookingsController {
 
   @Post('quote')
   @HttpCode(200)
-  getQuote(@Body() dto: QuoteRequestBodyDto) {
-    return this.service.getQuote(dto);
+  getQuote(@Body() dto: QuoteRequestBodyDto, @Req() req: Request) {
+    let guestId: string | undefined;
+    const auth = req.headers.authorization;
+    if (auth?.startsWith('Bearer ') && process.env.JWT_SECRET) {
+      try {
+        const decoded = jwt.verify(auth.slice(7).trim(), process.env.JWT_SECRET) as { sub?: string };
+        guestId = decoded.sub;
+      } catch {
+        guestId = undefined;
+      }
+    }
+    return this.service.getQuote(dto, guestId);
   }
 
   @Post()
@@ -50,8 +62,17 @@ export class BookingsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Headers('idempotency-key') idempotencyKey?: string,
+    @Body() body?: CancelBookingBodyDto,
   ) {
-    return this.service.cancelBooking(user.userId, id, idempotencyKey);
+    return this.service.cancelBooking(user.userId, id, idempotencyKey, body?.refundTo ?? 'ORIGINAL');
+  }
+
+  @Post(':id/complete')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.OWNER, UserRole.ADMIN)
+  completeBooking(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.service.completeBooking(user.userId, user.role, id);
   }
 
   @Patch(':id/guest-id')

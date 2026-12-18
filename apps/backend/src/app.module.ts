@@ -9,12 +9,16 @@ import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { CallbacksModule } from './modules/callbacks/callbacks.module.js';
 import { CouponsModule } from './modules/coupons/coupons.module.js';
 import { FilesModule } from './modules/files/files.module.js';
+import { GiftCardsModule } from './modules/gift-cards/gift-cards.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
 import { LedgerModule } from './modules/ledger/ledger.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { PropertiesModule } from './modules/properties/properties.module.js';
+import { ReferralsModule } from './modules/referrals/referrals.module.js';
+import { RewardsModule } from './modules/rewards/rewards.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { UsersModule } from './modules/users/users.module.js';
+import { WalletModule } from './modules/wallet/wallet.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PrismaService } from './prisma/prisma.service.js';
 
@@ -55,6 +59,10 @@ export class HealthController {
     LedgerModule,
     PaymentsModule,
     BookingsModule,
+    WalletModule,
+    RewardsModule,
+    GiftCardsModule,
+    ReferralsModule,
   ],
   controllers: [HealthController],
 })

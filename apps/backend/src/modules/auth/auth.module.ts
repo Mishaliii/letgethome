@@ -21,6 +21,6 @@ import { MAILER_PROVIDER } from './mailer.interface.js';
       useClass: ConsoleMailerProvider,
     },
   ],
-  exports: [AuthService, AuthRepository, JwtAuthGuard, RolesGuard, ApprovedOwnerGuard],
+  exports: [AuthService, AuthRepository, JwtAuthGuard, RolesGuard, ApprovedOwnerGuard, MAILER_PROVIDER],
 })
 export class AuthModule {}

@@ -22,6 +22,6 @@ import { RazorpayPaymentProvider } from './razorpay-payment.service.js';
       inject: [MockPaymentProvider, RazorpayPaymentProvider],
     },
   ],
-  exports: [PaymentsService],
+  exports: [PaymentsService, PAYMENT_PROVIDER],
 })
 export class PaymentsModule {}
