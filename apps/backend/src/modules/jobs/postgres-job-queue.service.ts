@@ -65,11 +65,25 @@ export class PostgresJobQueueService implements JobQueue {
         processed++;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        this.logger.error(`Job ${job.id} (${job.type}) failed: ${message}`);
-        await this.prisma.client.job.update({
-          where: { id: job.id },
-          data: { status: 'FAILED', lastError: message },
-        });
+        const currentAttempts = job.attempts + 1;
+        const maxAttempts = 3;
+        if (currentAttempts < maxAttempts) {
+          const delayMs = Math.pow(2, currentAttempts) * 15_000;
+          const nextRunAt = new Date(Date.now() + delayMs);
+          this.logger.warn(
+            `Job ${job.id} (${job.type}) failed (attempt ${currentAttempts}/${maxAttempts}); retrying at ${nextRunAt.toISOString()}: ${message}`,
+          );
+          await this.prisma.client.job.update({
+            where: { id: job.id },
+            data: { status: 'PENDING', runAt: nextRunAt, lastError: message },
+          });
+        } else {
+          this.logger.error(`Job ${job.id} (${job.type}) permanently failed after ${currentAttempts} attempts: ${message}`);
+          await this.prisma.client.job.update({
+            where: { id: job.id },
+            data: { status: 'FAILED', lastError: message },
+          });
+        }
         failed++;
       }
     }

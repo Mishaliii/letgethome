@@ -917,6 +917,53 @@
         ]
       }
     },
+    "/api/v1/admin/callbacks": {
+      "get": {
+        "operationId": "AdminCallbacksController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCallbacks"
+        ]
+      }
+    },
+    "/api/v1/admin/callbacks/{id}": {
+      "patch": {
+        "operationId": "AdminCallbacksController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCallbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCallbacks"
+        ]
+      }
+    },
     "/api/v1/jobs/run": {
       "post": {
         "operationId": "JobsController_runDueJobs",
@@ -1479,6 +1526,10 @@
         "properties": {}
       },
       "CreateCallbackDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateCallbackDto": {
         "type": "object",
         "properties": {}
       },

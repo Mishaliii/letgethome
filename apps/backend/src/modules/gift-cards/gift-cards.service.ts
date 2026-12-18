@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import crypto from 'node:crypto';
 import type { GiftCardResponse, GiftCardStatus } from '@letgethome/types';
 import { MAILER_PROVIDER, type MailerProvider } from '../auth/mailer.interface.js';
@@ -11,6 +12,7 @@ export class GiftCardsService {
     private readonly repo: GiftCardsRepository,
     @Inject(PAYMENT_PROVIDER) private readonly paymentProvider: PaymentProvider,
     @Inject(MAILER_PROVIDER) private readonly mailer: MailerProvider,
+    private readonly events: EventEmitter2,
   ) {}
 
   async purchase(purchaserId: string, amountPaise: number, recipientEmail: string): Promise<GiftCardResponse> {
@@ -67,6 +69,12 @@ export class GiftCardsService {
       activated.amountPaise,
       activated.expiresAt,
     );
+    this.events.emit('gift_card.activated', {
+      recipientEmail: activated.recipientEmail,
+      code: activated.code,
+      amountPaise: activated.amountPaise,
+      expiresAt: activated.expiresAt.toISOString(),
+    });
     return { id: activated.id, status: activated.status, code: activated.code };
   }
 
