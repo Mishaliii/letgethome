@@ -30,3 +30,9 @@ export class CaptureGuestIdDto {
   @IsString() @MinLength(2) @MaxLength(40) guestIdType!: string;
   @IsString() @MinLength(4) @MaxLength(60) guestIdNumber!: string;
 }
+
+export class CancelBookingBodyDto {
+  @IsOptional()
+  @IsEnum(['ORIGINAL', 'WALLET'])
+  refundTo?: 'ORIGINAL' | 'WALLET';
+}

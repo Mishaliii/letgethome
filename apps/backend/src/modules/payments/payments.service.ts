@@ -135,8 +135,10 @@ export class PaymentsService {
   }
 
   @OnEvent('booking.cancelled', { async: true })
-  async onBookingCancelled(event: BookingCancelledEvent): Promise<void> {
-    if (!event.wasConfirmed || event.refundPaise <= 0) return;
+  async onBookingCancelled(
+    event: BookingCancelledEvent & { refundTo?: 'ORIGINAL' | 'WALLET' },
+  ): Promise<void> {
+    if (!event.wasConfirmed || event.refundPaise <= 0 || event.refundTo === 'WALLET') return;
     const payment = await this.repo.findCapturedPaymentForBooking(event.bookingId);
     if (!payment?.providerPaymentId) return;
 

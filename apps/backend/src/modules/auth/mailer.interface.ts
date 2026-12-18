@@ -2,4 +2,5 @@ export const MAILER_PROVIDER = Symbol('MAILER_PROVIDER');
 
 export interface MailerProvider {
   sendOtp(email: string, code: string, expiresInMinutes: number): Promise<void>;
+  sendGiftCard(email: string, code: string, amountPaise: number, expiresAt: Date): Promise<void>;
 }

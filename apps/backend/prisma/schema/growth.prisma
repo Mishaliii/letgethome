@@ -29,6 +29,7 @@ model Coupon {
   value            Int
   maxDiscountPaise Int?               @map("max_discount_paise")
   minBookingPaise  Int                @default(0) @map("min_booking_paise")
+  applicableType   RatePlanType?      @map("applicable_type")
   maxUses          Int?               @map("max_uses")
   perUserLimit     Int                @default(1) @map("per_user_limit")
   usedCount        Int                @default(0) @map("used_count")

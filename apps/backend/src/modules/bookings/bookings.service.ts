@@ -15,10 +15,12 @@ import type {
   CancelBookingResponse,
   QuoteResponse,
   RatePlanType,
+  UserRole,
 } from '@letgethome/types';
 import { computeAvailabilityWindow } from '../availability/availability.helpers.js';
+import { evaluateCoupon } from '../coupons/coupons.helpers.js';
 import { JOB_QUEUE, type JobQueue } from '../jobs/job-queue.interface.js';
-import type { BookingCancelledEvent } from '../ledger/ledger.service.js';
+import type { BookingCompletedEvent } from '../rewards/rewards.module.js';
 import { BookingsRepository } from './bookings.repository.js';
 import type { QuoteRequestBodyDto } from './dto/booking.dto.js';
 
@@ -33,9 +35,7 @@ export class BookingsService implements OnModuleInit {
   onModuleInit(): void {
     this.jobQueue.registerHandler('HOLD_EXPIRY', async (payload) => {
       const bookingId = typeof payload.bookingId === 'string' ? payload.bookingId : '';
-      if (bookingId) {
-        await this.repo.expireHeldBookingIfDue(bookingId);
-      }
+      if (bookingId) await this.repo.expireHeldBookingIfDue(bookingId);
     });
   }
 
@@ -73,14 +73,12 @@ export class BookingsService implements OnModuleInit {
     };
   }
 
-  private async calculateQuoteInternal(dto: QuoteRequestBodyDto) {
+  private async calculateQuoteInternal(dto: QuoteRequestBodyDto, guestId?: string) {
     const plan = await this.repo.findRoomAndPlan(dto.roomId, dto.ratePlanId);
     if (!plan || !plan.room.isActive || plan.room.property.status !== 'ACTIVE') {
       throw new NotFoundException('Active room or rate plan not found');
     }
-    if (plan.type !== dto.type) {
-      throw new BadRequestException('Rate plan type mismatch');
-    }
+    if (plan.type !== dto.type) throw new BadRequestException('Rate plan type mismatch');
 
     const settings = await this.repo.getBookingSettings();
     const effectiveHours = dto.type === 'HOURLY' ? (dto.hours ?? plan.slotHours ?? 3) : undefined;
@@ -111,13 +109,29 @@ export class BookingsService implements OnModuleInit {
       baseAmountPaise = plan.pricePaise * nights;
     }
 
-    // Coupon and wallet stubs until S06
-    const discountPaise = 0;
-    const walletUsedPaise = 0;
+    // 1. Coupon first
+    let discountPaise = 0;
+    let couponId: string | null = null;
+    let couponMaxUses: number | null = null;
+    const { coupon, userUses, walletBalancePaise } = await this.repo.getCouponAndWallet(dto.couponCode, guestId);
+
+    if (dto.couponCode?.trim()) {
+      const check = evaluateCoupon(coupon, dto.couponCode, baseAmountPaise, dto.type, userUses);
+      if (!check.valid) throw new BadRequestException(check.reason ?? 'Invalid coupon');
+      discountPaise = check.discountPaise;
+      couponId = coupon!.id;
+      couponMaxUses = coupon!.maxUses;
+    }
+
+    // 2. GST on discounted room amount
     const taxablePaise = Math.max(0, baseAmountPaise - discountPaise);
     const gstPaise = Math.round((taxablePaise * settings.gstRateBps) / 10_000);
+    const afterTaxPaise = taxablePaise + gstPaise;
+
+    // 3. Wallet second
+    const walletUsedPaise = dto.useWallet && guestId ? Math.min(walletBalancePaise, afterTaxPaise) : 0;
     const commissionPaise = Math.round((baseAmountPaise * settings.commissionBps) / 10_000);
-    const totalAmountPaise = Math.max(0, taxablePaise - walletUsedPaise + gstPaise);
+    const totalAmountPaise = Math.max(0, afterTaxPaise - walletUsedPaise);
 
     return {
       settings,
@@ -128,11 +142,13 @@ export class BookingsService implements OnModuleInit {
       gstPaise,
       commissionPaise,
       totalAmountPaise,
+      couponId,
+      couponMaxUses,
     };
   }
 
-  async getQuote(dto: QuoteRequestBodyDto): Promise<QuoteResponse> {
-    const calc = await this.calculateQuoteInternal(dto);
+  async getQuote(dto: QuoteRequestBodyDto, guestId?: string): Promise<QuoteResponse> {
+    const calc = await this.calculateQuoteInternal(dto, guestId);
     return {
       roomId: dto.roomId,
       ratePlanId: dto.ratePlanId,
@@ -150,9 +166,7 @@ export class BookingsService implements OnModuleInit {
   }
 
   async createBooking(guestId: string, idempotencyKey: string | undefined, dto: QuoteRequestBodyDto): Promise<BookingResponse> {
-    if (!idempotencyKey?.trim()) {
-      throw new BadRequestException('Idempotency-Key header is required');
-    }
+    if (!idempotencyKey?.trim()) throw new BadRequestException('Idempotency-Key header is required');
 
     const scopedKey = `booking:create:${guestId}:${idempotencyKey.trim()}`;
     const requestHash = crypto.createHash('sha256').update(JSON.stringify(dto)).digest('hex');
@@ -164,7 +178,7 @@ export class BookingsService implements OnModuleInit {
       return this.toBookingResponse(existingKey.responseBody as unknown as Parameters<typeof this.toBookingResponse>[0]);
     }
 
-    const calc = await this.calculateQuoteInternal(dto);
+    const calc = await this.calculateQuoteInternal(dto, guestId);
     const holdExpiresAt = new Date(Date.now() + calc.settings.holdWindowMinutes * 60_000);
     const referenceCode = `LGH-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
@@ -183,6 +197,8 @@ export class BookingsService implements OnModuleInit {
       gstPaise: calc.gstPaise,
       totalAmountPaise: calc.totalAmountPaise,
       commissionPaise: calc.commissionPaise,
+      couponId: calc.couponId,
+      couponMaxUses: calc.couponMaxUses,
       holdExpiresAt,
       idempKey: scopedKey,
       requestHash,
@@ -207,17 +223,14 @@ export class BookingsService implements OnModuleInit {
     guestId: string,
     bookingId: string,
     idempotencyKey?: string,
+    refundTo: 'ORIGINAL' | 'WALLET' = 'ORIGINAL',
   ): Promise<CancelBookingResponse> {
-    if (!idempotencyKey?.trim()) {
-      throw new BadRequestException('Idempotency-Key header is required');
-    }
+    if (!idempotencyKey?.trim()) throw new BadRequestException('Idempotency-Key header is required');
 
     const scopedKey = `booking:cancel:${guestId}:${bookingId}:${idempotencyKey.trim()}`;
-    const requestHash = crypto.createHash('sha256').update(bookingId).digest('hex');
+    const requestHash = crypto.createHash('sha256').update(`${bookingId}:${refundTo}`).digest('hex');
     const existing = await this.repo.findIdempotencyKey(scopedKey);
-    if (existing) {
-      return existing.responseBody as unknown as CancelBookingResponse;
-    }
+    if (existing) return existing.responseBody as unknown as CancelBookingResponse;
 
     const booking = await this.repo.findBookingWithProperty(bookingId);
     if (!booking) throw new NotFoundException('Booking not found');
@@ -228,11 +241,8 @@ export class BookingsService implements OnModuleInit {
 
     const settings = await this.repo.getBookingSettings();
     const freeBeforeMinutes =
-      booking.bookingType === 'HOURLY'
-        ? settings.hourlyFreeBeforeMinutes
-        : settings.dailyFreeBeforeMinutes;
-    const minutesUntilStart = (booking.startAt.getTime() - Date.now()) / 60_000;
-    const freeCancellation = minutesUntilStart >= freeBeforeMinutes;
+      booking.bookingType === 'HOURLY' ? settings.hourlyFreeBeforeMinutes : settings.dailyFreeBeforeMinutes;
+    const freeCancellation = (booking.startAt.getTime() - Date.now()) / 60_000 >= freeBeforeMinutes;
     const wasConfirmed = booking.status === 'CONFIRMED';
 
     const refundPaise = !wasConfirmed
@@ -246,6 +256,7 @@ export class BookingsService implements OnModuleInit {
       status: 'CANCELLED' as BookingStatus,
       refundPaise,
       freeCancellation,
+      refundTo,
     };
 
     await this.repo.cancelBookingWithIdempotency(
@@ -259,14 +270,36 @@ export class BookingsService implements OnModuleInit {
       bookingId: booking.id,
       referenceCode: booking.referenceCode,
       ownerId: booking.room.property.ownerId,
+      guestId: booking.guestId,
       wasConfirmed,
       baseAmountPaise: booking.baseAmountPaise,
       commissionPaise: booking.commissionPaise,
       refundPaise,
       totalAmountPaise: booking.totalAmountPaise,
-    } satisfies BookingCancelledEvent);
+      walletUsedPaise: freeCancellation ? booking.walletUsedPaise : 0,
+      refundTo,
+    });
 
     return responseBody;
+  }
+
+  async completeBooking(actorUserId: string, actorRole: UserRole, bookingId: string) {
+    const booking = await this.repo.findBookingWithProperty(bookingId);
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (actorRole === 'OWNER' && booking.room.property.owner.userId !== actorUserId) {
+      throw new ForbiddenException('You do not own this property');
+    }
+    if (booking.status !== 'CONFIRMED') {
+      throw new BadRequestException(`Only CONFIRMED bookings can be completed (current: ${booking.status})`);
+    }
+    const updated = await this.repo.completeBooking(bookingId);
+    this.events.emit('booking.completed', {
+      bookingId: booking.id,
+      referenceCode: booking.referenceCode,
+      guestId: booking.guestId,
+      totalAmountPaise: booking.totalAmountPaise + booking.walletUsedPaise,
+    } satisfies BookingCompletedEvent);
+    return updated;
   }
 
   async captureGuestId(guestId: string, bookingId: string, guestIdType: string, guestIdNumber: string) {
