@@ -171,3 +171,66 @@ export interface AutocompleteResponse {
   cities: Array<{ id: string; name: string; slug: string }>;
   areas: Array<{ id: string; name: string; slug: string; cityName: string; citySlug: string }>;
 }
+
+export interface QuoteRequestDto {
+  roomId: string;
+  ratePlanId: string;
+  type: RatePlanType;
+  startAt?: string;
+  hours?: number;
+  checkInDate?: string;
+  checkOutDate?: string;
+  couponCode?: string;
+  useWallet?: boolean;
+}
+
+export interface QuoteResponse {
+  roomId: string;
+  ratePlanId: string;
+  bookingType: RatePlanType;
+  startAt: string;
+  endAt: string;
+  bufferEndAt: string;
+  baseAmountPaise: number;
+  discountPaise: number;
+  walletUsedPaise: number;
+  gstRateBps: number;
+  gstPaise: number;
+  totalAmountPaise: number;
+}
+
+export interface CreateBookingDto extends QuoteRequestDto {}
+
+export interface BookingResponse {
+  id: string;
+  referenceCode: string;
+  status: BookingStatus;
+  roomId: string;
+  bookingType: RatePlanType;
+  startAt: string;
+  endAt: string;
+  bufferEndAt: string;
+  baseAmountPaise: number;
+  discountPaise: number;
+  walletUsedPaise: number;
+  gstPaise: number;
+  totalAmountPaise: number;
+  holdExpiresAt: string | null;
+}
+
+export interface PaymentOrderResponse {
+  paymentId: string;
+  bookingId: string;
+  provider: string;
+  providerOrderId: string;
+  amountPaise: number;
+  currency: 'INR';
+  mockSuccessUrl?: string;
+}
+
+export interface CancelBookingResponse {
+  bookingId: string;
+  status: BookingStatus;
+  refundPaise: number;
+  freeCancellation: boolean;
+}

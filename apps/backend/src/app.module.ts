@@ -1,13 +1,17 @@
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import type { HealthResponse } from '@letgethome/types';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AvailabilityModule } from './modules/availability/availability.module.js';
+import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { CallbacksModule } from './modules/callbacks/callbacks.module.js';
 import { CouponsModule } from './modules/coupons/coupons.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
+import { LedgerModule } from './modules/ledger/ledger.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
 import { PropertiesModule } from './modules/properties/properties.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -35,6 +39,7 @@ export class HealthController {
 
 @Module({
   imports: [
+    EventEmitterModule.forRoot(),
     PrismaModule,
     AuditModule,
     AuthModule,
@@ -47,6 +52,9 @@ export class HealthController {
     CouponsModule,
     CallbacksModule,
     JobsModule,
+    LedgerModule,
+    PaymentsModule,
+    BookingsModule,
   ],
   controllers: [HealthController],
 })
