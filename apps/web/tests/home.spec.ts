@@ -20,6 +20,29 @@ test('Home page renders live stays, transparent PNG logo/badge, callback form wi
     await expect(page.getByRole('button', { name: 'Daily', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Near me/i })).toBeVisible();
 
+    // Header links go to real routes; no Hourly/Daily in header nav
+    const header = page.locator('header');
+    await expect(header.getByRole('link', { name: 'Stays' })).toHaveAttribute('href', '/stays');
+    await expect(header.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin');
+    await expect(header.getByRole('link', { name: 'Hourly', exact: true })).toHaveCount(0);
+    await expect(header.getByRole('link', { name: 'Daily', exact: true })).toHaveCount(0);
+
+    // Search card Hourly vs Daily fields
+    await expect(page.getByLabel('Start time')).toBeVisible();
+    await expect(page.getByLabel('Duration')).toBeVisible();
+    await page.getByRole('button', { name: 'Daily', exact: true }).click();
+    await expect(page.getByLabel('Check-in')).toBeVisible();
+    await expect(page.getByLabel('Check-out')).toBeVisible();
+    await expect(page.getByText('Per night', { exact: true })).toHaveCount(0);
+
+    // By amenity tab shows friendly message instead of blank cards
+    await page.getByRole('tab', { name: 'By amenity' }).click();
+    await expect(page.getByText(/No by amenity filter data is configured yet/i)).toBeVisible();
+
+    // Sample coupon rendered with TODO-confirm label
+    await expect(page.getByText('SAMPLE3HR')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Sample (TODO-confirm)').first()).toBeVisible();
+
     // Real PNG logo & badge loaded with transparent outer corner
     const headerLogo = page.locator('header img[alt="Let Get Home"]');
     await expect(headerLogo).toBeVisible();

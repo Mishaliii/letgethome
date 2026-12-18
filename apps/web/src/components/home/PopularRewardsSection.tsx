@@ -1,23 +1,42 @@
 'use client';
 
+import type { PropertySummaryResponse } from '@letgethome/types';
 import { Gift, MapPin, PhoneCall, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { CITY_TILES, POPULAR_TABS, REWARD_TEASER } from '../../config/home-placeholders';
 import { submitCallbackRequest, type CollectionItemResponse } from '../../lib/api-client';
+import { DemoImage } from '../shared/DemoImage';
 
 interface PopularRewardsProps {
+  stays: PropertySummaryResponse[];
   collections: CollectionItemResponse[];
   onSelectCity: (slug: string) => void;
 }
 
-export function PopularRewardsSection({ collections, onSelectCity }: PopularRewardsProps) {
+export function PopularRewardsSection({ stays, collections, onSelectCity }: PopularRewardsProps) {
   const [popTab, setPopTab] = useState<string>(POPULAR_TABS[0].id);
   const [cbName, setCbName] = useState('');
   const [cbPhone, setCbPhone] = useState('');
   const [cbCity, setCbCity] = useState('Kochi');
   const [cbStatus, setCbStatus] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
 
-  const activeCollection = collections[0];
+  const popularStays =
+    popTab === 'hourly'
+      ? stays.filter((s) => s.minHourlyPaise !== null)
+      : popTab === 'daily'
+        ? stays.filter((s) => s.minDailyPaise !== null)
+        : collections
+            .filter((c) => c.slug.includes('backwater') || c.slug.includes('beach'))
+            .flatMap((c) =>
+              c.items.map((i) => ({
+                id: i.property.id,
+                name: i.property.name,
+                areaName: i.property.area.name,
+                cityName: i.property.city.name,
+                coverPhotoUrl: i.property.photos[0]?.url ?? null,
+              })),
+            );
 
   async function handleCallback(e: React.FormEvent) {
     e.preventDefault();
@@ -53,43 +72,34 @@ export function PopularRewardsSection({ collections, onSelectCity }: PopularRewa
           ))}
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col justify-between rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
-            <div>
-              <h3 className="text-lg font-bold text-[var(--color-ink)]">
-                {activeCollection?.title ?? 'Stays guests book most'}
-              </h3>
-              <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-                {activeCollection?.subtitle ?? 'Verified stays across Kochi, Trivandrum, and Kollam.'}
-              </p>
-            </div>
-            <a
-              href="#featured"
-              className="mt-4 inline-flex min-h-[44px] w-fit items-center rounded-lg bg-[var(--color-brand-orange)] px-4 text-xs font-bold text-white"
-            >
-              VIEW ALL
-            </a>
+        {popularStays.length === 0 ? (
+          <div className="mt-5 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-6 text-sm text-[var(--color-ink-muted)]">
+            No stays found for this category yet. Try another tab or browse Featured stays.
           </div>
-
-          {(activeCollection?.items ?? []).slice(0, 3).map((item) => (
-            <div
-              key={item.property.id}
-              className="overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white"
-            >
-              <img
-                src={item.property.photos[0]?.url ?? 'https://placehold.co/600x400/FAF6EF/C94F00?text=Stay'}
-                alt={item.property.name}
-                className="h-36 w-full object-cover"
-              />
-              <div className="p-4">
-                <h4 className="font-bold text-[var(--color-ink)]">{item.property.name}</h4>
-                <p className="text-xs text-[var(--color-ink-muted)]">
-                  {item.property.area.name}, {item.property.city.name}
-                </p>
+        ) : (
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {popularStays.map((item) => (
+              <div
+                key={item.id}
+                className="overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white"
+              >
+                <div className="h-40 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
+                  <DemoImage
+                    src={item.coverPhotoUrl}
+                    alt={item.name}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="p-4">
+                  <h4 className="font-bold text-[var(--color-ink)]">{item.name}</h4>
+                  <p className="text-xs text-[var(--color-ink-muted)]">
+                    {item.areaName}, {item.cityName}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="lgh-container py-6">
@@ -201,12 +211,12 @@ export function PopularRewardsSection({ collections, onSelectCity }: PopularRewa
               List it with Let Get Home. Set your own hourly and daily rates, and see bookings and earnings in one place.
             </p>
           </div>
-          <a
-            href="#callback"
+          <Link
+            href="/owner"
             className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg bg-[var(--color-brand-bright)] px-6 text-sm font-bold text-[var(--color-dark-panel)]"
           >
             List your property
-          </a>
+          </Link>
         </div>
       </section>
     </>

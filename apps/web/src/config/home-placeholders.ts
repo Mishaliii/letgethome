@@ -25,9 +25,9 @@ export const POPULAR_TABS = [
 ] as const;
 
 export const CITY_TILES = [
-  { name: 'Kochi', slug: 'kochi', gradient: 'from-[#7A6855] to-[#3B3026]' },
-  { name: 'Trivandrum', slug: 'trivandrum', gradient: 'from-[#7B8B92] to-[#364046]' },
-  { name: 'Kollam', slug: 'kollam', gradient: 'from-[#6C8272] to-[#313D34]' },
+  { name: 'Kochi', slug: 'kochi', gradient: 'from-[#7A6855] to-[#3B3026]', imageUrl: '/demo/city-kochi.jpg' },
+  { name: 'Trivandrum', slug: 'trivandrum', gradient: 'from-[#7B8B92] to-[#364046]', imageUrl: '/demo/city-trivandrum.jpg' },
+  { name: 'Kollam', slug: 'kollam', gradient: 'from-[#6C8272] to-[#313D34]', imageUrl: '/demo/city-kollam.jpg' },
 ] as const;
 
 export const HERO_SLIDES = [
@@ -37,6 +37,7 @@ export const HERO_SLIDES = [
     subtitle: 'Perfect Stay',
     caption: 'Book a room by the hour or by the day.',
     bgClass: 'from-[#6E5C49] to-[#4A3D30]',
+    imageUrl: '/demo/hero-1.jpg',
   },
   {
     id: 'slide-2',
@@ -44,6 +45,7 @@ export const HERO_SLIDES = [
     subtitle: 'Across Kerala',
     caption: 'Choose 3, 6, or 12 hour slots—or stay the night.',
     bgClass: 'from-[#56646B] to-[#333D42]',
+    imageUrl: '/demo/hero-2.jpg',
   },
 ] as const;
 

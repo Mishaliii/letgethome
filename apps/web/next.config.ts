@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const backendOrigin =
   process.env.BACKEND_INTERNAL_URL ||
-  (process.env.NODE_ENV === 'development' ? 'http://localhost:4000' : '');
+  (process.env.VERCEL !== '1' ? 'http://localhost:4000' : '');
 
 const nextConfig: NextConfig = {
   images: {

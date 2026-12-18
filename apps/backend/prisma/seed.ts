@@ -12,6 +12,7 @@ import {
   COLLECTIONS_SEED,
   FAQS_SEED,
   PROPERTIES_SEED,
+  SAMPLE_COUPONS_SEED,
   SETTINGS_SEED,
 } from './seed-data.js';
 
@@ -71,6 +72,10 @@ async function main(): Promise<void> {
       const loc = cityAreaMap.get(p.citySlug)!;
       const existing = await prisma.property.findUnique({ where: { referenceCode: p.ref } });
       if (existing) {
+        await prisma.propertyPhoto.updateMany({
+          where: { propertyId: existing.id, sortOrder: 0 },
+          data: { url: p.photoUrl },
+        });
         seededProperties.push(existing);
         continue;
       }
@@ -147,6 +152,16 @@ async function main(): Promise<void> {
         where: { key: s.key },
         update: {},
         create: { key: s.key, value: s.value },
+      });
+    }
+
+    const validFrom = new Date(Date.now() - 86_400_000);
+    const validTo = new Date(Date.now() + 180 * 86_400_000);
+    for (const c of SAMPLE_COUPONS_SEED) {
+      await prisma.coupon.upsert({
+        where: { code: c.code },
+        update: { isActive: true, validFrom, validTo },
+        create: { ...c, validFrom, validTo, isActive: true },
       });
     }
   } finally {
