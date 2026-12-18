@@ -868,6 +868,37 @@
           "Callbacks"
         ]
       }
+    },
+    "/api/v1/jobs/run": {
+      "post": {
+        "operationId": "JobsController_runDueJobs",
+        "parameters": [
+          {
+            "name": "x-cron-secret",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Jobs"
+        ]
+      }
     }
   },
   "info": {
