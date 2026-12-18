@@ -24,7 +24,7 @@ flowchart TB
     Web -->|HTTPS JSON + JWT| API["apps/backend (NestJS 12 Modular Monolith, Node 26 LTS)"]
     API <--> Bus["In-Process Domain Event Bus"]
     API -->|Prisma 7 @prisma/adapter-pg (DATABASE_URL)| PG[("Supabase PostgreSQL + btree_gist\n(DIRECT_URL for migrations)")]
-    API --> Cron["@nestjs/schedule (1-min) + JobQueue (jobs table)"]
+    API --> Cron["POST /jobs/run (CRON_SECRET, prod) · @nestjs/schedule (dev only) -> JobQueue"]
     Cron --> PG
     API --> Adapters["PaymentProvider · StorageProvider (Supabase S3) · ChatProvider"]
 ```
@@ -43,14 +43,14 @@ Modules communicate via domain events—never direct cross-module service calls.
 | `availability`, `search` | `[start_at, end_at)` + buffer math, `room_blocks`, filters, `near-me` distance sort. |
 | `bookings`, `payments`, `ledger`, `payouts` | Holds (`HELD`->`CONFIRMED`), idempotency, Razorpay/Mock, append-only owner ledger, payout runs. |
 | `wallet`, `rewards`, `coupons`, `gift-cards`, `referrals` | Credit-only wallet, tier cashback, coupon limits, gift card purchase/redeem, referral credits. |
-| `callbacks`, `chatbot`, `notifications` | Callback requests, read-only Gemini/Mock `ChatProvider` + confirmed callback tool, `JobQueue` (`jobs` table + `@nestjs/schedule`) email/reminder jobs. |
+| `callbacks`, `chatbot`, `notifications` | Callback requests (reusing `POST /callbacks` from `S10`), read-only Gemini/Mock `ChatProvider` + confirmed callback tool, `JobQueue` (`POST /jobs/run` in prod; `@nestjs/schedule` dev only). |
 | `reviews`, `wishlist`, `collections`, `files` | Post-stay reviews, saved stays, recently viewed, collections, S3/local signed file uploads. |
 
 ---
 
 ## 3. Build Slices (Brief Section 11)
 
-`S00` Governance & architecture · `S01` Monorepo scaffold, Supabase Postgres (`DATABASE_URL` + `DIRECT_URL` in `.env.example`, `btree_gist`), migrations, seed (no Docker/Redis) · `S02` Auth & roles · `S03` Properties, rooms, rates, photos, approval · `S04` Availability, search, near me · `S05` Booking (expire stale holds in same transaction before insert), payment, ledger, cancellation, `jobs` table + `@nestjs/schedule` hold-expiry behind `JobQueue` · `S06` Wallet, rewards, coupons, gift cards, referrals · `S07` Callbacks & notifications (`JobQueue` + `@nestjs/schedule` email/reminder jobs) · `S08` Chatbot backend · `S09` Reviews, saved stays, collections · `S10` Web foundation & home · `S11` Web search, detail, checkout · `S12` Web accounts & rewards pages · `S13` Web chat widget, callback modal, near me · `S14` Owner panel · `S15` Admin panel · `S16` Demo polish & E2E tests · `S17` Deploy Next.js & NestJS to Node-capable hosting (confirm with lead) pointing at Supabase.
+`S00` Governance & architecture · `S01` Monorepo scaffold, Supabase Postgres (`DATABASE_URL` + `DIRECT_URL` in `.env.example`, `btree_gist`), migrations, seed · `S02` Auth & roles · `S03` Properties, rooms, rates, photos, approval · `S04` Availability, search, near me · `S05` **[Updated]** Booking (expire stale holds in same tx before insert), payment, ledger, cancellation, `jobs` + `POST /jobs/run` (`CRON_SECRET`; `@nestjs/schedule` dev only), read GST/commission/cancellation from `admin_settings` (`TODO-confirm` in report), OpenAPI + `api-schema.d.ts` sync · `S06` Wallet, rewards, coupons, gift cards, referrals (+ OpenAPI sync) · `S07` **[Updated]** Callbacks & notifications reusing `POST /callbacks` from `S10` (no duplicate endpoint) + `POST /jobs/run` (`CRON_SECRET`; `@nestjs/schedule` dev only) + OpenAPI sync · `S08` Chatbot backend (+ OpenAPI sync) · `S09` Reviews, saved stays, collections (+ OpenAPI sync) · `S10` **[Updated]** Web foundation & home using PNG `docs/logo/*` + unreachable/empty API fallback (hide `"0 stays"`) · `S11` **[Updated]** Web search, detail, checkout reading `admin_settings` (`TODO-confirm` in report) + unreachable/empty API fallback · `S12` Web accounts & rewards pages · `S13` Web chat widget, callback modal, near me · `S14` Owner panel · `S15` Admin panel · `S16` **[Updated]** Demo polish (add placeholder photos to hero, city banners, and stay cards with source & licence listed in report) & E2E tests (DB cleanup on failure) · `S17` Deploy Next.js & NestJS to Node-capable hosting (confirm with lead) pointing at Supabase.
 
 ---
 

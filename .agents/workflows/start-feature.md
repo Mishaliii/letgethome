@@ -21,17 +21,21 @@ One agent wears each role in turn (no parallel agents). Obey [GEMINI.md](GEMINI.
 ## 4. Backend — Build & Test
 1. Read only the files named in the approved plan.
 2. Implement `apps/backend` modules, `packages/types`, Prisma 7 (`prisma@7`, `@prisma/client@7`, raw SQL `btree_gist`), and Jest + Supertest tests.
+3. Background work: use `POST /jobs/run` (`CRON_SECRET`) in production and `@nestjs/schedule` in local dev only; read GST, commission, and cancellation windows from `admin_settings` (`TODO-confirm` in report).
+4. If endpoints were added or changed, run `pnpm --filter @letgethome/backend openapi:export` and regenerate `apps/web/src/lib/api-schema.d.ts`, and commit both.
 
 ## 5. Frontend — Build
-1. Implement `apps/web` and `packages/ui` following [ui.md](docs/architecture/ui.md) and the real logo rule.
+1. Implement `apps/web` and `packages/ui` following [ui.md](docs/architecture/ui.md) and the PNG brand assets from `docs/logo/` (never `.jpeg` copies).
+2. Handle unreachable or empty APIs cleanly: hide counts like `"0 stays"` and show a short friendly message (verify with the backend stopped).
 
 ## 6. QA — Run Every Test
 1. Run all relevant Jest, Supertest, Playwright, typecheck, and build commands.
-2. If any test fails, fix and re-run before continuing.
+2. Ensure every test that writes to Supabase deletes its own rows even if the test fails.
+3. If any test fails, fix and re-run before continuing.
 
 ## 7. DevOps — Only If Needed
 1. Run **only** if the slice adds environment variables or services (update `.env.example`, Docker/CI; never commit secrets).
 
 ## 8. Final Report & Merge
-1. Write `/artifacts/final_report_<feature-name>.md` with the 3-part plain-English report and the real passing test output.
+1. Write `/artifacts/final_report_<feature-name>.md` with the 3-part plain-English report, real passing test output, whether OpenAPI + `api-schema.d.ts` was regenerated and committed, any `TODO-confirm` settings (`S05`/`S11`), and image sources/licences (`S16`).
 2. Commit in small focused commits, merge `feat/<feature-name>` into `main`, and delete the branch.
