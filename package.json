@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
     "test": "pnpm --filter @letgethome/backend test",

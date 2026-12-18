@@ -42,7 +42,7 @@ export default function HomePage() {
         if (propsRes.status === 'fulfilled') {
           setStays(propsRes.value.items);
         } else {
-          setStaysError('Unable to load featured stays right now.');
+          setStaysError('Backend is not reachable right now. Start the API server and refresh.');
         }
         if (couponsRes.status === 'fulfilled') {
           setCoupons(couponsRes.value);

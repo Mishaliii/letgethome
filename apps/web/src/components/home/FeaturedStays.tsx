@@ -13,9 +13,11 @@ export function FeaturedStays({ stays, loading, error, heading }: FeaturedStaysP
     <section id="featured" className="lgh-container py-8">
       <div className="mb-5 flex items-center justify-between">
         <h2 className="text-2xl font-bold text-[var(--color-ink)]">{heading}</h2>
-        <span className="text-sm font-semibold text-[var(--color-brand-orange)]">
-          {stays.length} stays
-        </span>
+        {!loading && !error && stays.length > 0 && (
+          <span className="text-sm font-semibold text-[var(--color-brand-orange)]">
+            {stays.length} stays
+          </span>
+        )}
       </div>
 
       {loading ? (
