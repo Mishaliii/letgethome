@@ -7,6 +7,7 @@ import { AvailabilityModule } from './modules/availability/availability.module.j
 import { CallbacksModule } from './modules/callbacks/callbacks.module.js';
 import { CouponsModule } from './modules/coupons/coupons.module.js';
 import { FilesModule } from './modules/files/files.module.js';
+import { JobsModule } from './modules/jobs/jobs.module.js';
 import { PropertiesModule } from './modules/properties/properties.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -45,6 +46,7 @@ export class HealthController {
     SearchModule,
     CouponsModule,
     CallbacksModule,
+    JobsModule,
   ],
   controllers: [HealthController],
 })
