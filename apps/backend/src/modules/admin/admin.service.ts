@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AuditService } from '../audit/audit.service.js';
 import { AdminRepository } from './admin.repository.js';
 
@@ -7,6 +8,7 @@ export class AdminService {
   constructor(
     private readonly repo: AdminRepository,
     private readonly audit: AuditService,
+    private readonly events: EventEmitter2,
   ) {}
 
   async approveOwner(adminUserId: string, ownerId: string) {
@@ -14,6 +16,7 @@ export class AdminService {
     if (!owner) throw new NotFoundException('Owner not found');
     const updated = await this.repo.approveOwner(ownerId, adminUserId);
     await this.audit.record({ actorId: adminUserId, action: 'OWNER_APPROVED', entityType: 'OwnerProfile', entityId: ownerId });
+    this.events.emit('owner.approved', { ownerId });
     return updated;
   }
 
@@ -22,6 +25,7 @@ export class AdminService {
     if (!owner) throw new NotFoundException('Owner not found');
     const updated = await this.repo.rejectOwner(ownerId, reason);
     await this.audit.record({ actorId: adminUserId, action: 'OWNER_REJECTED', entityType: 'OwnerProfile', entityId: ownerId, metadata: { reason } });
+    this.events.emit('owner.rejected', { ownerId, reason });
     return updated;
   }
 

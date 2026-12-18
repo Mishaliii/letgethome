@@ -14,4 +14,8 @@ export class ConsoleMailerProvider implements MailerProvider {
       `[DEMO GIFT CARD] To: ${email} | Code: ${code} | Amount: ₹${Math.round(amountPaise / 100)} | Expires: ${expiresAt.toISOString()}`,
     );
   }
+
+  async sendEmail(to: string, subject: string, _html: string, text: string): Promise<void> {
+    this.logger.log(`[DEMO EMAIL] To: ${to} | Subject: ${subject} | ${text}`);
+  }
 }

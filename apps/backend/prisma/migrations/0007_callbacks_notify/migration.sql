@@ -1,0 +1,2 @@
+ALTER TYPE "CallbackStatus" ADD VALUE IF NOT EXISTS 'CALLED';
+ALTER TABLE "callbacks" ADD COLUMN IF NOT EXISTS "preferred_time" TEXT;

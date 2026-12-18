@@ -106,6 +106,7 @@ enum CallbackSource {
 
 enum CallbackStatus {
   NEW
+  CALLED
   CONTACTED
   CLOSED
 }

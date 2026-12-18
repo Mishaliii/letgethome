@@ -87,16 +87,17 @@ model Referral {
 }
 
 model Callback {
-  id        String         @id @default(uuid()) @db.Uuid
-  userId    String?        @map("user_id") @db.Uuid
-  name      String
-  phone     String
-  city      String?
-  topic     String?
-  source    CallbackSource
-  status    CallbackStatus @default(NEW)
-  notes     String?
-  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String?        @map("user_id") @db.Uuid
+  name          String
+  phone         String
+  preferredTime String?        @map("preferred_time")
+  city          String?
+  topic         String?
+  source        CallbackSource
+  status        CallbackStatus @default(NEW)
+  notes         String?
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
   user      User?          @relation(fields: [userId], references: [id])
   @@map("callbacks")
 }

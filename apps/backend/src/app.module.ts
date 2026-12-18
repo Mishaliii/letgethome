@@ -12,6 +12,7 @@ import { FilesModule } from './modules/files/files.module.js';
 import { GiftCardsModule } from './modules/gift-cards/gift-cards.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
 import { LedgerModule } from './modules/ledger/ledger.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { PropertiesModule } from './modules/properties/properties.module.js';
 import { ReferralsModule } from './modules/referrals/referrals.module.js';
@@ -63,6 +64,7 @@ export class HealthController {
     RewardsModule,
     GiftCardsModule,
     ReferralsModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
 })
