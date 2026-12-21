@@ -94,6 +94,13 @@ async function main(): Promise<void> {
         include: { rooms: { include: { ratePlans: true }, orderBy: { createdAt: 'asc' } } },
       });
 
+      const slug = p.ref.toLowerCase();
+      const photoUrls = [
+        `/demo/stay-${slug}-1.webp`,
+        `/demo/stay-${slug}-2.webp`,
+        `/demo/stay-${slug}-3.webp`,
+      ];
+
       if (!prop) {
         prop = await prisma.property.create({
           data: {
@@ -113,10 +120,12 @@ async function main(): Promise<void> {
             checkoutTime: p.checkoutTime,
             houseRules: p.houseRules,
             photos: {
-              create: [
-                { storageKey: `seed/${p.ref}-1.jpg`, url: p.photoUrl, isCover: true, sortOrder: 0 },
-                { storageKey: `seed/${p.ref}-2.jpg`, url: p.photoUrl, isCover: false, sortOrder: 1 },
-              ],
+              create: photoUrls.map((url, idx) => ({
+                storageKey: `seed/${p.ref}-${idx + 1}.webp`,
+                url,
+                isCover: idx === 0,
+                sortOrder: idx,
+              })),
             },
           },
           include: { rooms: { include: { ratePlans: true } } },
@@ -135,7 +144,18 @@ async function main(): Promise<void> {
             status: 'ACTIVE',
           },
         });
-        await prisma.propertyPhoto.updateMany({ where: { propertyId: prop.id, sortOrder: 0 }, data: { url: p.photoUrl } });
+        await prisma.propertyPhoto.deleteMany({
+          where: { propertyId: prop.id, storageKey: { startsWith: 'seed/' } },
+        });
+        await prisma.propertyPhoto.createMany({
+          data: photoUrls.map((url, idx) => ({
+            propertyId: prop.id,
+            storageKey: `seed/${p.ref}-${idx + 1}.webp`,
+            url,
+            isCover: idx === 0,
+            sortOrder: idx,
+          })),
+        });
       }
 
       for (const code of p.amenities) {

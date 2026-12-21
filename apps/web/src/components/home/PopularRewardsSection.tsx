@@ -84,7 +84,7 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
                 href={`/stays/${item.id}`}
                 className="block overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white transition-shadow hover:shadow-md"
               >
-                <div className="h-40 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
+                <div className="relative h-40 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
                   <DemoImage
                     src={item.coverPhotoUrl}
                     alt={item.name}

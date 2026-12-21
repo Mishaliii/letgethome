@@ -58,7 +58,10 @@ export function Footer() {
               <Link href="/#owner-cta" className="hover:text-[var(--color-brand-orange)]">List your property</Link>
             </div>
           </div>
-          <p className="text-sm text-[var(--color-ink-muted)]">letgethome.com</p>
+          <div className="text-right">
+            <p className="text-sm text-[var(--color-ink-muted)]">letgethome.com</p>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">Sample photos for demo</p>
+          </div>
         </div>
       </div>
     </footer>

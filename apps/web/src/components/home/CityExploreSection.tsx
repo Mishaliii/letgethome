@@ -18,7 +18,7 @@ export function CityExploreSection({ onSelectCity }: CityExploreProps) {
         <div className="grid grid-cols-1 overflow-hidden rounded-2xl bg-gradient-to-br from-[#6E5C49] to-[#4A3D30] text-white md:grid-cols-3">
           <div className="relative flex min-h-[200px] items-end p-6 md:col-span-2 md:p-10">
             <div className="pointer-events-none absolute inset-0">
-              <DemoImage src="/demo/city-kochi.jpg" alt="Kochi Backwaters & Marine Drive" className="h-full w-full object-cover opacity-65" />
+              <DemoImage src="/demo/city-kochi.webp" alt="Kochi Backwaters & Marine Drive" sizes="(max-width: 768px) 100vw, 66vw" className="object-cover opacity-65" />
             </div>
             <p className="relative z-10 text-xs uppercase tracking-wider text-white/90">
               Kochi Backwaters &amp; Marine Drive
