@@ -45,3 +45,10 @@ When `NODE_ENV` is not `production`, Swagger UI is mounted at:
 | Active coupons | `GET /coupons/active` | — | `200` array of active coupons |
 | Request callback | `POST /callbacks` | `{"name":"Asha","phone":"+919876543210","city":"Kochi"}` | `201` `{id, status:"NEW", createdAt}` |
 | Run due jobs | `POST /jobs/run` | Header `x-cron-secret: <CRON_SECRET>` | `200` `{"ok":true,"processed":N,"failed":0}` |
+| Confirm chat callback | `POST /chat/sessions/:id/confirm-callback` | `{"name":"Asha","phone":"+919876543210"}` + `x-guest-token` | `201` `{sessionId, reply}` |
+
+---
+
+## 4. Chatbot & Gemini Free Tier Notice
+
+> **Important Privacy Decision (`TODO-confirm`):** Google's Gemini Developer API **Free Tier** may use submitted prompts to improve Google products (`pricing.md`). Before enabling a Free Tier `GEMINI_API_KEY` for real customer chats, the project lead must decide whether to upgrade to a **Paid Tier** key or keep `CHAT_ENABLED=false` / `CHAT_PROVIDER=MOCK` for customer traffic.

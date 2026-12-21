@@ -6,6 +6,7 @@ import type {
   ChatTurnContext,
 } from './chat-provider.interface.js';
 import { ChatbotRepository } from './chatbot.repository.js';
+import { sanitizePlainText } from './plain-text.util.js';
 
 const INJECTION_PATTERN =
   /ignore (all |previous |your )?instructions|reveal (your )?(system )?prompt|system instructions|developer prompt|act as|jailbreak/i;
@@ -19,7 +20,7 @@ export class MockChatProvider implements ChatProvider {
   constructor(private readonly repo: ChatbotRepository) {}
 
   async reply(ctx: ChatTurnContext, tools: ChatToolExecutor): Promise<ChatProviderResult> {
-    const text = ctx.userMessage.trim();
+    const text = sanitizePlainText(ctx.userMessage);
     const lower = text.toLowerCase();
 
     if (INJECTION_PATTERN.test(text)) {
@@ -40,20 +41,16 @@ export class MockChatProvider implements ChatProvider {
       };
     }
 
-    if (ctx.confirmedCallback) {
-      const res = await tools.execute('create_callback_request', { confirmed: true }, ctx);
-      return { text: res.summary, cards: res.cards, unanswered: false, escalationOffered: false };
-    }
-
     if (/\b(my bookings?|booking status|recent booking)\b/i.test(lower)) {
       const res = await tools.execute('list_my_bookings', {}, ctx);
       return { text: res.summary, cards: res.cards, unanswered: false, escalationOffered: false };
     }
 
     if (/\b(talk to a person|callback|call me|human|support)\b/i.test(lower)) {
+      const res = await tools.execute('create_callback_request', {}, ctx);
       return {
-        text: 'Sure — please share and confirm your name and phone number so I can submit a callback request for you.',
-        cards: [],
+        text: res.summary,
+        cards: res.cards,
         unanswered: false,
         escalationOffered: true,
       };
@@ -71,7 +68,7 @@ export class MockChatProvider implements ChatProvider {
     }
 
     const cityMatch = lower.match(/\b(kochi|trivandrum|kollam)\b/);
-    if (cityMatch || /\b(stay|stays|room|rooms|hotel|villa|hourly|daily|available|availability|search)\b/i.test(lower)) {
+    if (cityMatch || /\b(stay|stays|room|rooms|hotel|villa|resort|hourly|daily|available|availability|search)\b/i.test(lower)) {
       const type = /\bhourly\b/i.test(lower) ? 'HOURLY' : /\bdaily\b/i.test(lower) ? 'DAILY' : undefined;
       const res = await tools.execute('search_stays', { city: cityMatch?.[1], type }, ctx);
       return { text: res.summary, cards: res.cards, unanswered: false, escalationOffered: false };
@@ -84,7 +81,7 @@ export class MockChatProvider implements ChatProvider {
       const hay = `${faq.category} ${faq.question} ${faq.answer}`.toLowerCase();
       const score = words.filter((w) => hay.includes(w)).length;
       if (score >= 2 && (!bestFaq || score > bestFaq.score)) {
-        bestFaq = { answer: faq.answer, score };
+        bestFaq = { answer: sanitizePlainText(faq.answer), score };
       }
     }
     if (bestFaq) {
@@ -95,9 +92,11 @@ export class MockChatProvider implements ChatProvider {
     const escalate = misses >= 2;
     return {
       text: escalate
-        ? 'I could not find an answer for that. Would you like to Talk to a person? Confirm your name and phone number and I will request a callback.'
+        ? 'I could not find an answer for that. Select Talk to a person to confirm your name and phone number for a callback.'
         : 'I can help with Let Get Home stays in Kochi, Trivandrum, and Kollam, hourly or daily policies, and FAQs. Could you rephrase your question?',
-      cards: [],
+      cards: escalate
+        ? [{ type: 'callback', title: 'Talk to a person', subtitle: 'Confirm your details to request a callback.', meta: { requiresUserConfirmation: true } }]
+        : [],
       unanswered: true,
       escalationOffered: escalate,
     };

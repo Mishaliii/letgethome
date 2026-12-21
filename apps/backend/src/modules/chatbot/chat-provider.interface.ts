@@ -13,13 +13,6 @@ export interface ChatTurnContext {
   history: ChatTurnHistoryItem[];
   userMessage: string;
   consecutiveMisses: number;
-  confirmedCallback?: {
-    name: string;
-    phone: string;
-    city?: string;
-    preferredTime?: string;
-    topic?: string;
-  };
 }
 
 export interface ChatToolResult {

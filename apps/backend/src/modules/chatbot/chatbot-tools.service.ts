@@ -1,14 +1,23 @@
-import { Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { ChatCard } from '@letgethome/types';
+import { Inject, Injectable } from '@nestjs/common';
+import { RatePlanType, type ChatCard } from '@letgethome/types';
 import type { ChatToolExecutor, ChatToolResult, ChatTurnContext } from './chat-provider.interface.js';
 import { ChatbotRepository } from './chatbot.repository.js';
+import {
+  CHAT_AVAILABILITY_READER,
+  CHAT_PROPERTY_READER,
+  CHAT_SEARCH_READER,
+  type AvailabilityReader,
+  type PropertyReader,
+  type SearchReader,
+} from './read-only.interfaces.js';
 
 @Injectable()
 export class ChatbotToolsService implements ChatToolExecutor {
   constructor(
     private readonly repo: ChatbotRepository,
-    private readonly events: EventEmitter2,
+    @Inject(CHAT_SEARCH_READER) private readonly searchReader: SearchReader,
+    @Inject(CHAT_AVAILABILITY_READER) private readonly availabilityReader: AvailabilityReader,
+    @Inject(CHAT_PROPERTY_READER) private readonly propertyReader: PropertyReader,
   ) {}
 
   async execute(name: string, args: Record<string, unknown>, ctx: ChatTurnContext): Promise<ChatToolResult> {
@@ -24,7 +33,7 @@ export class ChatbotToolsService implements ChatToolExecutor {
       case 'list_my_bookings':
         return this.listMyBookings(ctx);
       case 'create_callback_request':
-        return this.createCallbackRequest(args, ctx);
+        return this.promptCallbackConfirmation();
       default:
         return { summary: 'Unknown tool requested.', cards: [] };
     }
@@ -32,24 +41,28 @@ export class ChatbotToolsService implements ChatToolExecutor {
 
   private async searchStays(args: Record<string, unknown>): Promise<ChatToolResult> {
     const city = typeof args.city === 'string' ? args.city : undefined;
-    const type = args.type === 'HOURLY' || args.type === 'DAILY' ? args.type : undefined;
-    const props = await this.repo.searchStays({ city, type, limit: 4 });
+    const type =
+      args.type === 'HOURLY'
+        ? RatePlanType.HOURLY
+        : args.type === 'DAILY'
+          ? RatePlanType.DAILY
+          : undefined;
+    const res = await this.searchReader.searchStays({ q: city, type, limit: 4 });
 
-    const cards: ChatCard[] = props.map((p) => {
-      const prices = p.rooms.flatMap((r) => r.ratePlans.map((rp) => rp.pricePaise));
-      const minPaise = prices.length ? Math.min(...prices) : null;
+    const cards: ChatCard[] = res.items.map((p) => {
+      const price = p.minHourlyPaise ?? p.minDailyPaise;
       return {
         type: 'property',
         title: p.name,
-        subtitle: `${p.area.name}, ${p.city.name}${minPaise ? ` • From ₹${Math.round(minPaise / 100)}` : ''}`,
-        href: `/stays?q=${encodeURIComponent(p.city.name)}`,
-        meta: { referenceCode: p.referenceCode, verified: p.verified },
+        subtitle: `${p.areaName}, ${p.cityName}${price ? ` • From ₹${Math.round(price / 100)}` : ''}`,
+        href: `/stays/${p.id}`,
+        meta: { verified: p.verified },
       };
     });
 
     return {
-      summary: props.length
-        ? `Found ${props.length} active stay(s): ${props.map((p) => `${p.name} (${p.referenceCode})`).join(', ')}.`
+      summary: res.items.length
+        ? `Found ${res.items.length} active stay(s): ${res.items.map((p) => p.name).join(', ')}.`
         : 'No active stays matched that search.',
       cards,
     };
@@ -58,33 +71,47 @@ export class ChatbotToolsService implements ChatToolExecutor {
   private async getProperty(args: Record<string, unknown>): Promise<ChatToolResult> {
     const idOrRef = typeof args.propertyId === 'string' ? args.propertyId : '';
     if (!idOrRef) return { summary: 'Property reference is required.', cards: [] };
-    const prop = await this.repo.findPropertyByRefOrId(idOrRef);
-    if (!prop) return { summary: 'Property not found.', cards: [] };
-
-    const card: ChatCard = {
-      type: 'property',
-      title: prop.name,
-      subtitle: `${prop.area.name}, ${prop.city.name} • ${prop.rooms.length} room(s)`,
-      href: `/stays?q=${encodeURIComponent(prop.city.name)}`,
-      meta: { referenceCode: prop.referenceCode, verified: prop.verified },
-    };
-    return { summary: `${prop.name} (${prop.referenceCode}) in ${prop.area.name}, ${prop.city.name}.`, cards: [card] };
+    try {
+      const prop = await this.propertyReader.getPublicProperty(idOrRef);
+      const card: ChatCard = {
+        type: 'property',
+        title: prop.name,
+        subtitle: `${prop.area.name}, ${prop.city.name} • ${prop.rooms.length} room(s)`,
+        href: `/stays/${prop.id}`,
+        meta: { verified: prop.verified },
+      };
+      return { summary: `${prop.name} in ${prop.area.name}, ${prop.city.name}.`, cards: [card] };
+    } catch {
+      return { summary: 'Property not found.', cards: [] };
+    }
   }
 
   private async checkAvailability(args: Record<string, unknown>): Promise<ChatToolResult> {
     const idOrRef = typeof args.propertyId === 'string' ? args.propertyId : '';
-    const prop = idOrRef ? await this.repo.findPropertyByRefOrId(idOrRef) : null;
-    if (!prop) {
+    if (!idOrRef) {
       return this.searchStays({ city: typeof args.city === 'string' ? args.city : undefined });
     }
-    const cards: ChatCard[] = prop.rooms.slice(0, 3).map((r) => ({
-      type: 'availability',
-      title: `${prop.name} — ${r.name}`,
-      subtitle: `Up to ${r.maxGuests} guests • ${r.ratePlans.length} rate plan(s)`,
-      href: `/stays?q=${encodeURIComponent(prop.city.name)}`,
-      meta: { referenceCode: prop.referenceCode },
-    }));
-    return { summary: `${prop.name} has ${prop.rooms.length} active room(s).`, cards };
+    try {
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      tomorrow.setUTCHours(8, 30, 0, 0);
+      const avail = await this.availabilityReader.getPropertyAvailability(idOrRef, {
+        type: args.type === 'DAILY' ? RatePlanType.DAILY : RatePlanType.HOURLY,
+        startAt: tomorrow.toISOString(),
+        hours: 3,
+      });
+      const cards: ChatCard[] = avail.availableRooms.slice(0, 3).map((r) => ({
+        type: 'availability',
+        title: r.name,
+        subtitle: `${r.roomType} • Up to ${r.maxGuests} guests • ${r.ratePlans.length} rate plan(s)`,
+        href: `/stays/${avail.propertyId}`,
+      }));
+      return {
+        summary: `${avail.availableRooms.length} room(s) available for the checked slot.`,
+        cards,
+      };
+    } catch {
+      return { summary: 'Unable to check availability for that property.', cards: [] };
+    }
   }
 
   private async getPolicy(): Promise<ChatToolResult> {
@@ -120,40 +147,18 @@ export class ChatbotToolsService implements ChatToolExecutor {
     };
   }
 
-  private async createCallbackRequest(
-    args: Record<string, unknown>,
-    ctx: ChatTurnContext,
-  ): Promise<ChatToolResult> {
-    if (args.confirmed !== true || !ctx.confirmedCallback) {
-      return {
-        summary: 'Please confirm your name and phone number before I submit a callback request.',
-        cards: [],
-      };
-    }
-    const name = ctx.confirmedCallback.name.trim();
-    const phone = ctx.confirmedCallback.phone.trim();
-    if (name.length < 2 || phone.length < 7) {
-      return { summary: 'A valid name and phone number are required for a callback.', cards: [] };
-    }
-    const row = await this.repo.createCallback({
-      userId: ctx.userId,
-      name,
-      phone,
-      preferredTime: ctx.confirmedCallback.preferredTime?.trim() || null,
-      city: ctx.confirmedCallback.city?.trim() || null,
-      topic: ctx.confirmedCallback.topic?.trim() || 'Chatbot escalation',
-    });
-    this.events.emit('callback.created', {
-      callbackId: row.id,
-      name: row.name,
-      phone: row.phone,
-      preferredTime: row.preferredTime,
-      city: row.city,
-      topic: row.topic,
-    });
+  // Never writes callbacks from model tool invocations; user confirms via POST /chat/sessions/:id/confirm-callback
+  private promptCallbackConfirmation(): ChatToolResult {
     return {
-      summary: `Callback request ${row.id} submitted. Our team will contact you shortly.`,
-      cards: [{ type: 'callback', title: 'Callback Requested', subtitle: `${row.name} (${row.phone})`, meta: { id: row.id } }],
+      summary: 'Please use the Talk to a person confirmation form to submit your name and phone number.',
+      cards: [
+        {
+          type: 'callback',
+          title: 'Talk to a person',
+          subtitle: 'Confirmation required before submitting a callback request.',
+          meta: { requiresUserConfirmation: true },
+        },
+      ],
     };
   }
 }

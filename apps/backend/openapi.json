@@ -1527,6 +1527,47 @@
         ]
       }
     },
+    "/api/v1/chat/sessions/{id}/confirm-callback": {
+      "post": {
+        "operationId": "ChatbotController_confirmCallback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-guest-token",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmCallbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Chatbot"
+        ]
+      }
+    },
     "/api/v1/faqs": {
       "get": {
         "operationId": "PublicFaqController_list",
@@ -2123,6 +2164,10 @@
         "properties": {}
       },
       "SendChatMessageDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ConfirmCallbackDto": {
         "type": "object",
         "properties": {}
       },

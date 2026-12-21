@@ -996,6 +996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/sessions/{id}/confirm-callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ChatbotController_confirmCallback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/faqs": {
         parameters: {
             query?: never;
@@ -1282,6 +1298,7 @@ export interface components {
         RedeemGiftCardDto: Record<string, never>;
         ApplyReferralDto: Record<string, never>;
         SendChatMessageDto: Record<string, never>;
+        ConfirmCallbackDto: Record<string, never>;
         CreateFaqDto: Record<string, never>;
         UpdateFaqDto: Record<string, never>;
         CreateReviewDto: Record<string, never>;
@@ -2566,6 +2583,31 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SendChatMessageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatbotController_confirmCallback: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmCallbackDto"];
             };
         };
         responses: {

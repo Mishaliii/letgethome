@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import {
   ChatbotService,
+  ConfirmCallbackDto,
   CreateFaqDto,
   SendChatMessageDto,
   UpdateFaqDto,
@@ -52,6 +53,16 @@ export class ChatbotController {
   ) {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     return this.service.sendMessage(id, dto, extractOptionalUserId(req), guestToken, ip);
+  }
+
+  @Post('sessions/:id/confirm-callback')
+  confirmCallback(
+    @Param('id') id: string,
+    @Body() dto: ConfirmCallbackDto,
+    @Req() req: Request,
+    @Headers('x-guest-token') guestToken?: string,
+  ) {
+    return this.service.confirmCallback(id, dto, extractOptionalUserId(req), guestToken);
   }
 
   @Get('sessions/:id/messages')
