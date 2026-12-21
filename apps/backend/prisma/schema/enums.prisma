@@ -15,6 +15,7 @@ enum PropertyType {
   VILLA
   HOMESTAY
   APARTMENT
+  RESORT
 }
 
 enum PropertyStatus {

@@ -56,13 +56,16 @@ export interface PropertyDetailResponse {
   type: 'HOTEL' | 'VILLA' | 'HOMESTAY' | 'APARTMENT';
   description: string | null;
   addressLine: string;
+  checkinTime: string | null;
+  checkoutTime: string | null;
+  houseRules: string | null;
   lat: number;
   lng: number;
   verified: boolean;
   city: { id: string; name: string; slug: string };
   area: { id: string; name: string; slug: string };
   photos: Array<{ id: string; url: string; caption: string | null; isCover: boolean }>;
-  amenities: Array<{ amenity: { id: string; code: string; name: string; category: string } }>;
+  amenities: Array<{ amenity: { id: string; code: string; label: string; icon: string } }>;
   rooms: Array<{
     id: string;
     name: string;
@@ -203,7 +206,7 @@ export function captureGuestId(
 }
 
 export function requestOtp(email: string) {
-  return apiFetch<{ message: string; expiresInMinutes: number }>('/auth/otp/request', {
+  return apiFetch<{ message: string; expiresInMinutes: number; demoCode?: string }>('/auth/otp/request', {
     method: 'POST',
     body: JSON.stringify({ email }),
   });

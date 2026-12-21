@@ -10,7 +10,10 @@ interface StayResultCardProps {
 }
 
 export function StayResultCard({ stay, mode, queryString }: StayResultCardProps) {
-  const showHourly = mode === 'HOURLY' ? stay.minHourlyPaise !== null : stay.minDailyPaise === null && stay.minHourlyPaise !== null;
+  const hasHourly = stay.minHourlyPaise !== null;
+  const hasDaily = stay.minDailyPaise !== null;
+  const badgeLabel = hasHourly && hasDaily ? 'Hourly + Daily' : hasHourly ? 'Hourly' : 'Daily';
+  const showHourly = mode === 'HOURLY' ? hasHourly : !hasDaily && hasHourly;
   const pricePaise = showHourly ? (stay.minHourlyPaise ?? 0) : (stay.minDailyPaise ?? stay.minHourlyPaise ?? 0);
   const unitLabel = showHourly ? '/ 3 hrs' : '/ night';
   const detailHref = queryString ? `/stays/${stay.id}?${queryString}` : `/stays/${stay.id}`;
@@ -23,8 +26,8 @@ export function StayResultCard({ stay, mode, queryString }: StayResultCardProps)
           alt={`${stay.name} in ${stay.areaName}, ${stay.cityName}`}
           className="h-full w-full object-cover"
         />
-        <span className="absolute left-3 top-3 rounded-md bg-[var(--color-brand-orange)] px-2.5 py-1 text-xs font-bold uppercase text-white">
-          {showHourly ? 'HOURLY' : 'DAILY'}
+        <span className="absolute left-3 top-3 rounded-md bg-[var(--color-brand-orange)] px-2.5 py-1 text-xs font-bold text-white">
+          {badgeLabel}
         </span>
         {stay.verified && (
           <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[var(--color-ink)] shadow-xs">

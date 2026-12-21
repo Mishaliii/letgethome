@@ -42,7 +42,7 @@ describe('S09: Reviews, Saved Stays, Recently Viewed & Collections', () => {
     prisma = app.get(PrismaService);
 
     const prop = await prisma.client.property.findFirstOrThrow({
-      where: { status: 'ACTIVE' },
+      where: { status: 'ACTIVE', reviews: { none: {} } },
       include: {
         owner: { include: { user: true } },
         rooms: { where: { isActive: true }, take: 1, include: { ratePlans: { where: { isActive: true }, take: 1 } } },

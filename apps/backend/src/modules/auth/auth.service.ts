@@ -65,7 +65,10 @@ export class AuthService {
     };
   }
 
-  async requestOtp(rawEmail: string, requestIp: string): Promise<{ message: string; expiresInMinutes: number }> {
+  async requestOtp(
+    rawEmail: string,
+    requestIp: string,
+  ): Promise<{ message: string; expiresInMinutes: number; demoCode?: string }> {
     const email = rawEmail.trim().toLowerCase();
     const windowStart = new Date(Date.now() - OTP_RATE_WINDOW_MINUTES * 60_000);
 
@@ -88,7 +91,12 @@ export class AuthService {
     await this.authRepo.createOtp(email, codeHash, requestIp, expiresAt);
     await this.mailer.sendOtp(email, code, OTP_EXPIRY_MINUTES);
 
-    return { message: 'OTP sent', expiresInMinutes: OTP_EXPIRY_MINUTES };
+    const isDemo = process.env.DEMO_MODE === 'true' && process.env.NODE_ENV !== 'production';
+    return {
+      message: 'OTP sent',
+      expiresInMinutes: OTP_EXPIRY_MINUTES,
+      ...(isDemo ? { demoCode: code } : {}),
+    };
   }
 
   async verifyOtp(dto: VerifyOtpDto): Promise<{ auth: AuthResponse; refreshToken: string }> {

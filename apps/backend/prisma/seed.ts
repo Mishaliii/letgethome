@@ -4,10 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 import {
+  AMENITIES_SEED,
   CITIES_SEED,
   COLLECTIONS_SEED,
   FAQS_SEED,
@@ -15,6 +13,21 @@ import {
   SAMPLE_COUPONS_SEED,
   SETTINGS_SEED,
 } from './seed-data.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+
+const SAMPLE_REVIEWS = [
+  { propRef: 'LGH-KOC-001', guestIdx: 0, rating: 5, comment: 'Spotless room and quick check-in right next to Marine Drive.' },
+  { propRef: 'LGH-KOC-001', guestIdx: 1, rating: 4, comment: 'Fast Wi-Fi and great desk setup for a 6-hour work layover.' },
+  { propRef: 'LGH-KOC-002', guestIdx: 0, rating: 5, comment: 'Loved the shaded courtyard pool and quiet Fort Kochi street.' },
+  { propRef: 'LGH-KOC-002', guestIdx: 2, rating: 5, comment: 'Spacious villa suite, very clean, and calm atmosphere.' },
+  { propRef: 'LGH-KOC-002', guestIdx: 1, rating: 4, comment: 'Easy check-in and walkable to Princess Street cafes.' },
+  { propRef: 'LGH-TRV-001', guestIdx: 1, rating: 5, comment: 'Steps from Kovalam Lighthouse Beach, ideal for a short coastal break.' },
+  { propRef: 'LGH-TRV-001', guestIdx: 2, rating: 4, comment: 'Clean AC room and friendly host at reception.' },
+  { propRef: 'LGH-KLM-001', guestIdx: 0, rating: 5, comment: 'Peaceful lake view balcony right on Ashtamudi backwaters.' },
+  { propRef: 'LGH-KLM-001', guestIdx: 2, rating: 5, comment: 'Warm homestay hospitality and serene evening breeze.' },
+];
 
 async function main(): Promise<void> {
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
@@ -24,12 +37,7 @@ async function main(): Promise<void> {
     await prisma.user.upsert({
       where: { email: 'admin@letgethome.com' },
       update: {},
-      create: {
-        email: 'admin@letgethome.com',
-        name: 'Let Get Home Admin',
-        role: 'ADMIN',
-        referralCode: 'LGHADMIN',
-      },
+      create: { email: 'admin@letgethome.com', name: 'Let Get Home Admin', role: 'ADMIN', referralCode: 'LGHADMIN' },
     });
 
     const owners = [];
@@ -37,12 +45,7 @@ async function main(): Promise<void> {
       const user = await prisma.user.upsert({
         where: { email },
         update: {},
-        create: {
-          email,
-          name: `Kerala Owner ${idx + 1}`,
-          role: 'OWNER',
-          referralCode: `LGHOWN0${idx + 1}`,
-        },
+        create: { email, name: `Kerala Owner ${idx + 1}`, role: 'OWNER', referralCode: `LGHOWN0${idx + 1}` },
       });
       const owner = await prisma.ownerProfile.upsert({
         where: { userId: user.id },
@@ -52,13 +55,29 @@ async function main(): Promise<void> {
       owners.push(owner);
     }
 
+    const guests = [];
+    for (const [idx, name] of ['Ananya Menon', 'Rohan Nair', 'Meera Pillai'].entries()) {
+      const guest = await prisma.user.upsert({
+        where: { email: `guest${idx + 1}@letgethome.com` },
+        update: { name },
+        create: { email: `guest${idx + 1}@letgethome.com`, name, role: 'GUEST', referralCode: `LGHGST0${idx + 1}` },
+      });
+      guests.push(guest);
+    }
+
+    const amenityMap = new Map<string, string>();
+    for (const a of AMENITIES_SEED) {
+      const row = await prisma.amenity.upsert({
+        where: { code: a.code },
+        update: { label: a.label, icon: a.icon },
+        create: a,
+      });
+      amenityMap.set(a.code, row.id);
+    }
+
     const cityAreaMap = new Map<string, { cityId: string; areaId: string }>();
     for (const c of CITIES_SEED) {
-      const city = await prisma.city.upsert({
-        where: { slug: c.slug },
-        update: {},
-        create: { name: c.name, slug: c.slug },
-      });
+      const city = await prisma.city.upsert({ where: { slug: c.slug }, update: {}, create: { name: c.name, slug: c.slug } });
       const area = await prisma.area.upsert({
         where: { cityId_slug: { cityId: city.id, slug: c.areaSlug } },
         update: {},
@@ -67,102 +86,197 @@ async function main(): Promise<void> {
       cityAreaMap.set(c.slug, { cityId: city.id, areaId: area.id });
     }
 
-    const seededProperties = [];
+    const propMap = new Map<string, { id: string; roomId: string; ratePlanId: string }>();
     for (const p of PROPERTIES_SEED) {
       const loc = cityAreaMap.get(p.citySlug)!;
-      const existing = await prisma.property.findUnique({ where: { referenceCode: p.ref } });
-      if (existing) {
-        await prisma.propertyPhoto.updateMany({
-          where: { propertyId: existing.id, sortOrder: 0 },
-          data: { url: p.photoUrl },
-        });
-        seededProperties.push(existing);
-        continue;
-      }
-      const prop = await prisma.property.create({
-        data: {
-          ownerId: owners[p.ownerIdx].id,
-          referenceCode: p.ref,
-          name: p.name,
-          type: p.type,
-          description: `${p.name} in ${p.address}.`,
-          addressLine: p.address,
-          cityId: loc.cityId,
-          areaId: loc.areaId,
-          lat: p.lat,
-          lng: p.lng,
-          status: 'ACTIVE',
-          verified: p.verified,
-          photos: {
-            create: [
-              { storageKey: `seed/${p.ref}-1.jpg`, url: p.photoUrl, sortOrder: 0 },
-              { storageKey: `seed/${p.ref}-2.jpg`, url: `${p.photoUrl}+View+2`, sortOrder: 1 },
-            ],
-          },
-        },
+      let prop = await prisma.property.findUnique({
+        where: { referenceCode: p.ref },
+        include: { rooms: { include: { ratePlans: true }, orderBy: { createdAt: 'asc' } } },
       });
-      for (let r = 1; r <= p.roomCount; r++) {
-        await prisma.room.create({
+
+      if (!prop) {
+        prop = await prisma.property.create({
           data: {
-            propertyId: prop.id,
-            name: `Room ${r}`,
-            roomType: r === 1 ? 'Deluxe' : 'Standard',
-            maxGuests: 2,
-            bedSummary: '1 double bed',
-            bathSummary: '1 private bathroom',
-            ratePlans: {
+            ownerId: owners[p.ownerIdx].id,
+            referenceCode: p.ref,
+            name: p.name,
+            type: p.type,
+            description: p.description,
+            addressLine: p.address,
+            cityId: loc.cityId,
+            areaId: loc.areaId,
+            lat: p.lat,
+            lng: p.lng,
+            status: 'ACTIVE',
+            verified: p.verified,
+            checkinTime: p.checkinTime,
+            checkoutTime: p.checkoutTime,
+            houseRules: p.houseRules,
+            photos: {
               create: [
-                { type: 'HOURLY', slotHours: 3, minHours: 3, pricePaise: p.hourly3hPaise, activeDays: [0, 1, 2, 3, 4, 5, 6] },
-                { type: 'HOURLY', slotHours: 6, minHours: 3, pricePaise: Math.round(p.hourly3hPaise * 1.6), activeDays: [0, 1, 2, 3, 4, 5, 6] },
-                { type: 'HOURLY', slotHours: 12, minHours: 3, pricePaise: Math.round(p.hourly3hPaise * 2.4), activeDays: [0, 1, 2, 3, 4, 5, 6] },
-                { type: 'DAILY', pricePaise: p.dailyPaise, activeDays: [0, 1, 2, 3, 4, 5, 6] },
+                { storageKey: `seed/${p.ref}-1.jpg`, url: p.photoUrl, isCover: true, sortOrder: 0 },
+                { storageKey: `seed/${p.ref}-2.jpg`, url: p.photoUrl, isCover: false, sortOrder: 1 },
               ],
             },
           },
+          include: { rooms: { include: { ratePlans: true } } },
+        });
+      } else {
+        await prisma.property.update({
+          where: { id: prop.id },
+          data: {
+            name: p.name,
+            type: p.type,
+            description: p.description,
+            checkinTime: p.checkinTime,
+            checkoutTime: p.checkoutTime,
+            houseRules: p.houseRules,
+            verified: p.verified,
+            status: 'ACTIVE',
+          },
+        });
+        await prisma.propertyPhoto.updateMany({ where: { propertyId: prop.id, sortOrder: 0 }, data: { url: p.photoUrl } });
+      }
+
+      for (const code of p.amenities) {
+        const amenityId = amenityMap.get(code)!;
+        await prisma.propertyAmenity.upsert({
+          where: { propertyId_amenityId: { propertyId: prop.id, amenityId } },
+          update: {},
+          create: { propertyId: prop.id, amenityId },
         });
       }
-      seededProperties.push(prop);
+
+      const roomSpecs = [
+        { name: 'Standard Room', roomType: 'Standard', maxGuests: 2, bedSummary: '1 queen bed', mult: 1 },
+        { name: 'Deluxe Suite', roomType: 'Deluxe', maxGuests: 3, bedSummary: '1 king bed + sofa', mult: 1.35 },
+      ];
+      const existingRooms = await prisma.room.findMany({
+        where: { propertyId: prop.id },
+        include: { ratePlans: true },
+        orderBy: { createdAt: 'asc' },
+      });
+
+      if (existingRooms.length < 2) {
+        for (const [idx, spec] of roomSpecs.entries()) {
+          if (existingRooms[idx]) continue;
+          const plans = [];
+          if (p.mode !== 'DAILY' && p.hourly3hPaise) {
+            const baseH = Math.round(p.hourly3hPaise * spec.mult);
+            plans.push(
+              { type: 'HOURLY' as const, slotHours: 3, minHours: 3, pricePaise: baseH, activeDays: [0, 1, 2, 3, 4, 5, 6] },
+              { type: 'HOURLY' as const, slotHours: 6, minHours: 3, pricePaise: Math.round(baseH * 1.6), activeDays: [0, 1, 2, 3, 4, 5, 6] },
+              { type: 'HOURLY' as const, slotHours: 12, minHours: 3, pricePaise: Math.round(baseH * 2.4), activeDays: [0, 1, 2, 3, 4, 5, 6] },
+            );
+          }
+          if (p.mode !== 'HOURLY' && p.dailyPaise) {
+            plans.push({
+              type: 'DAILY' as const,
+              pricePaise: Math.round(p.dailyPaise * spec.mult),
+              activeDays: [0, 1, 2, 3, 4, 5, 6],
+            });
+          }
+          await prisma.room.create({
+            data: {
+              propertyId: prop.id,
+              name: spec.name,
+              roomType: spec.roomType,
+              maxGuests: spec.maxGuests,
+              bedSummary: spec.bedSummary,
+              bathSummary: '1 private bathroom',
+              ratePlans: { create: plans },
+            },
+          });
+        }
+      }
+
+      if (p.mode === 'HOURLY') {
+        await prisma.ratePlan.updateMany({
+          where: { room: { propertyId: prop.id }, type: 'DAILY' },
+          data: { isActive: false },
+        });
+      } else if (p.mode === 'DAILY') {
+        await prisma.ratePlan.updateMany({
+          where: { room: { propertyId: prop.id }, type: 'HOURLY' },
+          data: { isActive: false },
+        });
+      }
+
+      const firstRoom = await prisma.room.findFirstOrThrow({
+        where: { propertyId: prop.id },
+        include: { ratePlans: { take: 1 } },
+      });
+      propMap.set(p.ref, { id: prop.id, roomId: firstRoom.id, ratePlanId: firstRoom.ratePlans[0].id });
     }
 
+    const colAssignments: Record<string, string[]> = {
+      trending: ['LGH-KOC-001', 'LGH-KOC-002', 'LGH-TRV-001'],
+      'pool-stays': ['LGH-KOC-002', 'LGH-KOC-003', 'LGH-TRV-003'],
+      'couple-friendly': ['LGH-KOC-002', 'LGH-KLM-001', 'LGH-TRV-003'],
+      'business-stays': ['LGH-KOC-001', 'LGH-TRV-002', 'LGH-KLM-003'],
+      'near-the-beach': ['LGH-KOC-002', 'LGH-TRV-001', 'LGH-TRV-003'],
+    };
     for (const [idx, col] of COLLECTIONS_SEED.entries()) {
       const collection = await prisma.collection.upsert({
         where: { slug: col.slug },
-        update: {},
+        update: { title: col.title, subtitle: col.subtitle, sortOrder: idx, isActive: true },
         create: { slug: col.slug, title: col.title, subtitle: col.subtitle, sortOrder: idx },
       });
-      for (const prop of seededProperties.slice(idx, idx + 2)) {
+      for (const [itemIdx, ref] of (colAssignments[col.slug] ?? []).entries()) {
+        const pInfo = propMap.get(ref);
+        if (!pInfo) continue;
         await prisma.collectionItem.upsert({
-          where: { collectionId_propertyId: { collectionId: collection.id, propertyId: prop.id } },
-          update: {},
-          create: { collectionId: collection.id, propertyId: prop.id, sortOrder: 0 },
+          where: { collectionId_propertyId: { collectionId: collection.id, propertyId: pInfo.id } },
+          update: { sortOrder: itemIdx },
+          create: { collectionId: collection.id, propertyId: pInfo.id, sortOrder: itemIdx },
         });
       }
     }
 
+    for (const [idx, rev] of SAMPLE_REVIEWS.entries()) {
+      const pInfo = propMap.get(rev.propRef);
+      const guest = guests[rev.guestIdx];
+      if (!pInfo || !guest) continue;
+      const bookingRef = `SEED-REV-${rev.propRef}-${idx + 1}`;
+      let booking = await prisma.booking.findUnique({ where: { referenceCode: bookingRef } });
+      if (!booking) {
+        const startAt = new Date(Date.UTC(2025, 0, 10 + idx * 2, 6, 0, 0));
+        const endAt = new Date(startAt.getTime() + 3 * 3600_000);
+        booking = await prisma.booking.create({
+          data: {
+            referenceCode: bookingRef,
+            guestId: guest.id,
+            roomId: pInfo.roomId,
+            ratePlanId: pInfo.ratePlanId,
+            bookingType: 'HOURLY',
+            startAt,
+            endAt,
+            bufferEndAt: new Date(endAt.getTime() + 3600_000),
+            baseAmountPaise: 60000,
+            gstPaise: 7200,
+            commissionPaise: 9000,
+            totalAmountPaise: 67200,
+            status: 'COMPLETED',
+          },
+        });
+      }
+      await prisma.review.upsert({
+        where: { bookingId: booking.id },
+        update: { rating: rev.rating, comment: rev.comment, isHidden: false },
+        create: { bookingId: booking.id, propertyId: pInfo.id, guestId: guest.id, rating: rev.rating, comment: rev.comment },
+      });
+    }
+
     for (const [idx, faq] of FAQS_SEED.entries()) {
-      await prisma.faqEntry.upsert({
-        where: { slug: faq.slug },
-        update: {},
-        create: { ...faq, sortOrder: idx },
-      });
+      await prisma.faqEntry.upsert({ where: { slug: faq.slug }, update: {}, create: { ...faq, sortOrder: idx } });
     }
-
     for (const s of SETTINGS_SEED) {
-      await prisma.adminSetting.upsert({
-        where: { key: s.key },
-        update: {},
-        create: { key: s.key, value: s.value },
-      });
+      await prisma.adminSetting.upsert({ where: { key: s.key }, update: {}, create: { key: s.key, value: s.value } });
     }
-
     const validFrom = new Date(Date.now() - 86_400_000);
     const validTo = new Date(Date.now() + 180 * 86_400_000);
     for (const c of SAMPLE_COUPONS_SEED) {
-      await prisma.coupon.upsert({
-        where: { code: c.code },
-        update: { isActive: true, validFrom, validTo },
-        create: { ...c, validFrom, validTo, isActive: true },
-      });
+      await prisma.coupon.upsert({ where: { code: c.code }, update: { isActive: true, validFrom, validTo }, create: { ...c, validFrom, validTo, isActive: true } });
     }
   } finally {
     await prisma.$disconnect();

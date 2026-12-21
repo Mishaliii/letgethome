@@ -27,7 +27,7 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
       : popTab === 'daily'
         ? stays.filter((s) => s.minDailyPaise !== null)
         : collections
-            .filter((c) => c.slug.includes('backwater') || c.slug.includes('beach'))
+            .filter((c) => c.slug.includes('beach') || c.slug.includes('backwater'))
             .flatMap((c) =>
               c.items.map((i) => ({
                 id: i.property.id,

@@ -102,7 +102,11 @@ export function CheckoutClient() {
     try {
       const res = await requestOtp(email);
       setOtpSent(true);
-      setAuthStatus(`OTP sent (expires in ${res.expiresInMinutes} mins; demo code printed in backend log).`);
+      setAuthStatus(
+        res.demoCode
+          ? `Demo mode: your code is ${res.demoCode}`
+          : `OTP sent (expires in ${res.expiresInMinutes} mins).`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to request OTP');
     }
@@ -331,7 +335,9 @@ export function CheckoutClient() {
                 </div>
               )}
               <div className="flex justify-between">
-                <span>GST ({quote.gstRateBps / 100}% TODO-confirm)</span>
+                <span>
+                  GST ({quote.gstRateBps / 100}%{process.env.NEXT_PUBLIC_SHOW_TODO === 'true' ? ' TODO-confirm' : ''})
+                </span>
                 <span>₹{(quote.gstPaise / 100).toFixed(2)}</span>
               </div>
               <div className="flex justify-between border-t border-[var(--color-divider)] pt-3 text-base font-extrabold">

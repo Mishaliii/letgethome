@@ -46,8 +46,8 @@ export class GiftCardsService {
   }
 
   async mockActivate(id: string) {
-    if (this.paymentProvider.providerName !== 'MOCK') {
-      throw new BadRequestException('Mock activation is disabled in RAZORPAY mode');
+    if (process.env.NODE_ENV === 'production' || this.paymentProvider.providerName !== 'MOCK') {
+      throw new BadRequestException('Mock activation is disabled in production or non-MOCK mode');
     }
     const card = await this.repo.findById(id);
     if (!card) throw new NotFoundException('Gift card not found');

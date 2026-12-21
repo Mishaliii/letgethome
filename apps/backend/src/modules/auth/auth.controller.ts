@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { UserRole } from '@letgethome/types';
 import { AuthService } from './auth.service.js';
@@ -62,6 +62,9 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, RolesGuard, ApprovedOwnerGuard)
   @Roles(UserRole.OWNER)
   ownerCheck() {
+    if (process.env.NODE_ENV !== 'test') {
+      throw new NotFoundException();
+    }
     return { ok: true, scope: 'approved-owner' };
   }
 
@@ -69,6 +72,9 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   adminCheck() {
+    if (process.env.NODE_ENV !== 'test') {
+      throw new NotFoundException();
+    }
     return { ok: true, scope: 'admin' };
   }
 }

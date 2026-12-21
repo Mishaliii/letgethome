@@ -22,6 +22,7 @@ const PROPERTY_TYPES = [
   { value: 'VILLA', label: 'Villa' },
   { value: 'HOMESTAY', label: 'Homestay' },
   { value: 'APARTMENT', label: 'Apartment' },
+  { value: 'RESORT', label: 'Resort' },
 ];
 
 const AMENITY_OPTIONS = [

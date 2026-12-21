@@ -57,8 +57,8 @@ export class PaymentsService {
   }
 
   async completeMockPayment(providerOrderId: string) {
-    if (this.provider.providerName !== 'MOCK') {
-      throw new BadRequestException('Mock payment endpoint is disabled in RAZORPAY mode');
+    if (process.env.NODE_ENV === 'production' || this.provider.providerName !== 'MOCK') {
+      throw new BadRequestException('Mock payment endpoint is disabled in production or non-MOCK mode');
     }
     const payment = await this.repo.findPaymentByOrderId(providerOrderId);
     if (!payment || !payment.booking) throw new NotFoundException('Payment order not found');

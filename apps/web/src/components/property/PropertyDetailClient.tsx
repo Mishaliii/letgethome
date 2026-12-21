@@ -14,6 +14,8 @@ import { DemoImage } from '../shared/DemoImage';
 import { PhotoGallery } from './PhotoGallery';
 import { StickyQuoteCard } from './StickyQuoteCard';
 
+const SHOW_TODO = process.env.NEXT_PUBLIC_SHOW_TODO === 'true';
+
 export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
   const [property, setProperty] = useState<PropertyDetailResponse | null>(null);
   const [reviews, setReviews] = useState<PropertyReviewsResponse | null>(null);
@@ -105,12 +107,14 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               <div className="rounded-lg bg-white p-3">
-                <p className="text-xs text-[var(--color-ink-muted)]">Reference</p>
-                <p className="font-bold">{property.referenceCode}</p>
+                <p className="text-xs text-[var(--color-ink-muted)]">Property type</p>
+                <p className="font-bold">{property.type}</p>
               </div>
               <div className="rounded-lg bg-white p-3">
-                <p className="text-xs text-[var(--color-ink-muted)]">Active rooms</p>
-                <p className="font-bold">{property.rooms.length}</p>
+                <p className="text-xs text-[var(--color-ink-muted)]">Check-in / Check-out</p>
+                <p className="font-bold">
+                  {property.checkinTime ?? '12:00'} / {property.checkoutTime ?? '11:00'}
+                </p>
               </div>
               <div className="rounded-lg bg-white p-3">
                 <p className="text-xs text-[var(--color-ink-muted)]">Max guests / room</p>
@@ -130,7 +134,7 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
                     key={a.amenity.id}
                     className="rounded-full border border-[var(--color-card-border)] bg-[var(--color-cream-page)] px-3.5 py-1.5 text-xs font-medium"
                   >
-                    {a.amenity.name}
+                    {a.amenity.label}
                   </span>
                 ))}
               </div>
@@ -201,11 +205,18 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
           </section>
 
           <section className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-offer-fill)] p-5">
-            <h2 className="text-lg font-bold text-[var(--color-ink)]">Policies (TODO-confirm)</h2>
+            <h2 className="text-lg font-bold text-[var(--color-ink)]">
+              Policies{SHOW_TODO ? ' (TODO-confirm)' : ''}
+            </h2>
+            {property.houseRules && (
+              <p className="mt-2 text-sm text-[var(--color-ink)]">{property.houseRules}</p>
+            )}
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--color-ink-muted)]">
-              <li>Daily check-in 12:00 / check-out 11:00 (from admin_settings).</li>
-              <li>Unpaid holds expire automatically after the configured hold window (default 10 mins).</li>
-              <li>Cancellation &amp; cleaning buffer follow active admin_settings rules.</li>
+              <li>
+                Daily check-in {property.checkinTime ?? '12:00'} / check-out {property.checkoutTime ?? '11:00'}.
+              </li>
+              <li>Unpaid holds expire automatically after the booking hold window.</li>
+              <li>Cancellation &amp; cleaning buffer follow property booking terms.</li>
             </ul>
           </section>
 

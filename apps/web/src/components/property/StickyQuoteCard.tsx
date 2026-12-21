@@ -237,7 +237,9 @@ export function StickyQuoteCard({ property }: StickyQuoteCardProps) {
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-[var(--color-ink-muted)]">GST ({quote.gstRateBps / 100}% TODO-confirm)</span>
+              <span className="text-[var(--color-ink-muted)]">
+                GST ({quote.gstRateBps / 100}%{process.env.NEXT_PUBLIC_SHOW_TODO === 'true' ? ' TODO-confirm' : ''})
+              </span>
               <span>₹{(quote.gstPaise / 100).toFixed(2)}</span>
             </div>
             <div className="flex justify-between border-t border-[var(--color-divider)] pt-2 text-base font-extrabold text-[var(--color-ink)]">
