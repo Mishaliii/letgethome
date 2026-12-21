@@ -7,6 +7,8 @@ interface TrustOffersProps {
   couponsError: boolean;
 }
 
+const SHOW_TODO = process.env.NEXT_PUBLIC_SHOW_TODO === 'true';
+
 export function TrustOffersSection({ coupons, couponsError }: TrustOffersProps) {
   return (
     <>
@@ -26,7 +28,7 @@ export function TrustOffersSection({ coupons, couponsError }: TrustOffersProps) 
       <section className="lgh-container pb-8">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold text-[var(--color-ink)]">Offers &amp; Coupons</h2>
-          <span className="text-xs text-[var(--color-ink-muted)]">From active admin coupons</span>
+          <span className="text-xs text-[var(--color-ink-muted)]">Apply at checkout</span>
         </div>
 
         {couponsError ? (
@@ -49,7 +51,7 @@ export function TrustOffersSection({ coupons, couponsError }: TrustOffersProps) 
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-bold text-[var(--color-brand-orange)]">{c.code}</p>
-                      {isSample && (
+                      {SHOW_TODO && isSample && (
                         <span className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-ink-muted)]">
                           Sample (TODO-confirm)
                         </span>

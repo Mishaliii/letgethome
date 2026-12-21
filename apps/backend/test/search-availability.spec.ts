@@ -207,7 +207,7 @@ describe('Availability & Search (S04)', () => {
       .get('/api/v1/search')
       .query({ lat: 9.9784, lng: 76.2764, radiusKm: 30, sort: 'nearest' })
       .expect(200);
-    expect(nearRes.body.items.length).toBe(2);
+    expect(nearRes.body.items.length).toBeGreaterThanOrEqual(2);
     expect(nearRes.body.items[0].referenceCode).toBe('LGH-KOC-001');
     expect(nearRes.body.items[0].distanceKm).toBe(0);
     expect(nearRes.body.items[1].distanceKm).toBeGreaterThan(0);

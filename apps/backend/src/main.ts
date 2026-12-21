@@ -11,7 +11,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 async function bootstrap(): Promise<void> {
+  if (process.env.DEMO_MODE === 'true' && process.env.NODE_ENV === 'production') {
+    console.error('[api] FATAL: DEMO_MODE=true is forbidden when NODE_ENV=production');
+    process.exit(1);
+  }
+
+  const t0 = performance.now();
   const app = await NestFactory.create(AppModule, { rawBody: true });
+  const tCreate = performance.now() - t0;
+
+  const tSetupStart = performance.now();
   configureApp(app);
   if (process.env.NODE_ENV !== 'production') {
     const swaggerConfig = new DocumentBuilder()
@@ -23,8 +32,23 @@ async function bootstrap(): Promise<void> {
     const doc = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api/docs', app, doc);
   }
+  const tSetup = performance.now() - tSetupStart;
+
+  const tListenStart = performance.now();
   const port = Number(process.env.PORT ?? 4000);
-  await app.listen(port);
+  await app.listen(port, '127.0.0.1');
+  const tListen = performance.now() - tListenStart;
+
+  const totalMs = Math.round(performance.now() - t0);
+  const phases = [
+    { name: 'NestFactory.create', ms: Math.round(tCreate) },
+    { name: 'Swagger/setup', ms: Math.round(tSetup) },
+    { name: 'app.listen', ms: Math.round(tListen) },
+  ].sort((a, b) => b.ms - a.ms);
+
+  console.log(
+    `[api] Ready on http://127.0.0.1:${port} in ${totalMs}ms (dominant: ${phases[0].name} ${phases[0].ms}ms; others: ${phases[1].name} ${phases[1].ms}ms, ${phases[2].name} ${phases[2].ms}ms)`,
+  );
 }
 
 bootstrap().catch((err) => {

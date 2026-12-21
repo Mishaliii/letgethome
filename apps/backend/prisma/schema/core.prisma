@@ -121,6 +121,7 @@ model Property {
   rejectionReason String?           @map("rejection_reason")
   checkinTime     String?           @map("checkin_time")
   checkoutTime    String?           @map("checkout_time")
+  houseRules      String?           @map("house_rules")
   createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
   owner          OwnerProfile      @relation(fields: [ownerId], references: [id])

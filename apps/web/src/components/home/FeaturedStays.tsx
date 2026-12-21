@@ -52,8 +52,11 @@ export function FeaturedStays({ stays, loading, error, heading, onRetry }: Featu
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {stays.map((stay) => {
-            const isHourly = stay.minHourlyPaise !== null;
-            const priceText = isHourly
+            const hasHourly = stay.minHourlyPaise !== null;
+            const hasDaily = stay.minDailyPaise !== null;
+            const badgeLabel =
+              hasHourly && hasDaily ? 'Hourly + Daily' : hasHourly ? 'Hourly' : 'Daily';
+            const priceText = hasHourly
               ? `₹${Math.round((stay.minHourlyPaise ?? 0) / 100)} / 3 hrs`
               : `₹${Math.round((stay.minDailyPaise ?? 0) / 100)} / night`;
 
@@ -68,8 +71,8 @@ export function FeaturedStays({ stays, loading, error, heading, onRetry }: Featu
                     alt={`${stay.name} in ${stay.areaName}, ${stay.cityName}`}
                     className="h-full w-full object-cover"
                   />
-                  <span className="absolute left-3 top-3 rounded-md bg-[var(--color-brand-orange)] px-2.5 py-1 text-xs font-bold uppercase text-white">
-                    {isHourly ? 'HOURLY' : 'DAILY'}
+                  <span className="absolute left-3 top-3 rounded-md bg-[var(--color-brand-orange)] px-2.5 py-1 text-xs font-bold text-white">
+                    {badgeLabel}
                   </span>
                   {stay.verified && (
                     <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[var(--color-ink)] shadow-xs">

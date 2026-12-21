@@ -15,6 +15,7 @@ export enum PropertyType {
   VILLA = 'VILLA',
   HOMESTAY = 'HOMESTAY',
   APARTMENT = 'APARTMENT',
+  RESORT = 'RESORT',
 }
 
 export enum PropertyStatus {

@@ -164,6 +164,38 @@ describe('AuthModule (S02 OTP, Refresh Rotation, Role Guards)', () => {
       .expect(200);
   });
 
+  it('returns demoCode ONLY when DEMO_MODE=true and blocks mock payment in production', async () => {
+    const origDemo = process.env.DEMO_MODE;
+    const origEnv = process.env.NODE_ENV;
+    const demoEmail = `demo-flag-${testRunId}@letgethome.com`;
+    ipEmails.push(demoEmail);
+
+    try {
+      process.env.DEMO_MODE = 'false';
+      const normalRes = await request(app.getHttpServer())
+        .post('/api/v1/auth/otp/request')
+        .send({ email: demoEmail })
+        .expect(200);
+      expect(normalRes.body.demoCode).toBeUndefined();
+
+      process.env.DEMO_MODE = 'true';
+      process.env.NODE_ENV = 'development';
+      const demoRes = await request(app.getHttpServer())
+        .post('/api/v1/auth/otp/request')
+        .send({ email: demoEmail })
+        .expect(200);
+      expect(demoRes.body.demoCode).toMatch(/^\d{6}$/);
+
+      process.env.NODE_ENV = 'production';
+      await request(app.getHttpServer()).get('/api/v1/payments/mock/success/fake-order').expect(400);
+      await request(app.getHttpServer()).post('/api/v1/gift-cards/00000000-0000-0000-0000-000000000000/mock-activate').expect(400);
+    } finally {
+      process.env.DEMO_MODE = origDemo;
+      process.env.NODE_ENV = origEnv;
+      await prisma.client.otpCode.deleteMany({ where: { email: demoEmail } });
+    }
+  });
+
   it('enforces 5-attempt lockout, OTP expiry, and per-email / per-IP rate limits', async () => {
     await request(app.getHttpServer()).post('/api/v1/auth/otp/request').send({ email: abuseEmail }).expect(200);
     const realCode = sentOtps.get(abuseEmail)!;

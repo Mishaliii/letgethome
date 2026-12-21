@@ -39,9 +39,9 @@ test('Home page renders live stays, transparent PNG logo/badge, callback form wi
     await page.getByRole('tab', { name: 'By amenity' }).click();
     await expect(page.getByText(/No by amenity filter data is configured yet/i)).toBeVisible();
 
-    // Sample coupon rendered with TODO-confirm label
+    // Sample coupon rendered without TODO-confirm/Sample labels by default
     await expect(page.getByText('SAMPLE3HR')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Sample (TODO-confirm)').first()).toBeVisible();
+    await expect(page.getByText(/TODO-confirm/i)).toHaveCount(0);
 
     // Real PNG logo & badge loaded with transparent outer corner
     const headerLogo = page.locator('header img[alt="Let Get Home"]');
@@ -108,4 +108,21 @@ test('Home page has no horizontal scroll at 390px mobile viewport', async ({ pag
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
   expect(overflow).toBe(false);
+});
+
+test('Home page auto-retries when backend starts late and hides TODO-confirm labels', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/v1/properties*', async (route) => {
+    calls++;
+    if (calls <= 2) {
+      await route.fulfill({ status: 503, body: '{"message":"Starting"}' });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto('/');
+  await expect(page.getByText('Marina Residency Suite').first()).toBeVisible({ timeout: 20_000 });
+  expect(calls).toBeGreaterThanOrEqual(3);
+  await expect(page.getByText(/TODO-confirm/i)).toHaveCount(0);
 });

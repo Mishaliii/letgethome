@@ -1,0 +1,2 @@
+ALTER TYPE "PropertyType" ADD VALUE IF NOT EXISTS 'RESORT';
+ALTER TABLE "properties" ADD COLUMN IF NOT EXISTS "house_rules" TEXT;

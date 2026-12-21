@@ -1,7 +1,7 @@
 'use client';
 
 import type { PropertySummaryResponse } from '@letgethome/types';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CityExploreSection } from '../components/home/CityExploreSection';
 import { FeaturedStays } from '../components/home/FeaturedStays';
 import { HeroSearch, type SearchSubmitParams } from '../components/home/HeroSearch';
@@ -16,6 +16,9 @@ import {
   type CollectionItemResponse,
 } from '../lib/api-client';
 
+const MAX_AUTO_RETRIES = 10;
+const AUTO_RETRY_DELAY_MS = 3000;
+
 export default function HomePage() {
   const [stays, setStays] = useState<Array<PropertySummaryResponse & { distanceKm?: number | null }>>([]);
   const [staysHeading, setStaysHeading] = useState('Featured stays');
@@ -26,38 +29,58 @@ export default function HomePage() {
   const [collections, setCollections] = useState<CollectionItemResponse[]>([]);
   const [nearMeLoading, setNearMeLoading] = useState(false);
 
-  const loadInitial = useCallback(async () => {
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  const loadInitial = useCallback(async (attempt = 0) => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
     setStaysLoading(true);
     setStaysError('');
     setCouponsError(false);
-    try {
-      const [propsRes, couponsRes, colsRes] = await Promise.allSettled([
-        fetchFeaturedStays(undefined, 12),
-        fetchActiveCoupons(),
-        fetchCollections(),
-      ]);
 
-      if (propsRes.status === 'fulfilled') {
-        setStays(propsRes.value.items);
-        setStaysHeading('Featured stays');
-      } else {
-        setStaysError('Backend is not reachable right now. Start the API server and retry.');
-      }
-      if (couponsRes.status === 'fulfilled') {
-        setCoupons(couponsRes.value);
-      } else {
-        setCouponsError(true);
-      }
-      if (colsRes.status === 'fulfilled') {
-        setCollections(colsRes.value);
-      }
-    } finally {
-      setStaysLoading(false);
+    const [propsRes, couponsRes, colsRes] = await Promise.allSettled([
+      fetchFeaturedStays(undefined, 12),
+      fetchActiveCoupons(),
+      fetchCollections(),
+    ]);
+    if (!mountedRef.current) return;
+
+    if (couponsRes.status === 'fulfilled') {
+      setCoupons(couponsRes.value);
     }
+    if (colsRes.status === 'fulfilled') {
+      setCollections(colsRes.value);
+    }
+
+    if (propsRes.status === 'fulfilled') {
+      setStays(propsRes.value.items);
+      setStaysHeading('Featured stays');
+      setStaysLoading(false);
+      return;
+    }
+
+    if (attempt < MAX_AUTO_RETRIES) {
+      retryTimerRef.current = setTimeout(() => {
+        if (mountedRef.current) void loadInitial(attempt + 1);
+      }, AUTO_RETRY_DELAY_MS);
+      return;
+    }
+
+    if (couponsRes.status === 'rejected') setCouponsError(true);
+    setStaysError('Backend is not reachable right now. Start the API server and retry.');
+    setStaysLoading(false);
   }, []);
 
   useEffect(() => {
-    void loadInitial();
+    mountedRef.current = true;
+    void loadInitial(0);
+    return () => {
+      mountedRef.current = false;
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
   }, [loadInitial]);
 
   async function handleNearMe(params: SearchSubmitParams) {
@@ -71,7 +94,7 @@ export default function HomePage() {
         lat: params.lat,
         lng: params.lng,
         sort: 'nearest',
-        limit: 6,
+        limit: 9,
       });
       setStays(res.items);
       setStaysHeading('Stays near you');
@@ -87,7 +110,7 @@ export default function HomePage() {
     setStaysLoading(true);
     setStaysError('');
     try {
-      const res = await fetchFeaturedStays(citySlug || undefined, 6);
+      const res = await fetchFeaturedStays(citySlug || undefined, 9);
       setStays(res.items);
       setStaysHeading(citySlug ? `Stays in ${citySlug.charAt(0).toUpperCase() + citySlug.slice(1)}` : 'Featured stays');
       document.getElementById('featured')?.scrollIntoView({ behavior: 'smooth' });
@@ -107,7 +130,7 @@ export default function HomePage() {
         loading={staysLoading}
         error={staysError}
         heading={staysHeading}
-        onRetry={() => void loadInitial()}
+        onRetry={() => void loadInitial(0)}
       />
       <CityExploreSection onSelectCity={handleCitySelect} />
       <PopularRewardsSection stays={stays} collections={collections} onSelectCity={handleCitySelect} />
