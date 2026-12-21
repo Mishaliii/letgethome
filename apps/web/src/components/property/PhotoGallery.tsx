@@ -52,11 +52,11 @@ export function PhotoGallery({ photos, propertyName }: PhotoGalleryProps) {
               type="button"
               onClick={() => setIdx(i)}
               aria-label={`View photo ${i + 1}`}
-              className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8] ${
+              className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8] ${
                 i === idx ? 'border-[var(--color-brand-orange)]' : 'border-transparent opacity-75'
               }`}
             >
-              <DemoImage src={p.url || null} alt={p.caption || `${propertyName} thumbnail ${i + 1}`} className="h-full w-full object-cover" />
+              <DemoImage src={p.url || null} alt={p.caption || `${propertyName} thumbnail ${i + 1}`} sizes="96px" className="object-cover" />
             </button>
           ))}
         </div>

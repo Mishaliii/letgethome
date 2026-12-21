@@ -328,7 +328,7 @@ export function StaysSearchClient() {
                     href={`/stays/${n.id}`}
                     className="overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white hover:shadow-md"
                   >
-                    <div className="h-32 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
+                    <div className="relative h-32 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
                       <DemoImage src={n.coverPhotoUrl} alt={n.name} className="h-full w-full object-cover" />
                     </div>
                     <div className="p-3">
