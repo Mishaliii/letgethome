@@ -118,9 +118,12 @@ model ChatMessage {
   sessionId     String      @map("session_id") @db.Uuid
   role          ChatRole
   content       String
+  requestIp     String?     @map("request_ip")
   toolCallsJson Json?       @map("tool_calls_json")
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
   session       ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@index([requestIp, createdAt])
+  @@index([sessionId, createdAt])
   @@map("chat_messages")
 }
 

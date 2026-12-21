@@ -6,19 +6,12 @@ import {
   Injectable,
   NotFoundException,
   OnModuleInit,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import crypto from 'node:crypto';
 import { Type } from 'class-transformer';
-import {
-  IsBoolean,
-  IsInt,
-  IsOptional,
-  IsString,
-  MaxLength,
-  Min,
-  MinLength,
-  ValidateNested,
-} from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
 import type {
   ChatCard,
   ChatHistoryResponse,
@@ -31,13 +24,16 @@ import { JOB_QUEUE, type JobQueue } from '../jobs/job-queue.interface.js';
 import { CHAT_PROVIDER, type ChatProvider } from './chat-provider.interface.js';
 import { ChatbotRepository } from './chatbot.repository.js';
 import { ChatbotToolsService } from './chatbot-tools.service.js';
+import { sanitizePlainText } from './plain-text.util.js';
 
 const CHAT_WINDOW_MS = 10 * 60_000;
+const CHAT_DAY_MS = 24 * 60 * 60_000;
 const CHAT_MAX_PER_IP = 20;
 const CHAT_MAX_PER_SESSION = 15;
+const DEFAULT_DAILY_IP_CAP = 100; // TODO-confirm
 export const CHAT_CLEANUP_JOB = 'CHAT_CLEANUP';
 
-export class ConfirmedCallbackDto {
+export class ConfirmCallbackDto {
   @IsString() @MinLength(2) @MaxLength(80) name!: string;
   @IsString() @MinLength(7) @MaxLength(20) phone!: string;
   @IsOptional() @IsString() @MaxLength(60) city?: string;
@@ -47,7 +43,6 @@ export class ConfirmedCallbackDto {
 
 export class SendChatMessageDto {
   @IsString() @MinLength(1) @MaxLength(500) content!: string;
-  @IsOptional() @ValidateNested() @Type(() => ConfirmedCallbackDto) confirmedCallback?: ConfirmedCallbackDto;
 }
 
 export class CreateFaqDto {
@@ -68,14 +63,12 @@ export class UpdateFaqDto {
 
 @Injectable()
 export class ChatbotService implements OnModuleInit {
-  private readonly ipHits = new Map<string, number[]>();
-  private readonly sessionHits = new Map<string, number[]>();
-
   constructor(
     private readonly repo: ChatbotRepository,
     private readonly tools: ChatbotToolsService,
     @Inject(CHAT_PROVIDER) private readonly provider: ChatProvider,
     @Inject(JOB_QUEUE) private readonly jobQueue: JobQueue,
+    private readonly events: EventEmitter2,
   ) {}
 
   onModuleInit(): void {
@@ -87,14 +80,44 @@ export class ChatbotService implements OnModuleInit {
     });
   }
 
-  private enforceWindow(store: Map<string, number[]>, key: string, max: number, label: string): void {
-    const now = Date.now();
-    const recent = (store.get(key) ?? []).filter((ts) => ts >= now - CHAT_WINDOW_MS);
-    if (recent.length >= max) {
-      throw new HttpException(`Too many chat messages (${label} limit reached)`, HttpStatus.TOO_MANY_REQUESTS);
+  private hashGuestToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private async getControlSettings() {
+    const map = await this.repo.getPolicySettings();
+    const envEnabled = process.env.CHAT_ENABLED;
+    const settingEnabled = map.get('chat_enabled');
+    const enabled = envEnabled === 'false' ? false : settingEnabled === false ? false : true;
+    const dailyIpCap = Number(map.get('chat_daily_ip_cap') ?? process.env.CHAT_DAILY_IP_CAP ?? DEFAULT_DAILY_IP_CAP);
+    return { enabled, dailyIpCap: Number.isFinite(dailyIpCap) && dailyIpCap > 0 ? dailyIpCap : DEFAULT_DAILY_IP_CAP };
+  }
+
+  private async assertChatEnabled(): Promise<number> {
+    const { enabled, dailyIpCap } = await this.getControlSettings();
+    if (!enabled) {
+      throw new ServiceUnavailableException('Chat support is currently disabled');
     }
-    recent.push(now);
-    store.set(key, recent);
+    return dailyIpCap;
+  }
+
+  private async enforcePostgresRateLimits(sessionId: string, ip: string, dailyIpCap: number): Promise<void> {
+    const windowCutoff = new Date(Date.now() - CHAT_WINDOW_MS);
+    const dayCutoff = new Date(Date.now() - CHAT_DAY_MS);
+    const [ipWindowCount, ipDayCount, sessionCount] = await Promise.all([
+      this.repo.countUserMessagesByIpSince(ip, windowCutoff),
+      this.repo.countUserMessagesByIpSince(ip, dayCutoff),
+      this.repo.countUserMessagesBySessionSince(sessionId, windowCutoff),
+    ]);
+    if (ipWindowCount >= CHAT_MAX_PER_IP) {
+      throw new HttpException('Too many chat messages (IP rate limit reached)', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    if (ipDayCount >= dailyIpCap) {
+      throw new HttpException('Daily chat message cap reached for this IP', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    if (sessionCount >= CHAT_MAX_PER_SESSION) {
+      throw new HttpException('Too many chat messages (session rate limit reached)', HttpStatus.TOO_MANY_REQUESTS);
+    }
   }
 
   private async verifySessionAccess(sessionId: string, userId: string | null, guestToken?: string) {
@@ -104,8 +127,10 @@ export class ChatbotService implements OnModuleInit {
       if (!userId || session.userId !== userId) {
         throw new ForbiddenException('You do not have access to this chat session');
       }
-    } else if (session.guestToken && session.guestToken !== guestToken) {
-      throw new ForbiddenException('Valid x-guest-token is required for this guest session');
+    } else if (session.guestToken) {
+      if (!guestToken || this.hashGuestToken(guestToken) !== session.guestToken) {
+        throw new ForbiddenException('Valid x-guest-token is required for this guest session');
+      }
     }
     return session;
   }
@@ -121,7 +146,7 @@ export class ChatbotService implements OnModuleInit {
     return {
       id: row.id,
       role: row.role as 'USER' | 'ASSISTANT' | 'TOOL',
-      content: row.content,
+      content: sanitizePlainText(row.content),
       cards: Array.isArray(meta.cards) ? meta.cards : [],
       escalationOffered: Boolean(meta.escalationOffered),
       createdAt: row.createdAt.toISOString(),
@@ -129,11 +154,13 @@ export class ChatbotService implements OnModuleInit {
   }
 
   async createSession(userId: string | null): Promise<CreateChatSessionResponse> {
-    const guestToken = userId ? null : crypto.randomBytes(24).toString('hex');
-    const session = await this.repo.createSession({ userId, guestToken });
+    await this.assertChatEnabled();
+    const rawGuestToken = userId ? null : crypto.randomBytes(24).toString('hex');
+    const guestTokenHash = rawGuestToken ? this.hashGuestToken(rawGuestToken) : null;
+    const session = await this.repo.createSession({ userId, guestTokenHash });
     return {
       sessionId: session.id,
-      guestToken,
+      guestToken: rawGuestToken,
       createdAt: session.createdAt.toISOString(),
     };
   }
@@ -145,9 +172,9 @@ export class ChatbotService implements OnModuleInit {
     guestToken: string | undefined,
     ip: string,
   ): Promise<SendChatMessageResponse> {
+    const dailyIpCap = await this.assertChatEnabled();
     await this.verifySessionAccess(sessionId, userId, guestToken);
-    this.enforceWindow(this.ipHits, ip, CHAT_MAX_PER_IP, 'IP');
-    this.enforceWindow(this.sessionHits, sessionId, CHAT_MAX_PER_SESSION, 'session');
+    await this.enforcePostgresRateLimits(sessionId, ip, dailyIpCap);
 
     const prior = await this.repo.listMessages(sessionId, 20);
     let consecutiveMisses = 0;
@@ -158,11 +185,8 @@ export class ChatbotService implements OnModuleInit {
       else break;
     }
 
-    await this.repo.addMessage({
-      sessionId,
-      role: 'USER',
-      content: dto.content.trim(),
-    });
+    const cleanInput = sanitizePlainText(dto.content);
+    await this.repo.addMessage({ sessionId, role: 'USER', content: cleanInput, requestIp: ip });
 
     const result = await this.provider.reply(
       {
@@ -170,10 +194,9 @@ export class ChatbotService implements OnModuleInit {
         userId,
         history: prior
           .filter((m) => m.role === 'USER' || m.role === 'ASSISTANT')
-          .map((m) => ({ role: m.role as 'USER' | 'ASSISTANT', content: m.content })),
-        userMessage: dto.content.trim(),
+          .map((m) => ({ role: m.role as 'USER' | 'ASSISTANT', content: sanitizePlainText(m.content) })),
+        userMessage: cleanInput,
         consecutiveMisses,
-        confirmedCallback: dto.confirmedCallback,
       },
       this.tools,
     );
@@ -181,42 +204,78 @@ export class ChatbotService implements OnModuleInit {
     const assistantRow = await this.repo.addMessage({
       sessionId,
       role: 'ASSISTANT',
-      content: result.text,
-      meta: {
-        cards: result.cards,
-        unanswered: result.unanswered,
-        escalationOffered: result.escalationOffered,
-      },
+      content: sanitizePlainText(result.text),
+      meta: { cards: result.cards, unanswered: result.unanswered, escalationOffered: result.escalationOffered },
     });
 
-    return {
-      sessionId,
-      reply: this.toMessageDto(assistantRow),
+    return { sessionId, reply: this.toMessageDto(assistantRow) };
+  }
+
+  async confirmCallback(
+    sessionId: string,
+    dto: ConfirmCallbackDto,
+    userId: string | null,
+    guestToken: string | undefined,
+  ): Promise<SendChatMessageResponse> {
+    await this.assertChatEnabled();
+    await this.verifySessionAccess(sessionId, userId, guestToken);
+
+    const row = await this.repo.createCallback({
+      userId,
+      name: dto.name,
+      phone: dto.phone,
+      preferredTime: dto.preferredTime ?? null,
+      city: dto.city ?? null,
+      topic: dto.topic ?? 'Chatbot escalation',
+    });
+
+    this.events.emit('callback.created', {
+      callbackId: row.id,
+      name: row.name,
+      phone: row.phone,
+      preferredTime: row.preferredTime,
+      city: row.city,
+      topic: row.topic,
+    });
+
+    const card: ChatCard = {
+      type: 'callback',
+      title: 'Callback Requested',
+      subtitle: `${row.name} (${row.phone})`,
+      meta: { id: row.id },
     };
+
+    const assistantRow = await this.repo.addMessage({
+      sessionId,
+      role: 'ASSISTANT',
+      content: `Callback request confirmed (${row.id}). Our team will reach out shortly.`,
+      meta: { cards: [card], unanswered: false, escalationOffered: false },
+    });
+
+    return { sessionId, reply: this.toMessageDto(assistantRow) };
   }
 
   async getHistory(sessionId: string, userId: string | null, guestToken?: string): Promise<ChatHistoryResponse> {
     await this.verifySessionAccess(sessionId, userId, guestToken);
     const rows = await this.repo.listMessages(sessionId, 50);
-    return {
-      sessionId,
-      messages: rows.map((r) => this.toMessageDto(r)),
-    };
+    return { sessionId, messages: rows.map((r) => this.toMessageDto(r)) };
   }
 
-  listActiveFaqs(): Promise<FaqItem[]> {
-    return this.repo.listActiveFaqs();
+  async listActiveFaqs(): Promise<FaqItem[]> {
+    const rows = await this.repo.listActiveFaqs();
+    return rows.map((f) => ({ ...f, question: sanitizePlainText(f.question), answer: sanitizePlainText(f.answer) }));
   }
 
-  listAllFaqs(): Promise<FaqItem[]> {
-    return this.repo.listAllFaqs();
+  async listAllFaqs(): Promise<FaqItem[]> {
+    const rows = await this.repo.listAllFaqs();
+    return rows.map((f) => ({ ...f, question: sanitizePlainText(f.question), answer: sanitizePlainText(f.answer) }));
   }
 
   createFaq(dto: CreateFaqDto): Promise<FaqItem> {
     return this.repo.createFaq(dto);
   }
 
-  async updateFaq(id: string, dto: UpdateFaqDto): Promise<FaqItem> {
+  updateFaq(id: string, dto: UpdateFaqDto): Promise<FaqItem> {
     return this.repo.updateFaq(id, dto);
   }
 
