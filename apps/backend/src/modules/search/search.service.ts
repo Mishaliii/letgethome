@@ -93,6 +93,10 @@ export class SearchService {
           ? (minDailyPaise ?? Number.MAX_SAFE_INTEGER)
           : (minHourlyPaise ?? minDailyPaise ?? Number.MAX_SAFE_INTEGER);
 
+      const revCount = prop.reviews.length;
+      const avgRating =
+        revCount > 0 ? Math.round((prop.reviews.reduce((s, r) => s + r.rating, 0) / revCount) * 10) / 10 : 0;
+
       filtered.push({
         id: prop.id,
         referenceCode: prop.referenceCode,
@@ -104,6 +108,7 @@ export class SearchService {
         coverPhotoUrl: prop.photos[0]?.url ?? null,
         minHourlyPaise,
         minDailyPaise,
+        ...(revCount > 0 ? { reviewSummary: { averageRating: avgRating, count: revCount } } : {}),
         lat: prop.lat,
         lng: prop.lng,
         distanceKm: distanceMap ? (distanceMap.get(prop.id) ?? null) : null,

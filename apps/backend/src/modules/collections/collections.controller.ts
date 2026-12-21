@@ -1,0 +1,54 @@
+import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { UserRole } from '@letgethome/types';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import {
+  CollectionsService,
+  CreateCollectionDto,
+  SetCollectionItemsDto,
+  UpdateCollectionDto,
+} from './collections.service.js';
+
+@Controller()
+export class CollectionsController {
+  constructor(private readonly service: CollectionsService) {}
+
+  @Get('collections/:slug')
+  getPublicBySlug(@Param('slug') slug: string) {
+    return this.service.getPublicBySlug(slug);
+  }
+
+  @Get('properties/:slugOrId/similar')
+  getSimilar(@Param('slugOrId') slugOrId: string) {
+    return this.service.getSimilarStays(slugOrId);
+  }
+
+  @Get('admin/collections')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  listAdmin() {
+    return this.service.listAdmin();
+  }
+
+  @Post('admin/collections')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  createAdmin(@Body() dto: CreateCollectionDto) {
+    return this.service.createAdmin(dto);
+  }
+
+  @Patch('admin/collections/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  updateAdmin(@Param('id') id: string, @Body() dto: UpdateCollectionDto) {
+    return this.service.updateAdmin(id, dto);
+  }
+
+  @Put('admin/collections/:id/items')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  setItems(@Param('id') id: string, @Body() dto: SetCollectionItemsDto) {
+    return this.service.setItemsAdmin(id, dto.propertyIds);
+  }
+}

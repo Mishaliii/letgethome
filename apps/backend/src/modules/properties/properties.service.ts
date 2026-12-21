@@ -184,6 +184,9 @@ export class PropertiesService {
         const plans = p.rooms.flatMap((r) => r.ratePlans);
         const hourly = plans.filter((pl) => pl.type === 'HOURLY').map((pl) => pl.pricePaise);
         const daily = plans.filter((pl) => pl.type === 'DAILY').map((pl) => pl.pricePaise);
+        const revCount = p.reviews.length;
+        const avgRating =
+          revCount > 0 ? Math.round((p.reviews.reduce((s, r) => s + r.rating, 0) / revCount) * 10) / 10 : 0;
         return {
           id: p.id,
           referenceCode: p.referenceCode,
@@ -195,6 +198,7 @@ export class PropertiesService {
           coverPhotoUrl: p.photos[0]?.url ?? null,
           minHourlyPaise: hourly.length > 0 ? Math.min(...hourly) : null,
           minDailyPaise: daily.length > 0 ? Math.min(...daily) : null,
+          ...(revCount > 0 ? { reviewSummary: { averageRating: avgRating, count: revCount } } : {}),
         };
       }),
     };
@@ -205,7 +209,14 @@ export class PropertiesService {
     if (!property) {
       throw new NotFoundException('Property not found');
     }
-    return property;
+    const { reviews, ...rest } = property;
+    const revCount = reviews.length;
+    const avgRating =
+      revCount > 0 ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / revCount) * 10) / 10 : 0;
+    return {
+      ...rest,
+      ...(revCount > 0 ? { reviewSummary: { averageRating: avgRating, count: revCount } } : {}),
+    };
   }
 
   listPublicCollections() {

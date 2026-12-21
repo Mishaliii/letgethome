@@ -68,6 +68,7 @@ export class SearchRepository {
         city: true,
         area: true,
         photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1 },
+        reviews: { where: { isHidden: false }, select: { rating: true } },
         rooms: {
           where: { isActive: true, ...(dto.guests ? { maxGuests: { gte: dto.guests } } : {}) },
           include: { ratePlans: { where: { isActive: true } } },

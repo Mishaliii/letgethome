@@ -52,6 +52,8 @@ export const PROPERTIES_SEED = [
 export const COLLECTIONS_SEED = [
   { slug: 'trending', title: 'Trending', subtitle: 'Popular short stays across Kerala' },
   { slug: 'pool-stays', title: 'Pool stays', subtitle: 'Villas and stays with pool access' },
+  { slug: 'couple-friendly', title: 'Couple friendly', subtitle: 'Private stays with verified check-in' },
+  { slug: 'business-stays', title: 'Business stays', subtitle: 'Quiet rooms near city centres' },
   { slug: 'backwater-retreats', title: 'Backwater retreats', subtitle: 'Calm waterfront rooms and cottages' },
 ];
 

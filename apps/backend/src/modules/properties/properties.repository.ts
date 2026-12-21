@@ -202,6 +202,7 @@ export class PropertiesRepository {
           area: true,
           photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
           rooms: { where: { isActive: true }, include: { ratePlans: { where: { isActive: true } } } },
+          reviews: { where: { isHidden: false }, select: { rating: true } },
         },
         orderBy: { createdAt: 'desc' },
       }),
@@ -222,6 +223,7 @@ export class PropertiesRepository {
         area: true,
         photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
         amenities: { include: { amenity: true } },
+        reviews: { where: { isHidden: false }, select: { rating: true } },
         rooms: {
           where: { isActive: true },
           include: {

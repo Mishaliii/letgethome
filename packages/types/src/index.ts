@@ -122,6 +122,10 @@ export interface PropertySummaryResponse {
   coverPhotoUrl: string | null;
   minHourlyPaise: number | null;
   minDailyPaise: number | null;
+  reviewSummary?: {
+    averageRating: number;
+    count: number;
+  };
 }
 
 export interface PaginatedResponse<T> {
@@ -280,3 +284,4 @@ export interface ReferralMeResponse {
 
 export * from './notify.js';
 export * from './chatbot.js';
+export * from './social.js';
