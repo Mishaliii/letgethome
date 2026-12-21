@@ -7,6 +7,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { AvailabilityModule } from './modules/availability/availability.module.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { CallbacksModule } from './modules/callbacks/callbacks.module.js';
+import { ChatbotModule } from './modules/chatbot/chatbot.module.js';
 import { CouponsModule } from './modules/coupons/coupons.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { GiftCardsModule } from './modules/gift-cards/gift-cards.module.js';
@@ -65,6 +66,7 @@ export class HealthController {
     GiftCardsModule,
     ReferralsModule,
     NotificationsModule,
+    ChatbotModule,
   ],
   controllers: [HealthController],
 })
