@@ -1074,6 +1074,538 @@
         ]
       }
     },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "operationId": "AdminOpsController_getDashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/owners": {
+      "get": {
+        "operationId": "AdminOpsController_listOwners",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/properties": {
+      "get": {
+        "operationId": "AdminOpsController_listProperties",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings": {
+      "get": {
+        "operationId": "AdminOpsController_listBookings",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/manual": {
+      "post": {
+        "operationId": "AdminOpsController_createManualBooking",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminManualBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}/refund": {
+      "post": {
+        "operationId": "AdminOpsController_refundBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/payouts": {
+      "get": {
+        "operationId": "AdminOpsController_listPayouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/payouts/run": {
+      "post": {
+        "operationId": "AdminOpsController_runPayouts",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/payouts/{id}/paid": {
+      "patch": {
+        "operationId": "AdminOpsController_markPayoutPaid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminMarkPayoutPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "operationId": "AdminOpsController_listUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/status": {
+      "patch": {
+        "operationId": "AdminOpsController_setUserStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "operationId": "AdminOpsController_listAuditLogs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/chat/sessions": {
+      "get": {
+        "operationId": "AdminOpsController_listChatSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminOps"
+        ]
+      }
+    },
+    "/api/v1/admin/coupons": {
+      "get": {
+        "operationId": "AdminCatalogController_listCoupons",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      },
+      "post": {
+        "operationId": "CouponsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCouponDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Coupons"
+        ]
+      }
+    },
+    "/api/v1/admin/coupons/{id}": {
+      "patch": {
+        "operationId": "AdminCatalogController_updateCoupon",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateCouponDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      }
+    },
+    "/api/v1/admin/gift-cards": {
+      "get": {
+        "operationId": "AdminCatalogController_listGiftCards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      }
+    },
+    "/api/v1/admin/banners": {
+      "get": {
+        "operationId": "AdminCatalogController_listBanners",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogController_createBanner",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminBannerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      }
+    },
+    "/api/v1/admin/banners/{id}": {
+      "delete": {
+        "operationId": "AdminCatalogController_deleteBanner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "operationId": "AdminCatalogController_listSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      },
+      "put": {
+        "operationId": "AdminCatalogController_updateSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSettingsUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      }
+    },
+    "/api/v1/admin/cities": {
+      "get": {
+        "operationId": "AdminCatalogController_listCities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogController_createCity",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      }
+    },
+    "/api/v1/admin/areas": {
+      "post": {
+        "operationId": "AdminCatalogController_createArea",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAreaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      }
+    },
+    "/api/v1/admin/amenities": {
+      "get": {
+        "operationId": "AdminCatalogController_listAmenities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogController_createAmenity",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAmenityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminCatalog"
+        ]
+      }
+    },
     "/api/v1/properties/{slugOrId}/availability": {
       "get": {
         "operationId": "AvailabilityController_getAvailability",
@@ -1155,30 +1687,6 @@
         },
         "responses": {
           "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Coupons"
-        ]
-      }
-    },
-    "/api/v1/admin/coupons": {
-      "post": {
-        "operationId": "CouponsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCouponDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
             "description": ""
           }
         },
@@ -2567,6 +3075,50 @@
         "properties": {}
       },
       "ConfirmStarClassDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminManualBookingDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminRefundDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminMarkPayoutPaidDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminUserStatusDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminCouponDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminUpdateCouponDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminBannerDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminSettingsUpdateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminCityDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminAreaDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminAmenityDto": {
         "type": "object",
         "properties": {}
       },

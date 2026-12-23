@@ -248,5 +248,6 @@ export * from './notify.js';
 export * from './chatbot.js';
 export * from './social.js';
 export * from './account.js';
+export * from './admin.js';
 export * from './owner.js';
 export * from './listing.js';
