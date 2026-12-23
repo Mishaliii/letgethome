@@ -12,6 +12,8 @@ import {
   CreateRoomDto,
   SetAmenitiesDto,
   SetCoverPhotoDto,
+  SetNearbyPlacesDto,
+  SetPropertyFaqsDto,
   SetRatePlansDto,
   UpdatePropertyDto,
   UpdateRoomDto,
@@ -55,6 +57,33 @@ export class OwnerPropertiesController {
     @Body() dto: SetAmenitiesDto,
   ) {
     return this.service.setAmenities(user.userId, id, dto.amenityIds);
+  }
+
+  @Put('properties/:id/nearby-places')
+  setNearbyPlaces(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: SetNearbyPlacesDto,
+  ) {
+    return this.service.setNearbyPlaces(user.userId, id, dto.places);
+  }
+
+  @Put('properties/:id/faqs')
+  setFaqs(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: SetPropertyFaqsDto,
+  ) {
+    return this.service.setFaqs(user.userId, id, dto.faqs);
+  }
+
+  @Put('rooms/:roomId/amenities')
+  setRoomAmenities(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('roomId') roomId: string,
+    @Body() dto: SetAmenitiesDto,
+  ) {
+    return this.service.setRoomAmenities(user.userId, roomId, dto.amenityIds);
   }
 
   @Post('properties/:id/rooms')

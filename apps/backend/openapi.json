@@ -334,6 +334,105 @@
         ]
       }
     },
+    "/api/v1/owner/properties/{id}/nearby-places": {
+      "put": {
+        "operationId": "OwnerPropertiesController_setNearbyPlaces",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNearbyPlacesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OwnerProperties"
+        ]
+      }
+    },
+    "/api/v1/owner/properties/{id}/faqs": {
+      "put": {
+        "operationId": "OwnerPropertiesController_setFaqs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPropertyFaqsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OwnerProperties"
+        ]
+      }
+    },
+    "/api/v1/owner/rooms/{roomId}/amenities": {
+      "put": {
+        "operationId": "OwnerPropertiesController_setRoomAmenities",
+        "parameters": [
+          {
+            "name": "roomId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAmenitiesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OwnerProperties"
+        ]
+      }
+    },
     "/api/v1/owner/properties/{id}/rooms": {
       "post": {
         "operationId": "OwnerPropertiesController_createRoom",
@@ -2416,6 +2515,14 @@
         "properties": {}
       },
       "SetAmenitiesDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SetNearbyPlacesDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SetPropertyFaqsDto": {
         "type": "object",
         "properties": {}
       },

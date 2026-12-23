@@ -8,6 +8,7 @@ import type {
   UpdatePropertyDto,
   UpdateRoomDto,
 } from './dto/property.dto.js';
+import { sanitizePropertyData, sanitizeRoomData } from './properties-v2.repository.js';
 
 @Injectable()
 export class PropertiesRepository {
@@ -23,11 +24,14 @@ export class PropertiesRepository {
       include: {
         city: true,
         area: true,
-        amenities: { include: { amenity: true } },
+        amenities: { include: { amenity: true }, orderBy: { amenity: { sortOrder: 'asc' } } },
+        nearbyPlaces: { orderBy: { sortOrder: 'asc' } },
+        faqs: { orderBy: { sortOrder: 'asc' } },
         photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
         rooms: {
           include: {
             photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
+            amenities: { include: { amenity: true }, orderBy: { amenity: { sortOrder: 'asc' } } },
             ratePlans: true,
             blocks: { orderBy: { startAt: 'asc' } },
           },
@@ -54,27 +58,28 @@ export class PropertiesRepository {
   }
 
   createProperty(ownerId: string, referenceCode: string, dto: CreatePropertyDto) {
+    const clean = sanitizePropertyData(dto);
     return this.prisma.client.property.create({
       data: {
         ownerId,
         referenceCode,
-        name: dto.name,
-        type: dto.type,
-        description: dto.description,
-        addressLine: dto.addressLine,
+        name: clean.name!,
+        type: clean.type!,
+        description: clean.description!,
+        addressLine: clean.addressLine!,
         cityId: dto.cityId,
         areaId: dto.areaId,
         lat: dto.lat,
         lng: dto.lng,
-        checkinTime: dto.checkinTime,
-        checkoutTime: dto.checkoutTime,
+        ...clean,
+        starClassConfirmed: false,
         status: 'DRAFT',
       },
     });
   }
 
   updateProperty(id: string, dto: UpdatePropertyDto) {
-    return this.prisma.client.property.update({ where: { id }, data: dto });
+    return this.prisma.client.property.update({ where: { id }, data: sanitizePropertyData(dto) });
   }
 
   submitProperty(id: string) {
@@ -104,11 +109,22 @@ export class PropertiesRepository {
   }
 
   createRoom(propertyId: string, dto: CreateRoomDto) {
-    return this.prisma.client.room.create({ data: { propertyId, ...dto } });
+    const clean = sanitizeRoomData(dto);
+    return this.prisma.client.room.create({
+      data: {
+        propertyId,
+        name: clean.name!,
+        roomType: clean.roomType!,
+        maxGuests: dto.maxGuests,
+        bedSummary: clean.bedSummary!,
+        bathSummary: clean.bathSummary!,
+        ...clean,
+      },
+    });
   }
 
   updateRoom(roomId: string, dto: UpdateRoomDto) {
-    return this.prisma.client.room.update({ where: { id: roomId }, data: dto });
+    return this.prisma.client.room.update({ where: { id: roomId }, data: sanitizeRoomData(dto) });
   }
 
   async replaceRatePlans(roomId: string, plans: RatePlanItemDto[]) {

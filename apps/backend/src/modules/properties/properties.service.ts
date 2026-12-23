@@ -19,11 +19,14 @@ import type {
 import { formatPublicPropertyDetail } from './property-detail.mapper.js';
 import { summarizeProperty } from './property-summary.mapper.js';
 import { PropertiesRepository } from './properties.repository.js';
+import { PropertiesV2Repository } from './properties-v2.repository.js';
+import type { NearbyPlaceInputDto, PropertyFaqInputDto } from './dto/property-v2.dto.js';
 
 @Injectable()
 export class PropertiesService {
   constructor(
     private readonly repo: PropertiesRepository,
+    private readonly v2Repo: PropertiesV2Repository,
     private readonly audit: AuditService,
   ) {}
 
@@ -79,9 +82,57 @@ export class PropertiesService {
 
   async submitProperty(userId: string, propertyId: string) {
     await this.assertPropertyOwner(propertyId, userId);
+    const prop = await this.v2Repo.findPropertyForSubmitValidation(propertyId);
+    if (!prop) throw new NotFoundException('Property not found');
+
+    const fieldErrors: Record<string, string> = {};
+    if (!prop.bedrooms || prop.bedrooms < 1) fieldErrors.bedrooms = 'Enter at least 1 bedroom.';
+    if (!prop.bathrooms || prop.bathrooms < 1) fieldErrors.bathrooms = 'Enter at least 1 bathroom.';
+    if (!prop.areaSqft || prop.areaSqft < 50) fieldErrors.areaSqft = 'Property area must be at least 50 sq ft.';
+    if (!prop.about || prop.about.trim().length < 20) {
+      fieldErrors.about = 'Add an About description (at least 20 characters).';
+    }
+    if (!prop.languagesSpoken || prop.languagesSpoken.length === 0) {
+      fieldErrors.languagesSpoken = 'Select or enter at least one language spoken.';
+    }
+    if (prop.photos.length === 0) fieldErrors.photos = 'Upload at least 1 property photo.';
+    if (prop.rooms.length === 0) {
+      fieldErrors.rooms = 'Add at least 1 active room before submitting for approval.';
+    } else if (prop.rooms.some((r) => !r.bedSummary?.trim() || !r.sizeSqm || r.sizeSqm < 5 || r.bathroomCount < 1)) {
+      fieldErrors.roomSpecs = 'Each active room must have size (min 5 sqm), bed summary, and bathroom count.';
+    }
+
+    if (Object.keys(fieldErrors).length > 0) {
+      throw new BadRequestException({
+        message: 'Please complete required listing fields before submitting for approval.',
+        fieldErrors,
+      });
+    }
+
     const submitted = await this.repo.submitProperty(propertyId);
     await this.audit.record({ actorId: userId, action: 'PROPERTY_SUBMITTED', entityType: 'Property', entityId: propertyId });
     return submitted;
+  }
+
+  async setNearbyPlaces(userId: string, propertyId: string, places: NearbyPlaceInputDto[]) {
+    await this.assertPropertyOwner(propertyId, userId);
+    const saved = await this.v2Repo.replaceNearbyPlaces(propertyId, places);
+    await this.audit.record({ actorId: userId, action: 'PROPERTY_NEARBY_UPDATED', entityType: 'Property', entityId: propertyId });
+    return saved;
+  }
+
+  async setFaqs(userId: string, propertyId: string, faqs: PropertyFaqInputDto[]) {
+    await this.assertPropertyOwner(propertyId, userId);
+    const saved = await this.v2Repo.replaceFaqs(propertyId, faqs);
+    await this.audit.record({ actorId: userId, action: 'PROPERTY_FAQS_UPDATED', entityType: 'Property', entityId: propertyId });
+    return saved;
+  }
+
+  async setRoomAmenities(userId: string, roomId: string, amenityIds: string[]) {
+    await this.assertRoomOwner(roomId, userId);
+    const saved = await this.v2Repo.replaceRoomAmenities(roomId, amenityIds);
+    await this.audit.record({ actorId: userId, action: 'ROOM_AMENITIES_UPDATED', entityType: 'Room', entityId: roomId, metadata: { amenityIds } });
+    return saved;
   }
 
   async setAmenities(userId: string, propertyId: string, amenityIds: string[]) {

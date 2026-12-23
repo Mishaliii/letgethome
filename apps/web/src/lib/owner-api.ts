@@ -102,19 +102,46 @@ export function fetchOwnerProperties(accessToken: string) {
   });
 }
 
+export interface OwnerPropertyWritePayload {
+  name: string;
+  type: PropertyType;
+  description: string;
+  addressLine: string;
+  lat: number;
+  lng: number;
+  checkinTime?: string;
+  checkoutTime?: string;
+  starClass?: number | null;
+  bedrooms?: number;
+  bathrooms?: number;
+  areaSqft?: number;
+  yearOpened?: number | null;
+  totalRooms?: number | null;
+  about?: string | null;
+  highlights?: Array<{ iconKey: string; title: string; text: string }>;
+  languagesSpoken?: string[];
+  breakfastPricePaise?: number | null;
+  wifiFeePaise?: number;
+  announcements?: string | null;
+  houseRules?: string | null;
+  policyNotes?: string | null;
+}
+
+export interface OwnerRoomWritePayload {
+  name: string;
+  roomType: string;
+  maxGuests: number;
+  bedSummary: string;
+  bathSummary: string;
+  sizeSqm?: number | null;
+  viewTags?: string[];
+  hasKitchen?: boolean;
+  hasBalcony?: boolean;
+  bathroomCount?: number;
+}
+
 export function createOwnerProperty(
-  payload: {
-    name: string;
-    type: PropertyType;
-    description: string;
-    addressLine: string;
-    cityId: string;
-    areaId: string;
-    lat: number;
-    lng: number;
-    checkinTime?: string;
-    checkoutTime?: string;
-  },
+  payload: OwnerPropertyWritePayload & { cityId: string; areaId: string },
   accessToken: string,
 ) {
   return apiFetch<OwnerPropertySummary>('/owner/properties', {
@@ -126,16 +153,7 @@ export function createOwnerProperty(
 
 export function updateOwnerProperty(
   id: string,
-  payload: Partial<{
-    name: string;
-    type: PropertyType;
-    description: string;
-    addressLine: string;
-    lat: number;
-    lng: number;
-    checkinTime: string;
-    checkoutTime: string;
-  }>,
+  payload: Partial<OwnerPropertyWritePayload>,
   accessToken: string,
 ) {
   return apiFetch<OwnerPropertySummary>(`/owner/properties/${encodeURIComponent(id)}`, {
@@ -150,6 +168,30 @@ export function setOwnerAmenities(propertyId: string, amenityIds: string[], acce
     method: 'PUT',
     headers: authHeaders(accessToken),
     body: JSON.stringify({ amenityIds }),
+  });
+}
+
+export function setOwnerNearbyPlaces(
+  propertyId: string,
+  places: Array<{ name: string; type: 'landmark' | 'transport' | 'airport' | 'hospital'; distanceKm: number }>,
+  accessToken: string,
+) {
+  return apiFetch(`/owner/properties/${encodeURIComponent(propertyId)}/nearby-places`, {
+    method: 'PUT',
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ places }),
+  });
+}
+
+export function setOwnerFaqs(
+  propertyId: string,
+  faqs: Array<{ question: string; answer: string }>,
+  accessToken: string,
+) {
+  return apiFetch(`/owner/properties/${encodeURIComponent(propertyId)}/faqs`, {
+    method: 'PUT',
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ faqs }),
   });
 }
 
@@ -182,13 +224,33 @@ export function setCoverPhoto(photoId: string, target: 'property' | 'room', acce
 
 export function createOwnerRoom(
   propertyId: string,
-  payload: { name: string; roomType: string; maxGuests: number; bedSummary: string; bathSummary: string },
+  payload: OwnerRoomWritePayload,
   accessToken: string,
 ) {
-  return apiFetch(`/owner/properties/${encodeURIComponent(propertyId)}/rooms`, {
+  return apiFetch<{ id: string }>(`/owner/properties/${encodeURIComponent(propertyId)}/rooms`, {
     method: 'POST',
     headers: authHeaders(accessToken),
     body: JSON.stringify(payload),
+  });
+}
+
+export function updateOwnerRoom(
+  roomId: string,
+  payload: Partial<OwnerRoomWritePayload>,
+  accessToken: string,
+) {
+  return apiFetch<{ id: string }>(`/owner/rooms/${encodeURIComponent(roomId)}`, {
+    method: 'PATCH',
+    headers: authHeaders(accessToken),
+    body: JSON.stringify(payload),
+  });
+}
+
+export function setRoomAmenities(roomId: string, amenityIds: string[], accessToken: string) {
+  return apiFetch(`/owner/rooms/${encodeURIComponent(roomId)}/amenities`, {
+    method: 'PUT',
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ amenityIds }),
   });
 }
 

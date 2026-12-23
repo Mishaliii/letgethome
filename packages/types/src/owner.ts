@@ -16,6 +16,27 @@ export interface CatalogMetaResponse {
   amenities: Array<{ id: string; code: string; label: string; icon: string; category: string }>;
 }
 
+export interface OwnerPropertyHighlight {
+  iconKey: string;
+  title: string;
+  text: string;
+}
+
+export interface OwnerNearbyPlace {
+  id: string;
+  name: string;
+  type: 'landmark' | 'transport' | 'airport' | 'hospital';
+  distanceKm: number;
+  sortOrder: number;
+}
+
+export interface OwnerPropertyFaq {
+  id: string;
+  question: string;
+  answer: string;
+  sortOrder: number;
+}
+
 export interface OwnerProfileDetailResponse {
   id: string;
   userId: string;
@@ -112,10 +133,27 @@ export interface OwnerPropertySummary {
   rejectionReason: string | null;
   checkinTime: string | null;
   checkoutTime: string | null;
+  starClass: number | null;
+  starClassConfirmed: boolean;
+  bedrooms: number;
+  bathrooms: number;
+  areaSqft: number;
+  yearOpened: number | null;
+  totalRooms: number | null;
+  about: string | null;
+  highlights: OwnerPropertyHighlight[] | null;
+  languagesSpoken: string[];
+  breakfastPricePaise: number | null;
+  wifiFeePaise: number;
+  announcements: string | null;
+  houseRules: string | null;
+  policyNotes: string | null;
   city: { id: string; name: string; slug: string };
   area: { id: string; name: string; slug: string };
   photos: Array<{ id: string; storageKey: string; url: string; isCover: boolean; sortOrder: number }>;
-  amenities: Array<{ amenityId: string; amenity: { id: string; code: string; label: string } }>;
+  amenities: Array<{ amenityId: string; amenity: { id: string; code: string; label: string; category?: string } }>;
+  nearbyPlaces?: OwnerNearbyPlace[];
+  faqs?: OwnerPropertyFaq[];
   rooms: Array<{
     id: string;
     name: string;
@@ -123,7 +161,13 @@ export interface OwnerPropertySummary {
     maxGuests: number;
     bedSummary: string;
     bathSummary: string;
+    sizeSqm: number | null;
+    viewTags: string[];
+    hasKitchen: boolean;
+    hasBalcony: boolean;
+    bathroomCount: number;
     isActive: boolean;
+    amenities?: Array<{ amenityId: string; amenity: { id: string; code: string; label: string } }>;
     photos: Array<{ id: string; url: string; isCover: boolean; sortOrder: number }>;
     ratePlans: Array<{
       id: string;

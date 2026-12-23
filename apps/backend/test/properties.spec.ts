@@ -99,6 +99,7 @@ describe('Properties, Files & Admin Approval (S03)', () => {
         name: 'Backwater Test Villa',
         type: 'VILLA',
         description: 'Quiet villa for integration tests',
+        about: 'Quiet backwater villa designed for short daytime and daily stays.',
         addressLine: 'Fort Kochi',
         cityId: city.id,
         areaId: city.areas[0].id,
@@ -106,6 +107,9 @@ describe('Properties, Files & Admin Approval (S03)', () => {
         lng: 76.24,
         checkinTime: '12:00',
         checkoutTime: '11:00',
+        bedrooms: 2,
+        bathrooms: 2,
+        areaSqft: 900,
       })
       .expect(201);
     const propId = createRes.body.id as string;
@@ -116,7 +120,7 @@ describe('Properties, Files & Admin Approval (S03)', () => {
     const roomRes = await request(app.getHttpServer())
       .post(`/api/v1/owner/properties/${propId}/rooms`)
       .set('Authorization', `Bearer ${owner1Token}`)
-      .send({ name: 'Garden Suite', roomType: 'Suite', maxGuests: 2, bedSummary: '1 queen', bathSummary: '1 private' })
+      .send({ name: 'Garden Suite', roomType: 'Suite', maxGuests: 2, bedSummary: '1 queen', bathSummary: '1 private', sizeSqm: 28, bathroomCount: 1 })
       .expect(201);
     const roomId = roomRes.body.id as string;
 
