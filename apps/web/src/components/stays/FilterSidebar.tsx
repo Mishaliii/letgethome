@@ -1,14 +1,25 @@
 'use client';
 
+import type { CatalogMetaResponse } from '@letgethome/types';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+
 interface FilterSidebarProps {
   propertyType: string;
   verifiedOnly: boolean;
+  starClass: string;
+  minRating: string;
+  minBedrooms: string;
   minPriceRupees: string;
   maxPriceRupees: string;
   selectedAmenities: string[];
+  amenityCatalog?: CatalogMetaResponse['amenities'];
   onChange: (patch: {
     propertyType?: string;
     verifiedOnly?: boolean;
+    starClass?: string;
+    minRating?: string;
+    minBedrooms?: string;
     minPriceRupees?: string;
     maxPriceRupees?: string;
     amenities?: string[];
@@ -25,22 +36,40 @@ const PROPERTY_TYPES = [
   { value: 'RESORT', label: 'Resort' },
 ];
 
-const AMENITY_OPTIONS = [
-  { code: 'wifi', label: 'Wi-Fi' },
-  { code: 'ac', label: 'Air conditioning' },
-  { code: 'parking', label: 'Parking' },
-  { code: 'tv', label: 'TV' },
+const FALLBACK_AMENITIES = [
+  { id: '1', code: 'wifi', label: 'High-speed Wi-Fi', icon: 'wifi', category: 'Internet' },
+  { id: '2', code: 'ac', label: 'Air conditioning', icon: 'wind', category: 'In the room' },
+  { id: '3', code: 'parking', label: 'Free parking', icon: 'car', category: 'Getting around' },
+  { id: '4', code: 'pool', label: 'Swimming pool', icon: 'waves', category: 'Things to do and relax' },
 ];
 
 export function FilterSidebar({
   propertyType,
   verifiedOnly,
+  starClass,
+  minRating,
+  minBedrooms,
   minPriceRupees,
   maxPriceRupees,
   selectedAmenities,
+  amenityCatalog,
   onChange,
   onClearAll,
 }: FilterSidebarProps) {
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    Internet: true,
+    'In the room': true,
+  });
+
+  const amenities = amenityCatalog && amenityCatalog.length > 0 ? amenityCatalog : FALLBACK_AMENITIES;
+  const grouped = new Map<string, typeof amenities>();
+  for (const a of amenities) {
+    const cat = a.category || 'Services and conveniences';
+    const arr = grouped.get(cat) ?? [];
+    arr.push(a);
+    grouped.set(cat, arr);
+  }
+
   function toggleAmenity(code: string) {
     const next = selectedAmenities.includes(code)
       ? selectedAmenities.filter((c) => c !== code)
@@ -61,21 +90,19 @@ export function FilterSidebar({
         </button>
       </div>
 
-      <div className="mt-4 space-y-5">
-        <div>
-          <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[var(--color-ink)]">
-            <input
-              type="checkbox"
-              checked={verifiedOnly}
-              onChange={(e) => onChange({ verifiedOnly: e.target.checked })}
-              className="h-4 w-4 accent-[var(--color-brand-orange)]"
-            />
-            <span>Verified properties only</span>
-          </label>
-        </div>
+      <div className="mt-4 space-y-4">
+        <label className="flex min-h-[38px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[var(--color-ink)]">
+          <input
+            type="checkbox"
+            checked={verifiedOnly}
+            onChange={(e) => onChange({ verifiedOnly: e.target.checked })}
+            className="h-4 w-4 accent-[var(--color-brand-orange)]"
+          />
+          <span>Verified properties only</span>
+        </label>
 
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">Price range (INR)</p>
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">Price range (INR)</p>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="number"
@@ -99,7 +126,7 @@ export function FilterSidebar({
         </div>
 
         <div>
-          <label htmlFor="filter-property-type" className="mb-2 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+          <label htmlFor="filter-property-type" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
             Property type
           </label>
           <select
@@ -109,27 +136,100 @@ export function FilterSidebar({
             className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
           >
             {PROPERTY_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
+              <option key={t.value} value={t.value}>{t.label}</option>
             ))}
           </select>
         </div>
 
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+          <div>
+            <label htmlFor="filter-star-class" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+              Star class
+            </label>
+            <select
+              id="filter-star-class"
+              value={starClass}
+              onChange={(e) => onChange({ starClass: e.target.value })}
+              className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
+            >
+              <option value="">Any stars</option>
+              <option value="5">5 stars</option>
+              <option value="4">4 stars</option>
+              <option value="3">3 stars</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="filter-min-rating" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+              Guest rating
+            </label>
+            <select
+              id="filter-min-rating"
+              value={minRating}
+              onChange={(e) => onChange({ minRating: e.target.value })}
+              className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
+            >
+              <option value="">Any rating</option>
+              <option value="4.5">4.5+ Exceptional</option>
+              <option value="4">4.0+ Very good</option>
+              <option value="3.5">3.5+ Good</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="filter-bedrooms" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+              Bedrooms
+            </label>
+            <select
+              id="filter-bedrooms"
+              value={minBedrooms}
+              onChange={(e) => onChange({ minBedrooms: e.target.value })}
+              className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
+            >
+              <option value="">Any bedrooms</option>
+              <option value="1">1+ bedrooms</option>
+              <option value="2">2+ bedrooms</option>
+              <option value="3">3+ bedrooms</option>
+            </select>
+          </div>
+        </div>
+
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">Amenities</p>
-          <div className="space-y-1.5">
-            {AMENITY_OPTIONS.map((a) => (
-              <label key={a.code} className="flex min-h-[36px] cursor-pointer items-center gap-2 text-sm text-[var(--color-ink)]">
-                <input
-                  type="checkbox"
-                  checked={selectedAmenities.includes(a.code)}
-                  onChange={() => toggleAmenity(a.code)}
-                  className="h-4 w-4 accent-[var(--color-brand-orange)]"
-                />
-                <span>{a.label}</span>
-              </label>
-            ))}
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+            Amenities
+          </p>
+          <div className="space-y-2">
+            {Array.from(grouped.entries()).map(([category, items]) => {
+              const isOpen = openGroups[category] ?? false;
+              return (
+                <div key={category} className="rounded-lg border border-[var(--color-card-border)] bg-white px-3 py-2">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenGroups((prev) => ({ ...prev, [category]: !isOpen }))}
+                    className="flex w-full items-center justify-between text-left text-xs font-bold text-[var(--color-ink)]"
+                  >
+                    <span>{category}</span>
+                    {isOpen ? <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                  </button>
+                  {isOpen && (
+                    <div className="mt-2 space-y-1">
+                      {items.map((a) => (
+                        <label key={a.code} className="flex min-h-[32px] cursor-pointer items-center gap-2 text-xs text-[var(--color-ink)]">
+                          <input
+                            type="checkbox"
+                            checked={selectedAmenities.includes(a.code)}
+                            onChange={() => toggleAmenity(a.code)}
+                            className="h-3.5 w-3.5 accent-[var(--color-brand-orange)]"
+                          />
+                          <span>{a.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

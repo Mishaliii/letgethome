@@ -49,6 +49,8 @@ export class SearchRepository {
         ...(allowedPropertyIds ? { id: { in: allowedPropertyIds } } : {}),
         ...(dto.propertyType ? { type: dto.propertyType } : {}),
         ...(dto.verifiedOnly ? { verified: true } : {}),
+        ...(dto.starClass !== undefined ? { starClass: dto.starClass, starClassConfirmed: true } : {}),
+        ...(dto.minBedrooms !== undefined ? { bedrooms: { gte: dto.minBedrooms } } : {}),
         ...(dto.collection ? { collections: { some: { collection: { slug: dto.collection, isActive: true } } } } : {}),
         ...(q
           ? {
@@ -68,6 +70,10 @@ export class SearchRepository {
         city: true,
         area: true,
         photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1 },
+        amenities: {
+          include: { amenity: true },
+          orderBy: { amenity: { sortOrder: 'asc' } },
+        },
         reviews: { where: { isHidden: false }, select: { rating: true } },
         rooms: {
           where: { isActive: true, ...(dto.guests ? { maxGuests: { gte: dto.guests } } : {}) },

@@ -10,11 +10,21 @@ export class PublicPropertiesController {
     @Query('city') city?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('starClass') starClass?: string,
+    @Query('minRating') minRating?: string,
+    @Query('minBedrooms') minBedrooms?: string,
+    @Query('amenities') amenities?: string,
   ) {
     return this.service.listPublicProperties(
       city,
       page ? Number(page) : 1,
       limit ? Number(limit) : 12,
+      {
+        ...(starClass !== undefined && starClass !== '' ? { starClass: Number(starClass) } : {}),
+        ...(minRating !== undefined && minRating !== '' ? { minRating: Number(minRating) } : {}),
+        ...(minBedrooms !== undefined && minBedrooms !== '' ? { minBedrooms: Number(minBedrooms) } : {}),
+        ...(amenities ? { amenities } : {}),
+      },
     );
   }
 

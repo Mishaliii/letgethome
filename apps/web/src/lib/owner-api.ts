@@ -11,7 +11,9 @@ import type {
   RatePlanType,
   UploadedFileResponse,
 } from '@letgethome/types';
-import { API_BASE, ApiError, apiFetch } from './api-client';
+import { API_BASE, ApiError, apiFetch, fetchCatalogMeta } from './api-client';
+
+export { fetchCatalogMeta };
 
 function authHeaders(accessToken: string) {
   return { Authorization: `Bearer ${accessToken}` };
@@ -27,10 +29,6 @@ export function verifyOwnerOtp(payload: {
     method: 'POST',
     body: JSON.stringify({ ...payload, role: 'OWNER' }),
   });
-}
-
-export function fetchCatalogMeta() {
-  return apiFetch<CatalogMetaResponse>('/properties/meta');
 }
 
 export function fetchOwnerProfile(accessToken: string) {

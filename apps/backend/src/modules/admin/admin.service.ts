@@ -63,4 +63,18 @@ export class AdminService {
     await this.audit.record({ actorId: adminUserId, action: 'PROPERTY_VERIFIED_UPDATED', entityType: 'Property', entityId: propertyId, metadata: { verified } });
     return updated;
   }
+
+  async setStarClass(adminUserId: string, propertyId: string, starClass: number | null | undefined, confirmed: boolean) {
+    const prop = await this.repo.findPropertyById(propertyId);
+    if (!prop) throw new NotFoundException('Property not found');
+    const updated = await this.repo.setPropertyStarClass(propertyId, starClass, confirmed);
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'PROPERTY_STAR_CLASS_UPDATED',
+      entityType: 'Property',
+      entityId: propertyId,
+      metadata: { starClass: updated.starClass, confirmed },
+    });
+    return updated;
+  }
 }

@@ -119,22 +119,38 @@ model Property {
   status          PropertyStatus    @default(DRAFT)
   verified        Boolean           @default(false)
   rejectionReason String?           @map("rejection_reason")
-  checkinTime     String?           @map("checkin_time")
-  checkoutTime    String?           @map("checkout_time")
-  houseRules      String?           @map("house_rules")
-  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
-  owner          OwnerProfile      @relation(fields: [ownerId], references: [id])
-  city           City              @relation(fields: [cityId], references: [id])
-  area           Area              @relation(fields: [areaId], references: [id])
-  rooms          Room[]
-  photos         PropertyPhoto[]
-  amenities      PropertyAmenity[]
-  documents      Document[]
-  reviews        Review[]
-  wishlists      Wishlist[]
-  recentlyViewed RecentlyViewed[]
-  collections    CollectionItem[]
+  checkinTime         String?           @map("checkin_time")
+  checkoutTime        String?           @map("checkout_time")
+  houseRules          String?           @map("house_rules")
+  starClass           Int?              @map("star_class") @db.SmallInt
+  starClassConfirmed  Boolean           @default(false) @map("star_class_confirmed")
+  bedrooms            Int               @default(1)
+  bathrooms           Int               @default(1)
+  areaSqft            Int               @default(450) @map("area_sqft")
+  yearOpened          Int?              @map("year_opened")
+  totalRooms          Int?              @map("total_rooms")
+  about               String?
+  highlights          Json?
+  languagesSpoken     String[]          @default(["English", "Malayalam"]) @map("languages_spoken")
+  breakfastPricePaise Int?              @map("breakfast_price_paise")
+  wifiFeePaise        Int               @default(0) @map("wifi_fee_paise")
+  announcements       String?
+  policyNotes         String?           @map("policy_notes")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  owner               OwnerProfile      @relation(fields: [ownerId], references: [id])
+  city                City              @relation(fields: [cityId], references: [id])
+  area                Area              @relation(fields: [areaId], references: [id])
+  rooms               Room[]
+  photos              PropertyPhoto[]
+  amenities           PropertyAmenity[]
+  nearbyPlaces        NearbyPlace[]
+  faqs                PropertyFaq[]
+  documents           Document[]
+  reviews             Review[]
+  wishlists           Wishlist[]
+  recentlyViewed      RecentlyViewed[]
+  collections         CollectionItem[]
   @@index([cityId, status, verified])
   @@index([ownerId])
   @@map("properties")
@@ -145,7 +161,10 @@ model Amenity {
   code       String            @unique
   label      String
   icon       String
+  category   String            @default("Services and conveniences")
+  sortOrder  Int               @default(0) @map("sort_order")
   properties PropertyAmenity[]
+  rooms      RoomAmenity[]
   @@map("amenities")
 }
 
@@ -170,22 +189,60 @@ model PropertyPhoto {
 }
 
 model Room {
-  id          String      @id @default(uuid()) @db.Uuid
-  propertyId  String      @map("property_id") @db.Uuid
-  name        String
-  roomType    String      @map("room_type")
-  maxGuests   Int         @map("max_guests")
-  bedSummary  String      @map("bed_summary")
-  bathSummary String      @map("bath_summary")
-  isActive    Boolean     @default(true) @map("is_active")
-  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  property    Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  photos      RoomPhoto[]
-  ratePlans   RatePlan[]
-  blocks      RoomBlock[]
-  bookings    Booking[]
+  id            String        @id @default(uuid()) @db.Uuid
+  propertyId    String        @map("property_id") @db.Uuid
+  name          String
+  roomType      String        @map("room_type")
+  maxGuests     Int           @map("max_guests")
+  bedSummary    String        @map("bed_summary")
+  bathSummary   String        @map("bath_summary")
+  sizeSqm       Int?          @map("size_sqm")
+  viewTags      String[]      @default([]) @map("view_tags")
+  hasKitchen    Boolean       @default(false) @map("has_kitchen")
+  hasBalcony    Boolean       @default(false) @map("has_balcony")
+  bathroomCount Int           @default(1) @map("bathroom_count")
+  isActive      Boolean       @default(true) @map("is_active")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  property      Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  photos        RoomPhoto[]
+  ratePlans     RatePlan[]
+  amenities     RoomAmenity[]
+  blocks        RoomBlock[]
+  bookings      Booking[]
   @@index([propertyId, isActive])
   @@map("rooms")
+}
+
+model RoomAmenity {
+  roomId    String  @map("room_id") @db.Uuid
+  amenityId String  @map("amenity_id") @db.Uuid
+  room      Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  @@id([roomId, amenityId])
+  @@map("room_amenities")
+}
+
+model NearbyPlace {
+  id         String   @id @default(uuid()) @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  name       String
+  type       String
+  distanceKm Float    @map("distance_km")
+  sortOrder  Int      @default(0) @map("sort_order")
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@index([propertyId, sortOrder])
+  @@map("nearby_places")
+}
+
+model PropertyFaq {
+  id         String   @id @default(uuid()) @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  question   String
+  answer     String
+  sortOrder  Int      @default(0) @map("sort_order")
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@index([propertyId, sortOrder])
+  @@map("property_faqs")
 }
 
 model RoomPhoto {

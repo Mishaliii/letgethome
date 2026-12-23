@@ -10,7 +10,7 @@ import {
   fetchSimilarStays,
   type PropertyDetailResponse,
 } from '../../lib/api-client';
-import { DemoImage } from '../shared/DemoImage';
+import { CompactStayCard } from '../shared/CompactStayCard';
 import { SaveStayButton } from '../shared/SaveStayButton';
 import { PhotoGallery } from './PhotoGallery';
 import { StickyQuoteCard } from './StickyQuoteCard';
@@ -227,21 +227,7 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
               <h2 className="text-lg font-bold text-[var(--color-ink)]">Similar stays nearby</h2>
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {similar.map((s) => (
-                  <Link
-                    key={s.id}
-                    href={`/stays/${s.id}`}
-                    className="overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white hover:shadow-md"
-                  >
-                    <div className="relative h-32 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
-                      <DemoImage src={s.coverPhotoUrl} alt={s.name} className="h-full w-full object-cover" />
-                    </div>
-                    <div className="p-3">
-                      <p className="font-bold text-[var(--color-ink)]">{s.name}</p>
-                      <p className="text-xs text-[var(--color-ink-muted)]">
-                        {s.areaName}, {s.cityName}
-                      </p>
-                    </div>
-                  </Link>
+                  <CompactStayCard key={s.id} stay={s} />
                 ))}
               </div>
             </section>

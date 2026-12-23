@@ -1,4 +1,4 @@
-import { IsBoolean, IsEnum, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
 
 export class RejectReasonDto {
   @IsString()
@@ -14,4 +14,15 @@ export class VerifyPropertyDto {
 export class VerifyDocumentDto {
   @IsEnum(['VERIFIED', 'REJECTED'])
   status!: 'VERIFIED' | 'REJECTED';
+}
+
+export class ConfirmStarClassDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  starClass?: number | null;
+
+  @IsBoolean()
+  confirmed!: boolean;
 }

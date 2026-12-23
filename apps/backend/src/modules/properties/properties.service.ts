@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import crypto from 'node:crypto';
-import type { PaginatedResponse, PropertySummaryResponse, PropertyType } from '@letgethome/types';
+import type { PaginatedResponse, PropertySummaryResponse } from '@letgethome/types';
 import { AuditService } from '../audit/audit.service.js';
 import type {
   AttachPhotoDto,
@@ -16,6 +16,8 @@ import type {
   UpdatePropertyDto,
   UpdateRoomDto,
 } from './dto/property.dto.js';
+import { formatPublicPropertyDetail } from './property-detail.mapper.js';
+import { summarizeProperty } from './property-summary.mapper.js';
 import { PropertiesRepository } from './properties.repository.js';
 
 @Injectable()
@@ -171,37 +173,31 @@ export class PropertiesService {
     return updated;
   }
 
-  async listPublicProperties(citySlug?: string, page = 1, limit = 12): Promise<PaginatedResponse<PropertySummaryResponse>> {
+  async listPublicProperties(
+    citySlug?: string,
+    page = 1,
+    limit = 12,
+    filters?: { starClass?: number; minRating?: number; minBedrooms?: number; amenities?: string },
+  ): Promise<PaginatedResponse<PropertySummaryResponse>> {
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(50, Math.max(1, limit));
-    const { items, total } = await this.repo.listPublicProperties(citySlug, safePage, safeLimit);
+    const amenityCodes = filters?.amenities?.split(',').map((s) => s.trim()).filter(Boolean);
+    const rows = await this.repo.listPublicProperties({
+      citySlug,
+      starClass: filters?.starClass,
+      minBedrooms: filters?.minBedrooms,
+      amenityCodes,
+    });
+    const summarized = rows.map(summarizeProperty).filter((item) => {
+      if (filters?.minRating !== undefined) {
+        return Boolean(item.reviewSummary && item.reviewSummary.averageRating >= filters.minRating);
+      }
+      return true;
+    });
+    const total = summarized.length;
+    const items = summarized.slice((safePage - 1) * safeLimit, safePage * safeLimit);
 
-    return {
-      total,
-      page: safePage,
-      limit: safeLimit,
-      items: items.map((p) => {
-        const plans = p.rooms.flatMap((r) => r.ratePlans);
-        const hourly = plans.filter((pl) => pl.type === 'HOURLY').map((pl) => pl.pricePaise);
-        const daily = plans.filter((pl) => pl.type === 'DAILY').map((pl) => pl.pricePaise);
-        const revCount = p.reviews.length;
-        const avgRating =
-          revCount > 0 ? Math.round((p.reviews.reduce((s, r) => s + r.rating, 0) / revCount) * 10) / 10 : 0;
-        return {
-          id: p.id,
-          referenceCode: p.referenceCode,
-          name: p.name,
-          type: p.type as PropertyType,
-          cityName: p.city.name,
-          areaName: p.area.name,
-          verified: p.verified,
-          coverPhotoUrl: p.photos[0]?.url ?? null,
-          minHourlyPaise: hourly.length > 0 ? Math.min(...hourly) : null,
-          minDailyPaise: daily.length > 0 ? Math.min(...daily) : null,
-          ...(revCount > 0 ? { reviewSummary: { averageRating: avgRating, count: revCount } } : {}),
-        };
-      }),
-    };
+    return { total, page: safePage, limit: safeLimit, items };
   }
 
   async getPublicProperty(slugOrId: string) {
@@ -209,14 +205,8 @@ export class PropertiesService {
     if (!property) {
       throw new NotFoundException('Property not found');
     }
-    const { reviews, ...rest } = property;
-    const revCount = reviews.length;
-    const avgRating =
-      revCount > 0 ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / revCount) * 10) / 10 : 0;
-    return {
-      ...rest,
-      ...(revCount > 0 ? { reviewSummary: { averageRating: avgRating, count: revCount } } : {}),
-    };
+    const ownerReviewCount = await this.repo.countOwnerVisibleReviews(property.ownerId);
+    return formatPublicPropertyDetail(property, ownerReviewCount);
   }
 
   listPublicCollections() {

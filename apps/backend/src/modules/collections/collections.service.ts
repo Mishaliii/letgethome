@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength } from 'class-validator';
-import type { AdminCollectionItem, PropertySummaryResponse, PropertyType } from '@letgethome/types';
+import type { AdminCollectionItem, PropertySummaryResponse } from '@letgethome/types';
+import { summarizeProperty } from '../properties/property-summary.mapper.js';
 import { CollectionsRepository } from './collections.repository.js';
 
 export class CreateCollectionDto {
@@ -22,37 +23,7 @@ export class SetCollectionItemsDto {
   @IsArray() @IsUUID('4', { each: true }) propertyIds!: string[];
 }
 
-function summarizeProperty(p: {
-  id: string;
-  referenceCode: string;
-  name: string;
-  type: string;
-  verified: boolean;
-  city: { name: string };
-  area: { name: string };
-  photos: Array<{ url: string }>;
-  rooms: Array<{ ratePlans: Array<{ type: string; pricePaise: number }> }>;
-  reviews: Array<{ rating: number }>;
-}): PropertySummaryResponse {
-  const hourly = p.rooms.flatMap((r) => r.ratePlans.filter((rp) => rp.type === 'HOURLY').map((rp) => rp.pricePaise));
-  const daily = p.rooms.flatMap((r) => r.ratePlans.filter((rp) => rp.type === 'DAILY').map((rp) => rp.pricePaise));
-  const count = p.reviews.length;
-  const avg = count > 0 ? Math.round((p.reviews.reduce((s, r) => s + r.rating, 0) / count) * 10) / 10 : 0;
-
-  return {
-    id: p.id,
-    referenceCode: p.referenceCode,
-    name: p.name,
-    type: p.type as PropertyType,
-    cityName: p.city.name,
-    areaName: p.area.name,
-    verified: p.verified,
-    coverPhotoUrl: p.photos[0]?.url ?? null,
-    minHourlyPaise: hourly.length ? Math.min(...hourly) : null,
-    minDailyPaise: daily.length ? Math.min(...daily) : null,
-    ...(count > 0 ? { reviewSummary: { averageRating: avg, count } } : {}),
-  };
-}
+export { summarizeProperty };
 
 @Injectable()
 export class CollectionsService {

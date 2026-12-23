@@ -2,6 +2,7 @@ import type {
   AuthResponse,
   AutocompleteResponse,
   BookingResponse,
+  CatalogMetaResponse,
   PaymentOrderResponse,
   PropertyAvailabilityResponse,
   PropertyReviewsResponse,
@@ -254,6 +255,10 @@ export function fetchCollections() {
 export function fetchAutocomplete(q: string) {
   const qs = new URLSearchParams({ q });
   return apiFetch<AutocompleteResponse>(`/search/autocomplete?${qs.toString()}`);
+}
+
+export function fetchCatalogMeta() {
+  return apiFetch<CatalogMetaResponse>('/properties/meta');
 }
 
 export function submitCallbackRequest(payload: {
