@@ -108,6 +108,14 @@ export class AuthRepository {
     });
   }
 
+  updateUserProfile(id: string, data: { name?: string; phone?: string | null }) {
+    return this.prisma.client.user.update({
+      where: { id },
+      data,
+      include: { ownerProfile: true },
+    });
+  }
+
   createRefreshToken(userId: string, tokenHash: string, expiresAt: Date) {
     return this.prisma.client.refreshToken.create({
       data: { userId, tokenHash, expiresAt },

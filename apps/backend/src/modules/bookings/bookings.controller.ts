@@ -54,6 +54,13 @@ export class BookingsController {
     return this.service.getBooking(user.userId, id);
   }
 
+  @Get(':id/cancel-preview')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.GUEST)
+  previewCancel(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.service.previewCancel(user.userId, id);
+  }
+
   @Post(':id/cancel')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)

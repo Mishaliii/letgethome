@@ -13,14 +13,16 @@ import type {
   BookingResponse,
   BookingStatus,
   CancelBookingResponse,
+  CancelPreviewResponse,
   QuoteResponse,
-  RatePlanType,
   UserRole,
 } from '@letgethome/types';
 import { computeAvailabilityWindow } from '../availability/availability.helpers.js';
 import { evaluateCoupon } from '../coupons/coupons.helpers.js';
 import { JOB_QUEUE, type JobQueue } from '../jobs/job-queue.interface.js';
 import type { BookingCompletedEvent } from '../rewards/rewards.module.js';
+import { computeCancellationRefund } from './booking-refund.helper.js';
+import { mapBookingResponse } from './booking-response.mapper.js';
 import { BookingsRepository } from './bookings.repository.js';
 import type { QuoteRequestBodyDto } from './dto/booking.dto.js';
 
@@ -37,40 +39,6 @@ export class BookingsService implements OnModuleInit {
       const bookingId = typeof payload.bookingId === 'string' ? payload.bookingId : '';
       if (bookingId) await this.repo.expireHeldBookingIfDue(bookingId);
     });
-  }
-
-  private toBookingResponse(b: {
-    id: string;
-    referenceCode: string;
-    status: string;
-    roomId: string;
-    bookingType: string;
-    startAt: Date | string;
-    endAt: Date | string;
-    bufferEndAt: Date | string;
-    baseAmountPaise: number;
-    discountPaise: number;
-    walletUsedPaise: number;
-    gstPaise: number;
-    totalAmountPaise: number;
-    holdExpiresAt: Date | string | null;
-  }): BookingResponse {
-    return {
-      id: b.id,
-      referenceCode: b.referenceCode,
-      status: b.status as BookingStatus,
-      roomId: b.roomId,
-      bookingType: b.bookingType as RatePlanType,
-      startAt: new Date(b.startAt).toISOString(),
-      endAt: new Date(b.endAt).toISOString(),
-      bufferEndAt: new Date(b.bufferEndAt).toISOString(),
-      baseAmountPaise: b.baseAmountPaise,
-      discountPaise: b.discountPaise,
-      walletUsedPaise: b.walletUsedPaise,
-      gstPaise: b.gstPaise,
-      totalAmountPaise: b.totalAmountPaise,
-      holdExpiresAt: b.holdExpiresAt ? new Date(b.holdExpiresAt).toISOString() : null,
-    };
   }
 
   private async calculateQuoteInternal(dto: QuoteRequestBodyDto, guestId?: string) {
@@ -175,7 +143,7 @@ export class BookingsService implements OnModuleInit {
       if (existingKey.requestHash !== requestHash) {
         throw new ConflictException('Idempotency-Key reused with a different request payload');
       }
-      return this.toBookingResponse(existingKey.responseBody as unknown as Parameters<typeof this.toBookingResponse>[0]);
+      return mapBookingResponse(existingKey.responseBody as unknown as Parameters<typeof mapBookingResponse>[0]);
     }
 
     const calc = await this.calculateQuoteInternal(dto, guestId);
@@ -205,7 +173,7 @@ export class BookingsService implements OnModuleInit {
     });
 
     await this.jobQueue.enqueue('HOLD_EXPIRY', { bookingId: created.id }, holdExpiresAt);
-    return this.toBookingResponse(created);
+    return mapBookingResponse(created);
   }
 
   listMyBookings(guestId: string) {
@@ -217,6 +185,17 @@ export class BookingsService implements OnModuleInit {
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.guestId !== guestId) throw new ForbiddenException('Not your booking');
     return booking;
+  }
+
+  async previewCancel(guestId: string, bookingId: string): Promise<CancelPreviewResponse> {
+    const booking = await this.repo.findBookingWithProperty(bookingId);
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (booking.guestId !== guestId) throw new ForbiddenException('Not your booking');
+    if (booking.status !== 'HELD' && booking.status !== 'CONFIRMED') {
+      throw new BadRequestException(`Cannot cancel booking in status ${booking.status}`);
+    }
+    const settings = await this.repo.getBookingSettings();
+    return computeCancellationRefund({ booking, settings });
   }
 
   async cancelBooking(
@@ -240,22 +219,14 @@ export class BookingsService implements OnModuleInit {
     }
 
     const settings = await this.repo.getBookingSettings();
-    const freeBeforeMinutes =
-      booking.bookingType === 'HOURLY' ? settings.hourlyFreeBeforeMinutes : settings.dailyFreeBeforeMinutes;
-    const freeCancellation = (booking.startAt.getTime() - Date.now()) / 60_000 >= freeBeforeMinutes;
+    const preview = computeCancellationRefund({ booking, settings });
     const wasConfirmed = booking.status === 'CONFIRMED';
-
-    const refundPaise = !wasConfirmed
-      ? 0
-      : freeCancellation
-        ? booking.totalAmountPaise
-        : Math.round((booking.totalAmountPaise * settings.lateRefundBps) / 10_000);
 
     const responseBody: CancelBookingResponse = {
       bookingId: booking.id,
       status: 'CANCELLED' as BookingStatus,
-      refundPaise,
-      freeCancellation,
+      refundPaise: preview.refundPaise,
+      freeCancellation: preview.freeCancellation,
       refundTo,
     };
 
@@ -274,9 +245,9 @@ export class BookingsService implements OnModuleInit {
       wasConfirmed,
       baseAmountPaise: booking.baseAmountPaise,
       commissionPaise: booking.commissionPaise,
-      refundPaise,
+      refundPaise: preview.refundPaise,
       totalAmountPaise: booking.totalAmountPaise,
-      walletUsedPaise: freeCancellation ? booking.walletUsedPaise : 0,
+      walletUsedPaise: preview.freeCancellation ? booking.walletUsedPaise : 0,
       refundTo,
     });
 

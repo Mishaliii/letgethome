@@ -119,6 +119,12 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
                 </span>
               ))}
             </div>
+            <Link
+              href="/rewards"
+              className="mt-4 inline-flex min-h-[40px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 text-xs font-semibold text-white"
+            >
+              View my rewards
+            </Link>
           </div>
 
           <div className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-offer-fill)] p-6">
@@ -128,6 +134,12 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
             </div>
             <h3 className="mt-2 text-xl font-bold">{REWARD_TEASER.giftHeadline}</h3>
             <p className="mt-1 text-sm text-[var(--color-ink-muted)]">{REWARD_TEASER.giftSubtext}</p>
+            <Link
+              href="/gift-cards"
+              className="mt-4 inline-flex min-h-[40px] items-center rounded-lg bg-[var(--color-dark-panel)] px-4 text-xs font-semibold text-white"
+            >
+              Buy or redeem gift card
+            </Link>
           </div>
         </div>
       </section>

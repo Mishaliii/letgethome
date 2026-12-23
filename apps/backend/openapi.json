@@ -131,6 +131,28 @@
         "tags": [
           "Users"
         ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMyProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/api/v1/files/upload": {
@@ -1158,6 +1180,29 @@
         ]
       }
     },
+    "/api/v1/bookings/{id}/cancel-preview": {
+      "get": {
+        "operationId": "BookingsController_previewCancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
     "/api/v1/bookings/{id}/cancel": {
       "post": {
         "operationId": "BookingsController_cancelBooking",
@@ -2068,6 +2113,10 @@
         "properties": {}
       },
       "VerifyOtpDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateMyProfileDto": {
         "type": "object",
         "properties": {}
       },

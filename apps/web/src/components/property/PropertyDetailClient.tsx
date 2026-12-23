@@ -11,6 +11,7 @@ import {
   type PropertyDetailResponse,
 } from '../../lib/api-client';
 import { DemoImage } from '../shared/DemoImage';
+import { SaveStayButton } from '../shared/SaveStayButton';
 import { PhotoGallery } from './PhotoGallery';
 import { StickyQuoteCard } from './StickyQuoteCard';
 
@@ -94,6 +95,7 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
             <span>{property.addressLine} — {property.area.name}, {property.city.name}</span>
           </p>
         </div>
+        <SaveStayButton propertyId={property.id} />
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">

@@ -206,7 +206,20 @@ export class BookingsRepository {
   findGuestBookings(guestId: string) {
     return this.prisma.client.booking.findMany({
       where: { guestId },
-      include: { room: { include: { property: true } } },
+      include: {
+        room: {
+          include: {
+            property: {
+              include: {
+                city: true,
+                area: true,
+                photos: { orderBy: { sortOrder: 'asc' }, take: 1 },
+              },
+            },
+          },
+        },
+        review: { select: { id: true, rating: true, comment: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -214,7 +227,21 @@ export class BookingsRepository {
   findBookingWithProperty(bookingId: string) {
     return this.prisma.client.booking.findUnique({
       where: { id: bookingId },
-      include: { room: { include: { property: { include: { owner: true } } } } },
+      include: {
+        room: {
+          include: {
+            property: {
+              include: {
+                owner: true,
+                city: true,
+                area: true,
+                photos: { orderBy: { sortOrder: 'asc' }, take: 1 },
+              },
+            },
+          },
+        },
+        review: { select: { id: true, rating: true, comment: true, createdAt: true } },
+      },
     });
   }
 

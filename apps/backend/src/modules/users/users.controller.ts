@@ -1,8 +1,22 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import type { OwnerStatus, UserProfileResponse, UserRole } from '@letgethome/types';
 import { AuthRepository } from '../auth/auth.repository.js';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+
+export class UpdateMyProfileDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  phone?: string;
+}
 
 @Controller('users')
 export class UsersController {
@@ -25,8 +39,43 @@ export class UsersController {
       id: user.id,
       email: user.email,
       name: user.name,
+      phone: user.phone,
+      referralCode: user.referralCode,
       role: user.role as UserRole,
       ...(user.ownerProfile ? { ownerStatus: user.ownerProfile.status as OwnerStatus } : {}),
     };
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  async updateMe(
+    @CurrentUser() current: AuthenticatedUser,
+    @Body() dto: UpdateMyProfileDto,
+  ): Promise<UserProfileResponse> {
+    const name = dto.name?.trim();
+    const phone = dto.phone === undefined ? undefined : dto.phone.trim() || null;
+    if (name === undefined && phone === undefined) {
+      throw new BadRequestException('Provide name or phone to update');
+    }
+    try {
+      const updated = await this.authRepo.updateUserProfile(current.userId, {
+        ...(name !== undefined ? { name } : {}),
+        ...(phone !== undefined ? { phone } : {}),
+      });
+      return {
+        id: updated.id,
+        email: updated.email,
+        name: updated.name,
+        phone: updated.phone,
+        referralCode: updated.referralCode,
+        role: updated.role as UserRole,
+        ...(updated.ownerProfile ? { ownerStatus: updated.ownerProfile.status as OwnerStatus } : {}),
+      };
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === 'P2002') {
+        throw new ConflictException('Phone number is already linked to another account');
+      }
+      throw err;
+    }
   }
 }
