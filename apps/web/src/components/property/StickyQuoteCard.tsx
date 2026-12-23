@@ -8,6 +8,11 @@ import { useAuth } from '../../lib/auth-store';
 
 interface StickyQuoteCardProps {
   property: PropertyDetailResponse;
+  selectedRoomId?: string;
+  selectedMode?: 'HOURLY' | 'DAILY';
+  selectedHours?: number;
+  selectedRatePlanId?: string;
+  onSelectionChange?: (roomId: string, ratePlanId: string, mode: 'HOURLY' | 'DAILY', hours: number) => void;
 }
 
 function defaultTomorrowDate(): string {
@@ -18,25 +23,39 @@ function defaultTwoDaysDate(): string {
   return new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 }
 
-export function StickyQuoteCard({ property }: StickyQuoteCardProps) {
+export function StickyQuoteCard({
+  property,
+  selectedRoomId,
+  selectedMode,
+  selectedHours,
+  selectedRatePlanId,
+  onSelectionChange,
+}: StickyQuoteCardProps) {
   const router = useRouter();
   const sp = useSearchParams();
   const { accessToken } = useAuth();
 
-  const initialMode = sp.get('type') === 'DAILY' ? 'DAILY' : 'HOURLY';
+  const initialMode = selectedMode ?? (sp.get('type') === 'DAILY' ? 'DAILY' : 'HOURLY');
   const [mode, setMode] = useState<'HOURLY' | 'DAILY'>(initialMode);
-  const [roomId, setRoomId] = useState<string>(property.rooms[0]?.id ?? '');
+  const [roomId, setRoomId] = useState<string>(selectedRoomId ?? property.rooms[0]?.id ?? '');
   const [date, setDate] = useState<string>(sp.get('date') || sp.get('checkIn') || defaultTomorrowDate());
   const [startTime, setStartTime] = useState<string>(sp.get('startTime') || '14:00');
   const [checkOutDate, setCheckOutDate] = useState<string>(sp.get('checkOut') || defaultTwoDaysDate());
-  const [hours, setHours] = useState<number>(Number(sp.get('hours') ?? 3) || 3);
+  const [hours, setHours] = useState<number>(selectedHours ?? (Number(sp.get('hours') ?? 3) || 3));
   const [couponCode, setCouponCode] = useState('');
   const [useWallet, setUseWallet] = useState(false);
 
+  useEffect(() => {
+    if (selectedRoomId) setRoomId(selectedRoomId);
+    if (selectedMode) setMode(selectedMode);
+    if (selectedHours) setHours(selectedHours);
+  }, [selectedRoomId, selectedMode, selectedHours]);
+
   const selectedRoom = property.rooms.find((r) => r.id === roomId) ?? property.rooms[0];
   const matchingPlan =
-    selectedRoom?.ratePlans.find((rp) => rp.type === mode && (mode === 'DAILY' || rp.slotHours === hours)) ??
-    selectedRoom?.ratePlans.find((rp) => rp.type === mode) ??
+    (selectedRatePlanId && selectedRoom?.ratePlans.find((rp) => rp.id === selectedRatePlanId)) ||
+    selectedRoom?.ratePlans.find((rp) => rp.type === mode && (mode === 'DAILY' || rp.slotHours === hours)) ||
+    selectedRoom?.ratePlans.find((rp) => rp.type === mode) ||
     selectedRoom?.ratePlans[0];
 
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
@@ -114,7 +133,13 @@ export function StickyQuoteCard({ property }: StickyQuoteCardProps) {
           <button
             key={t}
             type="button"
-            onClick={() => setMode(t)}
+            onClick={() => {
+              setMode(t);
+              const nextPlan = selectedRoom?.ratePlans.find((rp) => rp.type === t) ?? matchingPlan;
+              if (onSelectionChange && selectedRoom && nextPlan) {
+                onSelectionChange(selectedRoom.id, nextPlan.id, t, nextPlan.slotHours ?? hours);
+              }
+            }}
             className={`min-h-[40px] flex-1 rounded-full text-xs font-bold ${
               mode === t ? 'bg-[var(--color-brand-orange)] text-white' : 'text-[var(--color-ink)]'
             }`}
@@ -129,7 +154,15 @@ export function StickyQuoteCard({ property }: StickyQuoteCardProps) {
           <span className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">Room</span>
           <select
             value={selectedRoom?.id ?? ''}
-            onChange={(e) => setRoomId(e.target.value)}
+            onChange={(e) => {
+              const nextRoomId = e.target.value;
+              setRoomId(nextRoomId);
+              const nextRoom = property.rooms.find((r) => r.id === nextRoomId);
+              const nextPlan = nextRoom?.ratePlans.find((rp) => rp.type === mode) ?? nextRoom?.ratePlans[0];
+              if (onSelectionChange && nextPlan) {
+                onSelectionChange(nextRoomId, nextPlan.id, nextPlan.type, nextPlan.slotHours ?? hours);
+              }
+            }}
             className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
           >
             {property.rooms.map((r) => (

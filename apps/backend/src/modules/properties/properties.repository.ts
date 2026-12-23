@@ -208,6 +208,17 @@ export class PropertiesRepository {
     });
   }
 
+  private publicSummaryInclude() {
+    return {
+      city: true,
+      area: true,
+      photos: { orderBy: [{ isCover: 'desc' as const }, { sortOrder: 'asc' as const }], take: 1 },
+      amenities: { include: { amenity: true }, orderBy: { amenity: { sortOrder: 'asc' as const } } },
+      rooms: { where: { isActive: true }, include: { ratePlans: { where: { isActive: true } } } },
+      reviews: { where: { isHidden: false }, select: { rating: true } },
+    };
+  }
+
   async listPublicProperties(filters: { citySlug?: string; starClass?: number; minBedrooms?: number; amenityCodes?: string[] }) {
     const where = {
       status: 'ACTIVE' as const,
@@ -220,15 +231,17 @@ export class PropertiesRepository {
     };
     return this.prisma.client.property.findMany({
       where,
-      include: {
-        city: true,
-        area: true,
-        photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1 },
-        amenities: { include: { amenity: true }, orderBy: { amenity: { sortOrder: 'asc' } } },
-        rooms: { where: { isActive: true }, include: { ratePlans: { where: { isActive: true } } } },
-        reviews: { where: { isHidden: false }, select: { rating: true } },
-      },
+      include: this.publicSummaryInclude(),
       orderBy: [{ verified: 'desc' }, { createdAt: 'desc' }],
+    });
+  }
+
+  findOtherOwnerProperties(ownerId: string, excludePropertyId: string) {
+    return this.prisma.client.property.findMany({
+      where: { ownerId, status: 'ACTIVE', id: { not: excludePropertyId } },
+      include: this.publicSummaryInclude(),
+      orderBy: [{ verified: 'desc' }, { createdAt: 'desc' }],
+      take: 3,
     });
   }
 

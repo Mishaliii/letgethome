@@ -78,6 +78,16 @@ test('pnpm dev hydrates cleanly across localhost, 127.0.0.1, and LAN IP without 
       await expect(page).toHaveURL(/\/stays\?/, { timeout: 15_000 });
     }
 
+    await page.goto('http://localhost:3000/stays/LGH-KOC-001');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 25_000 });
+    await page.getByRole('button', { name: /See all photos/i }).click();
+    await expect(page.getByRole('dialog', { name: /photo gallery/i })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('navigation', { name: 'Property sections' }).getByRole('button', { name: 'Policies' }).click();
+    const queenChip = page.getByRole('button', { name: 'Queen bed' });
+    await queenChip.click();
+    await expect(queenChip).toHaveAttribute('aria-pressed', 'true');
+
     const blockedInBrowser = consoleMessages.some((m) => m.includes('Blocked cross-origin'));
     const blockedInTerminal = terminalLogs.includes('Blocked cross-origin');
     expect(blockedInBrowser).toBe(false);

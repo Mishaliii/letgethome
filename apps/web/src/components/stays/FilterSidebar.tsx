@@ -2,7 +2,7 @@
 
 import type { CatalogMetaResponse } from '@letgethome/types';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface FilterSidebarProps {
   propertyType: string;
@@ -60,6 +60,12 @@ export function FilterSidebar({
     Internet: true,
     'In the room': true,
   });
+  const [localAmenities, setLocalAmenities] = useState<string[]>(selectedAmenities);
+
+  const selectedKey = selectedAmenities.join(',');
+  useEffect(() => {
+    setLocalAmenities(selectedAmenities);
+  }, [selectedKey]);
 
   const amenities = amenityCatalog && amenityCatalog.length > 0 ? amenityCatalog : FALLBACK_AMENITIES;
   const grouped = new Map<string, typeof amenities>();
@@ -71,9 +77,10 @@ export function FilterSidebar({
   }
 
   function toggleAmenity(code: string) {
-    const next = selectedAmenities.includes(code)
-      ? selectedAmenities.filter((c) => c !== code)
-      : [...selectedAmenities, code];
+    const next = localAmenities.includes(code)
+      ? localAmenities.filter((c) => c !== code)
+      : [...localAmenities, code];
+    setLocalAmenities(next);
     onChange({ amenities: next });
   }
 
@@ -218,7 +225,7 @@ export function FilterSidebar({
                         <label key={a.code} className="flex min-h-[32px] cursor-pointer items-center gap-2 text-xs text-[var(--color-ink)]">
                           <input
                             type="checkbox"
-                            checked={selectedAmenities.includes(a.code)}
+                            checked={localAmenities.includes(a.code)}
                             onChange={() => toggleAmenity(a.code)}
                             className="h-3.5 w-3.5 accent-[var(--color-brand-orange)]"
                           />

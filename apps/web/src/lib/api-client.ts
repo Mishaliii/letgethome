@@ -3,13 +3,21 @@ import type {
   AutocompleteResponse,
   BookingResponse,
   CatalogMetaResponse,
+  GroupedAmenitiesSection,
+  HostCardSummary,
+  NearbyPlaceItem,
   PaymentOrderResponse,
   PropertyAvailabilityResponse,
+  PropertyFaqItem,
+  PropertyHighlightItem,
+  PropertyPoliciesSummary,
   PropertyReviewsResponse,
   PropertySummaryResponse,
   QuoteRequestDto,
   QuoteResponse,
+  ReviewSummary,
   SearchStaysResponse,
+  StayAmenityItem,
   WalletResponse,
 } from '@letgethome/types';
 import type { paths } from './api-schema';
@@ -50,41 +58,68 @@ export interface CollectionItemResponse {
   }>;
 }
 
+export interface PropertyDetailRoom {
+  id: string;
+  name: string;
+  roomType: string;
+  maxGuests: number;
+  bedSummary: string | null;
+  bathSummary: string | null;
+  sizeSqm: number | null;
+  viewTags: string[];
+  hasKitchen: boolean;
+  hasBalcony: boolean;
+  bathroomCount: number;
+  roomAmenities: StayAmenityItem[];
+  photos: Array<{ id: string; url: string }>;
+  ratePlans: Array<{
+    id: string;
+    type: 'HOURLY' | 'DAILY';
+    slotHours: number | null;
+    minHours: number | null;
+    pricePaise: number;
+    activeDays: number[];
+  }>;
+}
+
 export interface PropertyDetailResponse {
   id: string;
   referenceCode: string;
   name: string;
-  type: 'HOTEL' | 'VILLA' | 'HOMESTAY' | 'APARTMENT';
+  type: 'HOTEL' | 'VILLA' | 'HOMESTAY' | 'APARTMENT' | 'RESORT';
   description: string | null;
+  about: string | null;
+  highlights: PropertyHighlightItem[];
+  languagesSpoken: string[];
   addressLine: string;
   checkinTime: string | null;
   checkoutTime: string | null;
   houseRules: string | null;
+  breakfastPricePaise: number | null;
+  wifiFeePaise: number;
+  announcements: string | null;
+  policyNotes: string | null;
   lat: number;
   lng: number;
   verified: boolean;
+  starClass: number | null;
+  bedrooms: number;
+  bathrooms: number;
+  areaSqft: number;
+  yearOpened: number | null;
+  totalRooms: number | null;
   city: { id: string; name: string; slug: string };
   area: { id: string; name: string; slug: string };
   photos: Array<{ id: string; url: string; caption: string | null; isCover: boolean }>;
-  amenities: Array<{ amenity: { id: string; code: string; label: string; icon: string } }>;
-  rooms: Array<{
-    id: string;
-    name: string;
-    roomType: string;
-    maxGuests: number;
-    bedSummary: string | null;
-    bathSummary: string | null;
-    photos: Array<{ id: string; url: string }>;
-    ratePlans: Array<{
-      id: string;
-      type: 'HOURLY' | 'DAILY';
-      slotHours: number | null;
-      minHours: number | null;
-      pricePaise: number;
-      activeDays: number[];
-    }>;
-  }>;
-  reviewSummary?: { averageRating: number; count: number };
+  amenities: Array<{ amenity: { id: string; code: string; label: string; icon: string; category: string } }>;
+  groupedAmenities: GroupedAmenitiesSection[];
+  nearbyPlaces: NearbyPlaceItem[];
+  faqs: PropertyFaqItem[];
+  policies: PropertyPoliciesSummary;
+  hostCard: HostCardSummary;
+  otherOwnerProperties: PropertySummaryResponse[];
+  rooms: PropertyDetailRoom[];
+  reviewSummary?: ReviewSummary;
 }
 
 export class ApiError extends Error {

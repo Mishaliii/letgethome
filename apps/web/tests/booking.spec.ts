@@ -23,8 +23,8 @@ test('E2E booking flow: search -> detail -> OTP sign-in -> mock pay -> guest ID 
     // Open first stay detail
     await page.getByRole('link', { name: 'Book now' }).first().click();
     await expect(page).toHaveURL(/\/stays\/[0-9a-f-]+/);
-    await expect(page.getByRole('heading', { name: 'Rooms & rates' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Total/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Select your room' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Total', { exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Mobile 390px horizontal overflow check on detail page
     await page.setViewportSize({ width: 390, height: 844 });
