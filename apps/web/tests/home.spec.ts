@@ -100,6 +100,7 @@ test('Home page renders live stays, transparent PNG logo/badge, callback form wi
   } finally {
     if (pool) {
       await pool.query('DELETE FROM callbacks WHERE name = $1', [testGuestName]);
+      await pool.query(`DELETE FROM jobs WHERE payload::text LIKE $1`, [`%${testGuestName}%`]);
       await pool.end();
     }
   }

@@ -72,6 +72,11 @@ describe('S08 + chat-hardening: Chatbot Backend, Postgres Limits, Hashing & Guar
     try {
       if (createdCallbackPhones.length > 0) {
         await prisma.client.callback.deleteMany({ where: { phone: { in: createdCallbackPhones } } });
+        for (const phone of createdCallbackPhones) {
+          await prisma.client.$executeRaw`
+            DELETE FROM jobs WHERE type = 'SEND_EMAIL' AND payload::text LIKE ${`%${phone}%`}
+          `;
+        }
       }
       if (createdFaqIds.length > 0) {
         await prisma.client.faqEntry.deleteMany({ where: { id: { in: createdFaqIds } } });

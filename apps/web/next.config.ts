@@ -1,10 +1,34 @@
+import os from 'node:os';
 import type { NextConfig } from 'next';
+
+function isPrivateIpv4(ip: string): boolean {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return false;
+  if (parts[0] === 10) return true;
+  if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
+  return parts[0] === 192 && parts[1] === 168;
+}
+
+function getPrivateLanIps(): string[] {
+  const ips = new Set<string>();
+  for (const ifaces of Object.values(os.networkInterfaces())) {
+    for (const iface of ifaces ?? []) {
+      if (iface.family === 'IPv4' && !iface.internal && isPrivateIpv4(iface.address)) {
+        ips.add(iface.address);
+      }
+    }
+  }
+  return [...ips];
+}
+
+const allowedDevOrigins = ['localhost', '127.0.0.1', ...getPrivateLanIps()];
 
 const backendOrigin =
   process.env.BACKEND_INTERNAL_URL ||
   (process.env.VERCEL !== '1' ? 'http://127.0.0.1:4000' : '');
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins,
   images: {
     unoptimized: true,
   },

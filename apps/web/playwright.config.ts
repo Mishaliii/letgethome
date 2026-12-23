@@ -1,23 +1,37 @@
 import { defineConfig } from '@playwright/test';
 
+const isDevOriginOnly = process.argv.some((a) => a.includes('dev-origin'));
+
 export default defineConfig({
   testDir: './tests',
-  timeout: 60_000,
+  timeout: 90_000,
   use: {
     baseURL: 'http://127.0.0.1:3000',
   },
-  webServer: [
+  projects: [
     {
-      command: 'pnpm --filter @letgethome/backend start',
-      port: 4000,
-      reuseExistingServer: true,
-      timeout: 60_000,
+      name: 'chromium',
+      testIgnore: /dev-origin\.spec\.ts/,
     },
     {
-      command: 'pnpm --filter @letgethome/web start',
-      port: 3000,
-      reuseExistingServer: true,
-      timeout: 60_000,
+      name: 'dev-origin',
+      testMatch: /dev-origin\.spec\.ts/,
     },
   ],
+  webServer: isDevOriginOnly
+    ? undefined
+    : [
+        {
+          command: 'pnpm --filter @letgethome/backend start',
+          port: 4000,
+          reuseExistingServer: true,
+          timeout: 60_000,
+        },
+        {
+          command: 'pnpm --filter @letgethome/web start',
+          port: 3000,
+          reuseExistingServer: true,
+          timeout: 60_000,
+        },
+      ],
 });

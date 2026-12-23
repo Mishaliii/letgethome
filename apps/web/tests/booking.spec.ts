@@ -75,14 +75,22 @@ test('E2E booking flow: search -> detail -> OTP sign-in -> mock pay -> guest ID 
       const userRes = await pool.query(`SELECT id FROM users WHERE email = $1 OR email LIKE 'pw-book-%'`, [testEmail]);
       const userIds = userRes.rows.map((r: { id: string }) => r.id);
       if (userIds.length > 0) {
-        const bRes = await pool.query('SELECT id FROM bookings WHERE guest_id = ANY($1::uuid[])', [userIds]);
+        const bRes = await pool.query('SELECT id, reference_code FROM bookings WHERE guest_id = ANY($1::uuid[])', [userIds]);
         const bIds = bRes.rows.map((r: { id: string }) => r.id);
+        const refCodes = bRes.rows.map((r: { reference_code: string }) => r.reference_code);
         if (bIds.length > 0) {
+          for (const bid of bIds) {
+            await pool.query(`DELETE FROM jobs WHERE payload::text LIKE $1`, [`%${bid}%`]);
+          }
+          for (const ref of refCodes) {
+            await pool.query(`DELETE FROM jobs WHERE payload::text LIKE $1`, [`%${ref}%`]);
+          }
           await pool.query('DELETE FROM ledger_entries WHERE booking_id = ANY($1::uuid[])', [bIds]);
           await pool.query('DELETE FROM refunds WHERE booking_id = ANY($1::uuid[])', [bIds]);
           await pool.query('DELETE FROM payments WHERE booking_id = ANY($1::uuid[])', [bIds]);
           await pool.query('DELETE FROM bookings WHERE id = ANY($1::uuid[])', [bIds]);
         }
+        await pool.query(`DELETE FROM jobs WHERE payload::text LIKE $1`, [`%${testEmail}%`]);
         await pool.query(
           'DELETE FROM wallet_ledger WHERE wallet_id IN (SELECT id FROM wallets WHERE user_id = ANY($1::uuid[]))',
           [userIds],
