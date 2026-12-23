@@ -41,7 +41,7 @@ export class PropertiesRepository {
     const [cities, areas, amenities] = await Promise.all([
       this.prisma.client.city.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
       this.prisma.client.area.findMany({ orderBy: { name: 'asc' } }),
-      this.prisma.client.amenity.findMany({ orderBy: { label: 'asc' } }),
+      this.prisma.client.amenity.findMany({ orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }] }),
     ]);
     return { cities, areas, amenities };
   }
@@ -208,52 +208,60 @@ export class PropertiesRepository {
     });
   }
 
-  async listPublicProperties(citySlug?: string, page = 1, limit = 12) {
+  async listPublicProperties(filters: { citySlug?: string; starClass?: number; minBedrooms?: number; amenityCodes?: string[] }) {
     const where = {
       status: 'ACTIVE' as const,
-      ...(citySlug ? { city: { slug: citySlug } } : {}),
+      ...(filters.citySlug ? { city: { slug: filters.citySlug } } : {}),
+      ...(filters.starClass !== undefined ? { starClass: filters.starClass, starClassConfirmed: true } : {}),
+      ...(filters.minBedrooms !== undefined ? { bedrooms: { gte: filters.minBedrooms } } : {}),
+      ...(filters.amenityCodes && filters.amenityCodes.length > 0
+        ? { AND: filters.amenityCodes.map((code) => ({ amenities: { some: { amenity: { code } } } })) }
+        : {}),
     };
-    const [items, total] = await Promise.all([
-      this.prisma.client.property.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        include: {
-          city: true,
-          area: true,
-          photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
-          rooms: { where: { isActive: true }, include: { ratePlans: { where: { isActive: true } } } },
-          reviews: { where: { isHidden: false }, select: { rating: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.client.property.count({ where }),
-    ]);
-    return { items, total };
+    return this.prisma.client.property.findMany({
+      where,
+      include: {
+        city: true,
+        area: true,
+        photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1 },
+        amenities: { include: { amenity: true }, orderBy: { amenity: { sortOrder: 'asc' } } },
+        rooms: { where: { isActive: true }, include: { ratePlans: { where: { isActive: true } } } },
+        reviews: { where: { isHidden: false }, select: { rating: true } },
+      },
+      orderBy: [{ verified: 'desc' }, { createdAt: 'desc' }],
+    });
   }
 
   findPublicProperty(slugOrId: string) {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
     return this.prisma.client.property.findFirst({
-      where: {
-        status: 'ACTIVE',
-        ...(isUuid ? { id: slugOrId } : { referenceCode: slugOrId }),
-      },
+      where: { status: 'ACTIVE', ...(isUuid ? { id: slugOrId } : { referenceCode: slugOrId }) },
       include: {
         city: true,
         area: true,
+        owner: { include: { user: { select: { name: true } }, _count: { select: { properties: true } } } },
         photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
-        amenities: { include: { amenity: true } },
-        reviews: { where: { isHidden: false }, select: { rating: true } },
+        amenities: { include: { amenity: true }, orderBy: { amenity: { sortOrder: 'asc' } } },
+        nearbyPlaces: { orderBy: { sortOrder: 'asc' } },
+        faqs: { orderBy: { sortOrder: 'asc' } },
+        reviews: {
+          where: { isHidden: false },
+          select: { rating: true, cleanliness: true, location: true, value: true, facilities: true, service: true },
+        },
         rooms: {
           where: { isActive: true },
           include: {
             photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
             ratePlans: { where: { isActive: true } },
+            amenities: { include: { amenity: true }, orderBy: { amenity: { sortOrder: 'asc' } } },
           },
         },
       },
     });
+  }
+
+  countOwnerVisibleReviews(ownerId: string) {
+    return this.prisma.client.review.count({ where: { isHidden: false, property: { ownerId } } });
   }
 
   listPublicCollections() {

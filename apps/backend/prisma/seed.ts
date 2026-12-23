@@ -13,21 +13,10 @@ import {
   SAMPLE_COUPONS_SEED,
   SETTINGS_SEED,
 } from './seed-data.js';
+import { seedPropertyReviewsV2, seedPropertyV2Details } from './seed-listing-v2.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
-
-const SAMPLE_REVIEWS = [
-  { propRef: 'LGH-KOC-001', guestIdx: 0, rating: 5, comment: 'Spotless room and quick check-in right next to Marine Drive.' },
-  { propRef: 'LGH-KOC-001', guestIdx: 1, rating: 4, comment: 'Fast Wi-Fi and great desk setup for a 6-hour work layover.' },
-  { propRef: 'LGH-KOC-002', guestIdx: 0, rating: 5, comment: 'Loved the shaded courtyard pool and quiet Fort Kochi street.' },
-  { propRef: 'LGH-KOC-002', guestIdx: 2, rating: 5, comment: 'Spacious villa suite, very clean, and calm atmosphere.' },
-  { propRef: 'LGH-KOC-002', guestIdx: 1, rating: 4, comment: 'Easy check-in and walkable to Princess Street cafes.' },
-  { propRef: 'LGH-TRV-001', guestIdx: 1, rating: 5, comment: 'Steps from Kovalam Lighthouse Beach, ideal for a short coastal break.' },
-  { propRef: 'LGH-TRV-001', guestIdx: 2, rating: 4, comment: 'Clean AC room and friendly host at reception.' },
-  { propRef: 'LGH-KLM-001', guestIdx: 0, rating: 5, comment: 'Peaceful lake view balcony right on Ashtamudi backwaters.' },
-  { propRef: 'LGH-KLM-001', guestIdx: 2, rating: 5, comment: 'Warm homestay hospitality and serene evening breeze.' },
-];
 
 async function main(): Promise<void> {
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
@@ -69,7 +58,7 @@ async function main(): Promise<void> {
     for (const a of AMENITIES_SEED) {
       const row = await prisma.amenity.upsert({
         where: { code: a.code },
-        update: { label: a.label, icon: a.icon },
+        update: { label: a.label, icon: a.icon, category: a.category, sortOrder: a.sortOrder },
         create: a,
       });
       amenityMap.set(a.code, row.id);
@@ -226,6 +215,7 @@ async function main(): Promise<void> {
         where: { propertyId: prop.id },
         include: { ratePlans: { take: 1 } },
       });
+      await seedPropertyV2Details(prisma, { id: prop.id, ref: p.ref, citySlug: p.citySlug, lat: p.lat, lng: p.lng }, amenityMap);
       propMap.set(p.ref, { id: prop.id, roomId: firstRoom.id, ratePlanId: firstRoom.ratePlans[0].id });
     }
 
@@ -253,39 +243,7 @@ async function main(): Promise<void> {
       }
     }
 
-    for (const [idx, rev] of SAMPLE_REVIEWS.entries()) {
-      const pInfo = propMap.get(rev.propRef);
-      const guest = guests[rev.guestIdx];
-      if (!pInfo || !guest) continue;
-      const bookingRef = `SEED-REV-${rev.propRef}-${idx + 1}`;
-      let booking = await prisma.booking.findUnique({ where: { referenceCode: bookingRef } });
-      if (!booking) {
-        const startAt = new Date(Date.UTC(2025, 0, 10 + idx * 2, 6, 0, 0));
-        const endAt = new Date(startAt.getTime() + 3 * 3600_000);
-        booking = await prisma.booking.create({
-          data: {
-            referenceCode: bookingRef,
-            guestId: guest.id,
-            roomId: pInfo.roomId,
-            ratePlanId: pInfo.ratePlanId,
-            bookingType: 'HOURLY',
-            startAt,
-            endAt,
-            bufferEndAt: new Date(endAt.getTime() + 3600_000),
-            baseAmountPaise: 60000,
-            gstPaise: 7200,
-            commissionPaise: 9000,
-            totalAmountPaise: 67200,
-            status: 'COMPLETED',
-          },
-        });
-      }
-      await prisma.review.upsert({
-        where: { bookingId: booking.id },
-        update: { rating: rev.rating, comment: rev.comment, isHidden: false },
-        create: { bookingId: booking.id, propertyId: pInfo.id, guestId: guest.id, rating: rev.rating, comment: rev.comment },
-      });
-    }
+    await seedPropertyReviewsV2(prisma, propMap, guests);
 
     for (const [idx, faq] of FAQS_SEED.entries()) {
       await prisma.faqEntry.upsert({ where: { slug: faq.slug }, update: {}, create: { ...faq, sortOrder: idx } });

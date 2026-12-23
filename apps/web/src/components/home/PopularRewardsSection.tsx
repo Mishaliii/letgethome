@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CITY_TILES, POPULAR_TABS, REWARD_TEASER } from '../../config/home-placeholders';
 import { submitCallbackRequest, type CollectionItemResponse } from '../../lib/api-client';
-import { DemoImage } from '../shared/DemoImage';
+import { CompactStayCard } from '../shared/CompactStayCard';
 import { useSupport } from '../support/SupportContext';
 
 interface PopularRewardsProps {
@@ -23,22 +23,18 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
   const [cbCity, setCbCity] = useState('Kochi');
   const [cbStatus, setCbStatus] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
 
-  const popularStays =
+  const beachIds = new Set(
+    collections
+      .filter((c) => c.slug.includes('beach') || c.slug.includes('backwater'))
+      .flatMap((c) => c.items.map((i) => i.property.id)),
+  );
+
+  const popularStays: PropertySummaryResponse[] =
     popTab === 'hourly'
       ? stays.filter((s) => s.minHourlyPaise !== null)
       : popTab === 'daily'
         ? stays.filter((s) => s.minDailyPaise !== null)
-        : collections
-            .filter((c) => c.slug.includes('beach') || c.slug.includes('backwater'))
-            .flatMap((c) =>
-              c.items.map((i) => ({
-                id: i.property.id,
-                name: i.property.name,
-                areaName: i.property.area.name,
-                cityName: i.property.city.name,
-                coverPhotoUrl: i.property.photos[0]?.url ?? null,
-              })),
-            );
+        : stays.filter((s) => beachIds.has(s.id));
 
   async function handleCallback(e: React.FormEvent) {
     e.preventDefault();
@@ -81,25 +77,7 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {popularStays.map((item) => (
-              <Link
-                key={item.id}
-                href={`/stays/${item.id}`}
-                className="block overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white transition-shadow hover:shadow-md"
-              >
-                <div className="relative h-40 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
-                  <DemoImage
-                    src={item.coverPhotoUrl}
-                    alt={item.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="p-4">
-                  <h4 className="font-bold text-[var(--color-ink)]">{item.name}</h4>
-                  <p className="text-xs text-[var(--color-ink-muted)]">
-                    {item.areaName}, {item.cityName}
-                  </p>
-                </div>
-              </Link>
+              <CompactStayCard key={item.id} stay={item} />
             ))}
           </div>
         )}

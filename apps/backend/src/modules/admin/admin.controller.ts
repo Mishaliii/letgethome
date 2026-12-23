@@ -5,7 +5,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { AdminService } from './admin.service.js';
-import { RejectReasonDto, VerifyDocumentDto, VerifyPropertyDto } from './dto/admin.dto.js';
+import { ConfirmStarClassDto, RejectReasonDto, VerifyDocumentDto, VerifyPropertyDto } from './dto/admin.dto.js';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -57,5 +57,14 @@ export class AdminController {
     @Body() dto: VerifyPropertyDto,
   ) {
     return this.service.verifyProperty(admin.userId, id, dto.verified);
+  }
+
+  @Patch('properties/:id/star-class')
+  confirmStarClass(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: ConfirmStarClassDto,
+  ) {
+    return this.service.setStarClass(admin.userId, id, dto.starClass, dto.confirmed);
   }
 }

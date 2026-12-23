@@ -1,17 +1,17 @@
 'use client';
 
-import type { SearchStayItem } from '@letgethome/types';
-import { Search, X } from 'lucide-react';
-import Link from 'next/link';
+import type { CatalogMetaResponse, SearchStayItem } from '@letgethome/types';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { fetchSearchStays } from '../../lib/api-client';
-import { DemoImage } from '../shared/DemoImage';
-import { NearMeButton } from '../shared/NearMeButton';
+import { fetchCatalogMeta, fetchSearchStays } from '../../lib/api-client';
 import { FilterSidebar } from './FilterSidebar';
+import { NearbyAndRecentStays } from './NearbyAndRecentStays';
 import { StayResultCard } from './StayResultCard';
+import { StaysPagination } from './StaysPagination';
+import { StaysSearchBar } from './StaysSearchBar';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 4;
 
 export function StaysSearchClient() {
   const router = useRouter();
@@ -27,6 +27,9 @@ export function StaysSearchClient() {
   const guests = Number(sp.get('guests') ?? 2) || 2;
   const propertyType = sp.get('propertyType') ?? '';
   const verifiedOnly = sp.get('verifiedOnly') === 'true';
+  const starClass = sp.get('starClass') ?? '';
+  const minRating = sp.get('minRating') ?? '';
+  const minBedrooms = sp.get('minBedrooms') ?? '';
   const minPricePaise = sp.get('minPricePaise') ?? '';
   const maxPricePaise = sp.get('maxPricePaise') ?? '';
   const amenitiesStr = sp.get('amenities') ?? '';
@@ -39,6 +42,8 @@ export function StaysSearchClient() {
   const [draftQ, setDraftQ] = useState(q);
   const [stays, setStays] = useState<SearchStayItem[]>([]);
   const [nearby, setNearby] = useState<SearchStayItem[]>([]);
+  const [amenityCatalog, setAmenityCatalog] = useState<CatalogMetaResponse['amenities']>([]);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,6 +51,12 @@ export function StaysSearchClient() {
   useEffect(() => {
     setDraftQ(q);
   }, [q]);
+
+  useEffect(() => {
+    fetchCatalogMeta()
+      .then((m) => setAmenityCatalog(m.amenities))
+      .catch(() => {});
+  }, []);
 
   const updateUrl = useCallback(
     (patch: Record<string, string | number | boolean | undefined>, resetPage = true) => {
@@ -80,6 +91,9 @@ export function StaysSearchClient() {
           guests,
           propertyType: propertyType || undefined,
           verifiedOnly: verifiedOnly || undefined,
+          starClass: starClass !== '' ? Number(starClass) : undefined,
+          minRating: minRating !== '' ? Number(minRating) : undefined,
+          minBedrooms: minBedrooms !== '' ? Number(minBedrooms) : undefined,
           minPricePaise: minPricePaise || undefined,
           maxPricePaise: maxPricePaise || undefined,
           amenities: amenitiesStr || undefined,
@@ -89,13 +103,7 @@ export function StaysSearchClient() {
           page,
           limit: PAGE_SIZE,
         }),
-        fetchSearchStays({
-          type,
-          lat: lat ?? 9.9312,
-          lng: lng ?? 76.2673,
-          sort: 'nearest',
-          limit: 3,
-        }),
+        fetchSearchStays({ type, lat: lat ?? 9.9312, lng: lng ?? 76.2673, sort: 'nearest', limit: 3 }),
       ]);
 
       if (res.status === 'fulfilled') {
@@ -104,13 +112,15 @@ export function StaysSearchClient() {
       } else {
         setError('Could not load stays from the backend. Please retry.');
       }
-      if (nearbyRes.status === 'fulfilled') {
-        setNearby(nearbyRes.value.items);
-      }
+      if (nearbyRes.status === 'fulfilled') setNearby(nearbyRes.value.items);
     } finally {
       setLoading(false);
     }
-  }, [amenitiesStr, checkIn, checkOut, date, guests, hours, lat, lng, maxPricePaise, minPricePaise, page, propertyType, q, sort, startTime, type, verifiedOnly]);
+  }, [
+    amenitiesStr, checkIn, checkOut, date, guests, hours, lat, lng,
+    maxPricePaise, minBedrooms, minPricePaise, minRating, page, propertyType,
+    q, sort, starClass, startTime, type, verifiedOnly,
+  ]);
 
   useEffect(() => {
     void loadResults();
@@ -120,6 +130,9 @@ export function StaysSearchClient() {
   if (q) chips.push({ key: 'q', label: `Location: ${q}`, clear: () => updateUrl({ q: undefined }) });
   if (propertyType) chips.push({ key: 'type', label: propertyType, clear: () => updateUrl({ propertyType: undefined }) });
   if (verifiedOnly) chips.push({ key: 'ver', label: 'Verified only', clear: () => updateUrl({ verifiedOnly: false }) });
+  if (starClass) chips.push({ key: 'star', label: `${starClass}★`, clear: () => updateUrl({ starClass: undefined }) });
+  if (minRating) chips.push({ key: 'rat', label: `${minRating}+ rating`, clear: () => updateUrl({ minRating: undefined }) });
+  if (minBedrooms) chips.push({ key: 'bed', label: `${minBedrooms}+ bedrooms`, clear: () => updateUrl({ minBedrooms: undefined }) });
   if (minPricePaise) chips.push({ key: 'min', label: `Min ₹${Math.round(Number(minPricePaise) / 100)}`, clear: () => updateUrl({ minPricePaise: undefined }) });
   if (maxPricePaise) chips.push({ key: 'max', label: `Max ₹${Math.round(Number(maxPricePaise) / 100)}`, clear: () => updateUrl({ maxPricePaise: undefined }) });
   for (const code of selectedAmenities) {
@@ -135,79 +148,51 @@ export function StaysSearchClient() {
 
   return (
     <div className="lgh-container py-6">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          updateUrl({ q: draftQ.trim() || undefined });
-        }}
-        className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-4"
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-full bg-white p-1">
-            {(['HOURLY', 'DAILY'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => updateUrl({ type: t })}
-                className={`min-h-[40px] rounded-full px-4 text-xs font-bold ${
-                  type === t ? 'bg-[var(--color-brand-orange)] text-white' : 'text-[var(--color-ink)]'
-                }`}
-              >
-                {t === 'HOURLY' ? 'Hourly' : 'Daily'}
-              </button>
-            ))}
-          </div>
+      <StaysSearchBar
+        type={type}
+        draftQ={draftQ}
+        guests={guests}
+        onDraftQChange={setDraftQ}
+        onTypeChange={(nextType) => updateUrl({ type: nextType })}
+        onGuestsChange={(nextGuests) => updateUrl({ guests: nextGuests })}
+        onSubmitSearch={() => updateUrl({ q: draftQ.trim() || undefined })}
+        onNearMeCoords={(nextLat, nextLng) =>
+          updateUrl({ lat: nextLat.toFixed(4), lng: nextLng.toFixed(4), sort: 'nearest', q: '' })
+        }
+        onNearMeFallbackCity={(city) => updateUrl({ q: city, lat: undefined, lng: undefined, sort: 'featured' })}
+      />
 
-          <input
-            type="text"
-            value={draftQ}
-            onChange={(e) => setDraftQ(e.target.value)}
-            placeholder="City or area (Kochi, Trivandrum, Kollam)"
-            aria-label="City or area"
-            className="min-h-[44px] min-w-[200px] flex-1 rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-          />
-
-          <select
-            value={guests}
-            onChange={(e) => updateUrl({ guests: Number(e.target.value) })}
-            aria-label="Guests"
-            className="min-h-[44px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-          >
-            <option value={1}>1 guest</option>
-            <option value={2}>2 guests</option>
-            <option value={4}>4 guests</option>
-          </select>
-
-          <NearMeButton
-            className="rounded-lg px-3.5"
-            onCoordinates={(nextLat, nextLng) =>
-              updateUrl({ lat: nextLat.toFixed(4), lng: nextLng.toFixed(4), sort: 'nearest', q: '' })
-            }
-            onFallbackCity={(city) => updateUrl({ q: city, lat: undefined, lng: undefined, sort: 'featured' })}
-          />
-
-          <button
-            type="submit"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[var(--color-brand-orange)] px-5 text-sm font-semibold text-white"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-            <span>Search</span>
-          </button>
-        </div>
-      </form>
+      <div className="mt-4 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen((prev) => !prev)}
+          aria-expanded={mobileFiltersOpen}
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[var(--color-input-border)] bg-white px-4 text-sm font-semibold text-[var(--color-ink)]"
+        >
+          <SlidersHorizontal className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
+          <span>{mobileFiltersOpen ? 'Hide filters' : 'Filters'}</span>
+        </button>
+      </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div className="lg:col-span-1">
+        <div className={`${mobileFiltersOpen ? 'block' : 'hidden'} lg:col-span-1 lg:block`}>
           <FilterSidebar
             propertyType={propertyType}
             verifiedOnly={verifiedOnly}
+            starClass={starClass}
+            minRating={minRating}
+            minBedrooms={minBedrooms}
             minPriceRupees={minPricePaise ? String(Math.round(Number(minPricePaise) / 100)) : ''}
             maxPriceRupees={maxPricePaise ? String(Math.round(Number(maxPricePaise) / 100)) : ''}
             selectedAmenities={selectedAmenities}
+            amenityCatalog={amenityCatalog}
             onChange={(patch) =>
               updateUrl({
                 ...(patch.propertyType !== undefined ? { propertyType: patch.propertyType || undefined } : {}),
                 ...(patch.verifiedOnly !== undefined ? { verifiedOnly: patch.verifiedOnly } : {}),
+                ...(patch.starClass !== undefined ? { starClass: patch.starClass || undefined } : {}),
+                ...(patch.minRating !== undefined ? { minRating: patch.minRating || undefined } : {}),
+                ...(patch.minBedrooms !== undefined ? { minBedrooms: patch.minBedrooms || undefined } : {}),
                 ...(patch.minPriceRupees !== undefined
                   ? { minPricePaise: patch.minPriceRupees ? Number(patch.minPriceRupees) * 100 : undefined }
                   : {}),
@@ -270,11 +255,7 @@ export function StaysSearchClient() {
             ) : error ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700" role="alert">
                 <span>{error}</span>
-                <button
-                  type="button"
-                  onClick={() => void loadResults()}
-                  className="min-h-[40px] rounded-lg bg-red-700 px-4 text-xs font-semibold text-white"
-                >
+                <button type="button" onClick={() => void loadResults()} className="min-h-[40px] rounded-lg bg-red-700 px-4 text-xs font-semibold text-white">
                   Retry
                 </button>
               </div>
@@ -287,54 +268,15 @@ export function StaysSearchClient() {
             )}
           </div>
 
-          {!loading && !error && totalPages > 1 && (
-            <div className="mt-6 flex items-center justify-between border-t border-[var(--color-divider)] pt-4">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => updateUrl({ page: page - 1 }, false)}
-                className="min-h-[40px] rounded-lg border border-[var(--color-input-border)] px-4 text-sm font-medium disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span className="text-sm text-[var(--color-ink-muted)]">
-                Page {page} of {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => updateUrl({ page: page + 1 }, false)}
-                className="min-h-[40px] rounded-lg border border-[var(--color-input-border)] px-4 text-sm font-medium disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+          {!loading && !error && (
+            <StaysPagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={(nextPage) => updateUrl({ page: nextPage }, false)}
+            />
           )}
 
-          {nearby.length > 0 && (
-            <section className="mt-10 border-t border-[var(--color-divider)] pt-8">
-              <h2 className="text-lg font-bold text-[var(--color-ink)]">Stays nearby</h2>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {nearby.map((n) => (
-                  <Link
-                    key={n.id}
-                    href={`/stays/${n.id}`}
-                    className="overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white hover:shadow-md"
-                  >
-                    <div className="relative h-32 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
-                      <DemoImage src={n.coverPhotoUrl} alt={n.name} className="h-full w-full object-cover" />
-                    </div>
-                    <div className="p-3">
-                      <p className="text-sm font-bold text-[var(--color-ink)]">{n.name}</p>
-                      <p className="text-xs text-[var(--color-ink-muted)]">
-                        {n.areaName}, {n.cityName}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
+          <NearbyAndRecentStays nearby={nearby} recent={[]} />
         </div>
       </div>
     </div>

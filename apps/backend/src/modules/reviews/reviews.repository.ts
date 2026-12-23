@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { buildReviewSummary } from '../properties/property-summary.mapper.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 @Injectable()
@@ -23,11 +24,21 @@ export class ReviewsRepository {
     propertyId: string;
     guestId: string;
     rating: number;
+    title?: string | null;
+    guestType?: string | null;
+    cleanliness?: number | null;
+    location?: number | null;
+    value?: number | null;
+    facilities?: number | null;
+    service?: number | null;
     comment: string | null;
   }) {
     return this.prisma.client.review.create({
       data,
-      include: { guest: { select: { name: true } } },
+      include: {
+        guest: { select: { name: true } },
+        booking: { select: { room: { select: { roomType: true } } } },
+      },
     });
   }
 
@@ -40,26 +51,54 @@ export class ReviewsRepository {
     return prop?.id ?? null;
   }
 
-  listVisibleByProperty(propertyId: string) {
-    return this.prisma.client.review.findMany({
-      where: { propertyId, isHidden: false },
-      orderBy: { createdAt: 'desc' },
-      include: { guest: { select: { name: true } } },
-    });
+  async listVisibleByPropertyFiltered(
+    propertyId: string,
+    opts: { guestType?: string; roomType?: string; topic?: string; sort?: string; page: number; limit: number },
+  ) {
+    const topic = opts.topic?.trim();
+    const where = {
+      propertyId,
+      isHidden: false,
+      ...(opts.guestType ? { guestType: opts.guestType } : {}),
+      ...(opts.roomType ? { booking: { room: { roomType: { equals: opts.roomType, mode: 'insensitive' as const } } } } : {}),
+      ...(topic
+        ? {
+            OR: [
+              { title: { contains: topic, mode: 'insensitive' as const } },
+              { comment: { contains: topic, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
+    };
+    const orderBy =
+      opts.sort === 'highest'
+        ? [{ rating: 'desc' as const }, { createdAt: 'desc' as const }]
+        : opts.sort === 'lowest'
+          ? [{ rating: 'asc' as const }, { createdAt: 'desc' as const }]
+          : [{ createdAt: 'desc' as const }];
+
+    const [items, total] = await Promise.all([
+      this.prisma.client.review.findMany({
+        where,
+        orderBy,
+        skip: (opts.page - 1) * opts.limit,
+        take: opts.limit,
+        include: {
+          guest: { select: { name: true } },
+          booking: { select: { room: { select: { roomType: true } } } },
+        },
+      }),
+      this.prisma.client.review.count({ where }),
+    ]);
+    return { items, total };
   }
 
   async getAggregateForProperty(propertyId: string) {
-    const agg = await this.prisma.client.review.aggregate({
+    const rows = await this.prisma.client.review.findMany({
       where: { propertyId, isHidden: false },
-      _avg: { rating: true },
-      _count: { rating: true },
+      select: { rating: true, cleanliness: true, location: true, value: true, facilities: true, service: true },
     });
-    const count = agg._count.rating;
-    if (count === 0 || agg._avg.rating === null) return undefined;
-    return {
-      averageRating: Math.round(agg._avg.rating * 10) / 10,
-      count,
-    };
+    return buildReviewSummary(rows, true);
   }
 
   findReviewWithOwner(id: string) {
@@ -67,6 +106,7 @@ export class ReviewsRepository {
       where: { id },
       include: {
         guest: { select: { name: true } },
+        booking: { select: { room: { select: { roomType: true } } } },
         property: { select: { owner: { select: { userId: true } } } },
       },
     });
@@ -76,7 +116,10 @@ export class ReviewsRepository {
     return this.prisma.client.review.update({
       where: { id },
       data: { ownerReply, ownerRepliedAt: new Date() },
-      include: { guest: { select: { name: true } } },
+      include: {
+        guest: { select: { name: true } },
+        booking: { select: { room: { select: { roomType: true } } } },
+      },
     });
   }
 
@@ -84,7 +127,10 @@ export class ReviewsRepository {
     return this.prisma.client.review.update({
       where: { id },
       data: { isHidden },
-      include: { guest: { select: { name: true } } },
+      include: {
+        guest: { select: { name: true } },
+        booking: { select: { room: { select: { roomType: true } } } },
+      },
     });
   }
 }

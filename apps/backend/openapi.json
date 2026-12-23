@@ -615,6 +615,38 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "starClass",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minRating",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minBedrooms",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "amenities",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -842,6 +874,39 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/VerifyPropertyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/properties/{id}/star-class": {
+      "patch": {
+        "operationId": "AdminController_confirmStarClass",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmStarClassDto"
               }
             }
           }
@@ -2333,6 +2398,10 @@
         "properties": {}
       },
       "VerifyPropertyDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ConfirmStarClassDto": {
         "type": "object",
         "properties": {}
       },

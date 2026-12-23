@@ -200,10 +200,10 @@ describe('S09: Reviews, Saved Stays, Recently Viewed & Collections', () => {
 
     // Aggregate present on property reviews & property list
     const listRev = await request(app.getHttpServer()).get(`/api/v1/properties/${propId}/reviews`).expect(200);
-    expect(listRev.body.reviewSummary).toEqual({ averageRating: 4, count: 1 });
+    expect(listRev.body.reviewSummary).toMatchObject({ averageRating: 4, count: 1, label: 'Very good' });
 
     const propDetail = await request(app.getHttpServer()).get(`/api/v1/properties/${propId}`).expect(200);
-    expect(propDetail.body.reviewSummary).toEqual({ averageRating: 4, count: 1 });
+    expect(propDetail.body.reviewSummary).toMatchObject({ averageRating: 4, count: 1, label: 'Very good' });
 
     // Admin hides review -> omitted when 0 visible reviews remain
     await request(app.getHttpServer())

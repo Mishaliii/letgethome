@@ -13,7 +13,7 @@ export type PayoutStatus = 'PENDING' | 'PAID' | 'FAILED';
 export interface CatalogMetaResponse {
   cities: Array<{ id: string; name: string; slug: string }>;
   areas: Array<{ id: string; cityId: string; name: string; slug: string }>;
-  amenities: Array<{ id: string; code: string; label: string; icon: string }>;
+  amenities: Array<{ id: string; code: string; label: string; icon: string; category: string }>;
 }
 
 export interface OwnerProfileDetailResponse {

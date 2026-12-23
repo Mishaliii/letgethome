@@ -114,44 +114,11 @@ export interface UploadedFileResponse {
   url: string;
 }
 
-export interface PropertySummaryResponse {
-  id: string;
-  referenceCode: string;
-  name: string;
-  type: PropertyType;
-  cityName: string;
-  areaName: string;
-  verified: boolean;
-  coverPhotoUrl: string | null;
-  minHourlyPaise: number | null;
-  minDailyPaise: number | null;
-  reviewSummary?: {
-    averageRating: number;
-    count: number;
-  };
-}
-
 export interface PaginatedResponse<T> {
   items: T[];
   total: number;
   page: number;
   limit: number;
-}
-
-export interface AvailableRatePlanItem {
-  id: string;
-  type: RatePlanType;
-  slotHours: number | null;
-  minHours: number | null;
-  pricePaise: number;
-}
-
-export interface AvailableRoomItem {
-  roomId: string;
-  name: string;
-  roomType: string;
-  maxGuests: number;
-  ratePlans: AvailableRatePlanItem[];
 }
 
 export interface PropertyAvailabilityResponse {
@@ -163,16 +130,8 @@ export interface PropertyAvailabilityResponse {
     bufferEndAt: string;
     cleaningBufferMinutes: number;
   };
-  availableRooms: AvailableRoomItem[];
+  availableRooms: import('./listing.js').AvailableRoomItem[];
 }
-
-export interface SearchStayItem extends PropertySummaryResponse {
-  lat: number;
-  lng: number;
-  distanceKm: number | null;
-}
-
-export type SearchStaysResponse = PaginatedResponse<SearchStayItem>;
 
 export interface AutocompleteResponse {
   cities: Array<{ id: string; name: string; slug: string }>;
@@ -290,3 +249,4 @@ export * from './chatbot.js';
 export * from './social.js';
 export * from './account.js';
 export * from './owner.js';
+export * from './listing.js';

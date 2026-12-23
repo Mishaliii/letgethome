@@ -6,14 +6,41 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 import type { PropertyReviewsResponse, ReviewItem } from '@letgethome/types';
 import { ReviewsRepository } from './reviews.repository.js';
 
 export class CreateReviewDto {
   @IsUUID() bookingId!: string;
   @Type(() => Number) @IsInt() @Min(1) @Max(5) rating!: number;
+  @IsOptional() @IsString() @MaxLength(120) title?: string;
+  @IsOptional() @IsIn(['solo', 'couple', 'family', 'group', 'business']) guestType?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) cleanliness?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) location?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) value?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) facilities?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) service?: number;
   @IsOptional() @IsString() @MaxLength(1000) comment?: string;
+}
+
+export class QueryReviewsDto {
+  @IsOptional() @IsIn(['solo', 'couple', 'family', 'group', 'business']) guestType?: string;
+  @IsOptional() @IsString() @MaxLength(60) roomType?: string;
+  @IsOptional() @IsString() @MaxLength(80) topic?: string;
+  @IsOptional() @IsIn(['newest', 'highest', 'lowest']) sort?: 'newest' | 'highest' | 'lowest';
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit?: number;
 }
 
 export class OwnerReplyReviewDto {
@@ -33,19 +60,35 @@ export class ReviewsService {
     bookingId: string;
     propertyId: string;
     rating: number;
+    title: string | null;
+    guestType: string | null;
+    cleanliness: number | null;
+    location: number | null;
+    value: number | null;
+    facilities: number | null;
+    service: number | null;
     comment: string | null;
     ownerReply: string | null;
     ownerRepliedAt: Date | null;
     isHidden: boolean;
     createdAt: Date;
     guest: { name: string };
+    booking?: { room?: { roomType: string } };
   }): ReviewItem {
     return {
       id: row.id,
       bookingId: row.bookingId,
       propertyId: row.propertyId,
       guestName: row.guest.name,
+      roomType: row.booking?.room?.roomType ?? null,
+      title: row.title,
+      guestType: row.guestType,
       rating: row.rating,
+      cleanliness: row.cleanliness,
+      location: row.location,
+      value: row.value,
+      facilities: row.facilities,
+      service: row.service,
       comment: row.comment,
       ownerReply: row.ownerReply,
       ownerRepliedAt: row.ownerRepliedAt ? row.ownerRepliedAt.toISOString() : null,
@@ -72,22 +115,42 @@ export class ReviewsService {
       propertyId: booking.room.propertyId,
       guestId,
       rating: dto.rating,
+      title: dto.title?.trim() || null,
+      guestType: dto.guestType ?? null,
+      cleanliness: dto.cleanliness ?? null,
+      location: dto.location ?? null,
+      value: dto.value ?? null,
+      facilities: dto.facilities ?? null,
+      service: dto.service ?? null,
       comment: dto.comment?.trim() || null,
     });
     return this.toDto(row);
   }
 
-  async listPublicForProperty(slugOrId: string): Promise<PropertyReviewsResponse> {
+  async listPublicForProperty(slugOrId: string, query?: QueryReviewsDto): Promise<PropertyReviewsResponse> {
     const propertyId = await this.repo.findPropertyIdBySlugOrId(slugOrId);
     if (!propertyId) throw new NotFoundException('Property not found');
 
-    const [rows, reviewSummary] = await Promise.all([
-      this.repo.listVisibleByProperty(propertyId),
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 10;
+
+    const [{ items, total }, reviewSummary] = await Promise.all([
+      this.repo.listVisibleByPropertyFiltered(propertyId, {
+        guestType: query?.guestType,
+        roomType: query?.roomType,
+        topic: query?.topic,
+        sort: query?.sort,
+        page,
+        limit,
+      }),
       this.repo.getAggregateForProperty(propertyId),
     ]);
 
     return {
-      items: rows.map((r) => this.toDto(r)),
+      items: items.map((r) => this.toDto(r)),
+      total,
+      page,
+      limit,
       ...(reviewSummary ? { reviewSummary } : {}),
     };
   }

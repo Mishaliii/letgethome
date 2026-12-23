@@ -56,6 +56,16 @@ export class AdminRepository {
     });
   }
 
+  setPropertyStarClass(id: string, starClass: number | null | undefined, confirmed: boolean) {
+    return this.prisma.client.property.update({
+      where: { id },
+      data: {
+        ...(starClass !== undefined ? { starClass } : {}),
+        starClassConfirmed: confirmed,
+      },
+    });
+  }
+
   findDocumentById(id: string) {
     return this.prisma.client.document.findUnique({ where: { id } });
   }

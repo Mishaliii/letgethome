@@ -187,6 +187,13 @@ model Review {
   propertyId     String    @map("property_id") @db.Uuid
   guestId        String    @map("guest_id") @db.Uuid
   rating         Int       @db.SmallInt
+  title          String?
+  guestType      String?   @map("guest_type")
+  cleanliness    Int?      @db.SmallInt
+  location       Int?      @db.SmallInt
+  value          Int?      @db.SmallInt
+  facilities     Int?      @db.SmallInt
+  service        Int?      @db.SmallInt
   comment        String?
   ownerReply     String?   @map("owner_reply")
   ownerRepliedAt DateTime? @map("owner_replied_at") @db.Timestamptz

@@ -516,6 +516,22 @@ export interface paths {
         patch: operations["AdminController_verifyProperty"];
         trace?: never;
     };
+    "/api/v1/admin/properties/{id}/star-class": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["AdminController_confirmStarClass"];
+        trace?: never;
+    };
     "/api/v1/properties/{slugOrId}/availability": {
         parameters: {
             query?: never;
@@ -1415,6 +1431,7 @@ export interface components {
         RejectReasonDto: Record<string, never>;
         VerifyDocumentDto: Record<string, never>;
         VerifyPropertyDto: Record<string, never>;
+        ConfirmStarClassDto: Record<string, never>;
         ValidateCouponDto: Record<string, never>;
         CreateCouponDto: Record<string, never>;
         CreateCallbackDto: Record<string, never>;
@@ -1940,6 +1957,10 @@ export interface operations {
                 city: string;
                 page: string;
                 limit: string;
+                starClass: string;
+                minRating: string;
+                minBedrooms: string;
+                amenities: string;
             };
             header?: never;
             path?: never;
@@ -2127,6 +2148,29 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VerifyPropertyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_confirmStarClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmStarClassDto"];
             };
         };
         responses: {

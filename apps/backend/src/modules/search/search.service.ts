@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { RatePlanType, type PropertyType, type SearchStayItem, type SearchStaysResponse } from '@letgethome/types';
+import { RatePlanType, type SearchStayItem, type SearchStaysResponse } from '@letgethome/types';
 import { computeAvailabilityWindow, rangesOverlap } from '../availability/availability.helpers.js';
+import { summarizeProperty } from '../properties/property-summary.mapper.js';
 import { SearchSortOption, type SearchStaysDto } from './dto/search.dto.js';
 import { SearchRepository } from './search.repository.js';
 
@@ -83,32 +84,18 @@ export class SearchService {
 
       if (matchingRooms.length === 0) continue;
 
-      const plans = matchingRooms.flatMap((r) => r.ratePlans);
-      const hourly = plans.filter((pl) => pl.type === 'HOURLY').map((pl) => pl.pricePaise);
-      const daily = plans.filter((pl) => pl.type === 'DAILY').map((pl) => pl.pricePaise);
-      const minHourlyPaise = hourly.length > 0 ? Math.min(...hourly) : null;
-      const minDailyPaise = daily.length > 0 ? Math.min(...daily) : null;
+      const summary = summarizeProperty({ ...prop, rooms: matchingRooms });
+      if (dto.minRating !== undefined) {
+        if (!summary.reviewSummary || summary.reviewSummary.averageRating < dto.minRating) continue;
+      }
+
       const sortPrice =
         dto.type === 'DAILY'
-          ? (minDailyPaise ?? Number.MAX_SAFE_INTEGER)
-          : (minHourlyPaise ?? minDailyPaise ?? Number.MAX_SAFE_INTEGER);
-
-      const revCount = prop.reviews.length;
-      const avgRating =
-        revCount > 0 ? Math.round((prop.reviews.reduce((s, r) => s + r.rating, 0) / revCount) * 10) / 10 : 0;
+          ? (summary.minDailyPaise ?? Number.MAX_SAFE_INTEGER)
+          : (summary.minHourlyPaise ?? summary.minDailyPaise ?? Number.MAX_SAFE_INTEGER);
 
       filtered.push({
-        id: prop.id,
-        referenceCode: prop.referenceCode,
-        name: prop.name,
-        type: prop.type as PropertyType,
-        cityName: prop.city.name,
-        areaName: prop.area.name,
-        verified: prop.verified,
-        coverPhotoUrl: prop.photos[0]?.url ?? null,
-        minHourlyPaise,
-        minDailyPaise,
-        ...(revCount > 0 ? { reviewSummary: { averageRating: avgRating, count: revCount } } : {}),
+        ...summary,
         lat: prop.lat,
         lng: prop.lng,
         distanceKm: distanceMap ? (distanceMap.get(prop.id) ?? null) : null,

@@ -1,6 +1,10 @@
+import type { ReviewSubScores } from './listing.js';
+
 export interface ReviewSummary {
   averageRating: number;
   count: number;
+  label?: string;
+  subScores?: ReviewSubScores;
 }
 
 export interface ReviewItem {
@@ -8,7 +12,15 @@ export interface ReviewItem {
   bookingId: string;
   propertyId: string;
   guestName: string;
+  roomType?: string | null;
+  title?: string | null;
+  guestType?: string | null;
   rating: number;
+  cleanliness?: number | null;
+  location?: number | null;
+  value?: number | null;
+  facilities?: number | null;
+  service?: number | null;
   comment: string | null;
   ownerReply: string | null;
   ownerRepliedAt: string | null;
@@ -18,6 +30,9 @@ export interface ReviewItem {
 
 export interface PropertyReviewsResponse {
   items: ReviewItem[];
+  total?: number;
+  page?: number;
+  limit?: number;
   reviewSummary?: ReviewSummary;
 }
 

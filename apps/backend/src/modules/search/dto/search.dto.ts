@@ -31,6 +31,9 @@ export class SearchStaysDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) maxPricePaise?: number;
   @IsOptional() @IsEnum(PropertyType) propertyType?: PropertyType;
   @IsOptional() @IsString() amenities?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(5) starClass?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(1) @Max(5) minRating?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10) minBedrooms?: number;
 
   @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)

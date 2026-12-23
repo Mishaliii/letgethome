@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { UserRole } from '@letgethome/types';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -9,6 +9,7 @@ import {
   AdminReviewVisibilityDto,
   CreateReviewDto,
   OwnerReplyReviewDto,
+  QueryReviewsDto,
   ReviewsService,
 } from './reviews.service.js';
 
@@ -24,8 +25,8 @@ export class ReviewsController {
   }
 
   @Get('properties/:slugOrId/reviews')
-  listPublic(@Param('slugOrId') slugOrId: string) {
-    return this.service.listPublicForProperty(slugOrId);
+  listPublic(@Param('slugOrId') slugOrId: string, @Query() query: QueryReviewsDto) {
+    return this.service.listPublicForProperty(slugOrId, query);
   }
 
   @Patch('owner/reviews/:id/reply')
