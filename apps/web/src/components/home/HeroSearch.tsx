@@ -1,10 +1,11 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, LocateFixed, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { HERO_SLIDES } from '../../config/home-placeholders';
 import { DemoImage } from '../shared/DemoImage';
+import { NearMeButton } from '../shared/NearMeButton';
 
 export interface SearchSubmitParams {
   q: string;
@@ -33,33 +34,8 @@ export function HeroSearch({ onNearMe, nearMeLoading }: HeroSearchProps) {
   const [checkOutDate, setCheckOutDate] = useState('');
   const [hours, setHours] = useState(3);
   const [guests, setGuests] = useState(2);
-  const [geoError, setGeoError] = useState('');
 
   const slide = HERO_SLIDES[slideIdx];
-
-  function handleNearMe() {
-    setGeoError('');
-    if (!navigator.geolocation) {
-      setGeoError('Location is not supported in this browser.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        onNearMe({
-          q: '',
-          type: mode,
-          date,
-          startTime,
-          checkOutDate,
-          hours,
-          guests,
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        });
-      },
-      () => setGeoError('Unable to read your location. Search by city instead.'),
-    );
-  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -134,15 +110,16 @@ export function HeroSearch({ onNearMe, nearMeLoading }: HeroSearchProps) {
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={handleNearMe}
-              disabled={nearMeLoading}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--color-input-border)] px-4 text-sm font-medium text-[var(--color-ink)] hover:border-[var(--color-brand-orange)]"
-            >
-              <LocateFixed className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
-              <span>{nearMeLoading ? 'Locating...' : 'Near me'}</span>
-            </button>
+            <NearMeButton
+              loading={nearMeLoading}
+              onCoordinates={(lat, lng) =>
+                onNearMe({ q: '', type: mode, date, startTime, checkOutDate, hours, guests, lat, lng })
+              }
+              onFallbackCity={(city) => {
+                setQ(city);
+                router.push(`/stays?q=${encodeURIComponent(city)}&type=${mode}&guests=${guests}`);
+              }}
+            />
           </div>
 
           <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${mode === 'HOURLY' ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
@@ -230,8 +207,6 @@ export function HeroSearch({ onNearMe, nearMeLoading }: HeroSearchProps) {
               </button>
             </div>
           </div>
-
-          {geoError && <p className="mt-2 text-xs text-red-600">{geoError}</p>}
         </form>
       </div>
     </section>

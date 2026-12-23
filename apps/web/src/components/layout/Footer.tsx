@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useSupport } from '../support/SupportContext';
 
 const FOOTER_COLUMNS = [
   {
@@ -20,6 +23,8 @@ const FOOTER_COLUMNS = [
 ];
 
 export function Footer() {
+  const { openCallbackModal } = useSupport();
+
   return (
     <footer className="border-t border-[var(--color-divider)] bg-[var(--color-footer-grey)] text-[var(--color-ink)]">
       <div className="lgh-container py-10">
@@ -54,7 +59,13 @@ export function Footer() {
             />
             <div className="flex flex-wrap gap-4 text-sm text-[var(--color-ink-muted)]">
               <Link href="/#trust" className="hover:text-[var(--color-brand-orange)]">About us</Link>
-              <Link href="/#callback" className="hover:text-[var(--color-brand-orange)]">Request a callback</Link>
+              <button
+                type="button"
+                onClick={() => openCallbackModal({ source: 'FOOTER', topic: 'Footer callback request' })}
+                className="text-left hover:text-[var(--color-brand-orange)]"
+              >
+                Request a callback
+              </button>
               <Link href="/#owner-cta" className="hover:text-[var(--color-brand-orange)]">List your property</Link>
             </div>
           </div>
