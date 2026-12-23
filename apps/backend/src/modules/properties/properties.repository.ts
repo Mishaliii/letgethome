@@ -20,9 +20,30 @@ export class PropertiesRepository {
   listByOwner(ownerId: string) {
     return this.prisma.client.property.findMany({
       where: { ownerId },
-      include: { photos: { orderBy: { sortOrder: 'asc' } }, rooms: { include: { ratePlans: true } } },
+      include: {
+        city: true,
+        area: true,
+        amenities: { include: { amenity: true } },
+        photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
+        rooms: {
+          include: {
+            photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] },
+            ratePlans: true,
+            blocks: { orderBy: { startAt: 'asc' } },
+          },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  async getCatalogMeta() {
+    const [cities, areas, amenities] = await Promise.all([
+      this.prisma.client.city.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+      this.prisma.client.area.findMany({ orderBy: { name: 'asc' } }),
+      this.prisma.client.amenity.findMany({ orderBy: { label: 'asc' } }),
+    ]);
+    return { cities, areas, amenities };
   }
 
   findPropertyWithOwner(propertyId: string) {

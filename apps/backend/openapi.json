@@ -158,9 +158,49 @@
     "/api/v1/files/upload": {
       "post": {
         "operationId": "FilesController_uploadFile",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "folder",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/v1/files/local/{folder}/{filename}": {
+      "get": {
+        "operationId": "FilesController_serveLocal",
+        "parameters": [
+          {
+            "name": "folder",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filename",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": ""
           }
         },
@@ -577,6 +617,20 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "PublicProperties"
+        ]
+      }
+    },
+    "/api/v1/properties/meta": {
+      "get": {
+        "operationId": "PublicPropertiesController_getMeta",
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -1488,6 +1542,120 @@
         ]
       }
     },
+    "/api/v1/owner/profile": {
+      "get": {
+        "operationId": "OwnersController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Owners"
+        ]
+      },
+      "patch": {
+        "operationId": "OwnersController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOwnerProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Owners"
+        ]
+      }
+    },
+    "/api/v1/owner/documents": {
+      "get": {
+        "operationId": "OwnersController_listDocuments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Owners"
+        ]
+      },
+      "post": {
+        "operationId": "OwnersController_createDocument",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOwnerDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Owners"
+        ]
+      }
+    },
+    "/api/v1/owner/bookings": {
+      "get": {
+        "operationId": "OwnersController_listBookings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Owners"
+        ]
+      }
+    },
+    "/api/v1/owner/ledger": {
+      "get": {
+        "operationId": "OwnersController_getLedger",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Owners"
+        ]
+      }
+    },
+    "/api/v1/owner/reviews": {
+      "get": {
+        "operationId": "OwnersController_listReviews",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Owners"
+        ]
+      }
+    },
     "/api/v1/chat/sessions": {
       "post": {
         "operationId": "ChatbotController_createSession",
@@ -2209,6 +2377,14 @@
         "properties": {}
       },
       "ApplyReferralDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateOwnerProfileDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateOwnerDocumentDto": {
         "type": "object",
         "properties": {}
       },
