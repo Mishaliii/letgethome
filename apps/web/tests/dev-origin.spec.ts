@@ -84,6 +84,8 @@ test('pnpm dev hydrates cleanly across localhost, 127.0.0.1, and LAN IP without 
     await expect(page.getByRole('dialog', { name: /photo gallery/i })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('navigation', { name: 'Property sections' }).getByRole('button', { name: 'Policies' }).click();
+    await expect(page.getByRole('heading', { name: 'Things to do near the stay' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your private note' })).toBeVisible();
     const queenChip = page.getByRole('button', { name: 'Queen bed' });
     await queenChip.click();
     await expect(queenChip).toHaveAttribute('aria-pressed', 'true');

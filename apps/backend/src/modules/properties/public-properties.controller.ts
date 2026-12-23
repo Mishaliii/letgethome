@@ -1,9 +1,15 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { PropertiesService } from './properties.service.js';
+import { PropertyNotesService, UpsertPropertyNoteDto } from './property-notes.service.js';
 
 @Controller()
 export class PublicPropertiesController {
-  constructor(private readonly service: PropertiesService) {}
+  constructor(
+    private readonly service: PropertiesService,
+    private readonly notes: PropertyNotesService,
+  ) {}
 
   @Get('properties')
   listProperties(
@@ -41,5 +47,21 @@ export class PublicPropertiesController {
   @Get('collections')
   listCollections() {
     return this.service.listPublicCollections();
+  }
+
+  @Get('properties/:slugOrId/note')
+  @UseGuards(JwtAuthGuard)
+  getMyNote(@CurrentUser() user: AuthenticatedUser, @Param('slugOrId') slugOrId: string) {
+    return this.notes.getNote(user.userId, slugOrId);
+  }
+
+  @Put('properties/:slugOrId/note')
+  @UseGuards(JwtAuthGuard)
+  upsertMyNote(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('slugOrId') slugOrId: string,
+    @Body() dto: UpsertPropertyNoteDto,
+  ) {
+    return this.notes.upsertNote(user.userId, slugOrId, dto.note);
   }
 }

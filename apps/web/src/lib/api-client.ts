@@ -3,24 +3,21 @@ import type {
   AutocompleteResponse,
   BookingResponse,
   CatalogMetaResponse,
-  GroupedAmenitiesSection,
-  HostCardSummary,
-  NearbyPlaceItem,
   PaymentOrderResponse,
   PropertyAvailabilityResponse,
-  PropertyFaqItem,
-  PropertyHighlightItem,
-  PropertyPoliciesSummary,
+  PropertyDetailResponse,
+  PropertyDetailRoom,
+  PropertyNoteResponse,
   PropertyReviewsResponse,
   PropertySummaryResponse,
   QuoteRequestDto,
   QuoteResponse,
-  ReviewSummary,
   SearchStaysResponse,
-  StayAmenityItem,
   WalletResponse,
 } from '@letgethome/types';
 import type { paths } from './api-schema';
+
+export type { PropertyDetailResponse, PropertyDetailRoom };
 
 export type ApiPaths = paths;
 
@@ -56,70 +53,6 @@ export interface CollectionItemResponse {
       photos: Array<{ url: string }>;
     };
   }>;
-}
-
-export interface PropertyDetailRoom {
-  id: string;
-  name: string;
-  roomType: string;
-  maxGuests: number;
-  bedSummary: string | null;
-  bathSummary: string | null;
-  sizeSqm: number | null;
-  viewTags: string[];
-  hasKitchen: boolean;
-  hasBalcony: boolean;
-  bathroomCount: number;
-  roomAmenities: StayAmenityItem[];
-  photos: Array<{ id: string; url: string }>;
-  ratePlans: Array<{
-    id: string;
-    type: 'HOURLY' | 'DAILY';
-    slotHours: number | null;
-    minHours: number | null;
-    pricePaise: number;
-    activeDays: number[];
-  }>;
-}
-
-export interface PropertyDetailResponse {
-  id: string;
-  referenceCode: string;
-  name: string;
-  type: 'HOTEL' | 'VILLA' | 'HOMESTAY' | 'APARTMENT' | 'RESORT';
-  description: string | null;
-  about: string | null;
-  highlights: PropertyHighlightItem[];
-  languagesSpoken: string[];
-  addressLine: string;
-  checkinTime: string | null;
-  checkoutTime: string | null;
-  houseRules: string | null;
-  breakfastPricePaise: number | null;
-  wifiFeePaise: number;
-  announcements: string | null;
-  policyNotes: string | null;
-  lat: number;
-  lng: number;
-  verified: boolean;
-  starClass: number | null;
-  bedrooms: number;
-  bathrooms: number;
-  areaSqft: number;
-  yearOpened: number | null;
-  totalRooms: number | null;
-  city: { id: string; name: string; slug: string };
-  area: { id: string; name: string; slug: string };
-  photos: Array<{ id: string; url: string; caption: string | null; isCover: boolean }>;
-  amenities: Array<{ amenity: { id: string; code: string; label: string; icon: string; category: string } }>;
-  groupedAmenities: GroupedAmenitiesSection[];
-  nearbyPlaces: NearbyPlaceItem[];
-  faqs: PropertyFaqItem[];
-  policies: PropertyPoliciesSummary;
-  hostCard: HostCardSummary;
-  otherOwnerProperties: PropertySummaryResponse[];
-  rooms: PropertyDetailRoom[];
-  reviewSummary?: ReviewSummary;
 }
 
 export class ApiError extends Error {
@@ -187,8 +120,32 @@ export function fetchPropertyAvailability(
   );
 }
 
-export function fetchPropertyReviews(slugOrId: string) {
-  return apiFetch<PropertyReviewsResponse>(`/properties/${encodeURIComponent(slugOrId)}/reviews`);
+export function fetchPropertyReviews(
+  slugOrId: string,
+  params?: { guestType?: string; roomType?: string; topic?: string; sort?: string; page?: number; limit?: number },
+) {
+  const qs = new URLSearchParams();
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== '') qs.set(k, String(v));
+    }
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return apiFetch<PropertyReviewsResponse>(`/properties/${encodeURIComponent(slugOrId)}/reviews${suffix}`);
+}
+
+export function fetchPropertyNote(slugOrId: string, accessToken: string) {
+  return apiFetch<PropertyNoteResponse>(`/properties/${encodeURIComponent(slugOrId)}/note`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+}
+
+export function savePropertyNote(slugOrId: string, note: string, accessToken: string) {
+  return apiFetch<PropertyNoteResponse>(`/properties/${encodeURIComponent(slugOrId)}/note`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ note }),
+  });
 }
 
 export function fetchSimilarStays(slugOrId: string) {

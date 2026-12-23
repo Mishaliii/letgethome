@@ -19,6 +19,11 @@ export class ReviewsRepository {
     });
   }
 
+  private readonly bookingInclude = {
+    guest: { select: { name: true } },
+    booking: { select: { bookingType: true, startAt: true, endAt: true, room: { select: { roomType: true } } } },
+  } as const;
+
   createReview(data: {
     bookingId: string;
     propertyId: string;
@@ -35,10 +40,7 @@ export class ReviewsRepository {
   }) {
     return this.prisma.client.review.create({
       data,
-      include: {
-        guest: { select: { name: true } },
-        booking: { select: { room: { select: { roomType: true } } } },
-      },
+      include: this.bookingInclude,
     });
   }
 
@@ -83,10 +85,7 @@ export class ReviewsRepository {
         orderBy,
         skip: (opts.page - 1) * opts.limit,
         take: opts.limit,
-        include: {
-          guest: { select: { name: true } },
-          booking: { select: { room: { select: { roomType: true } } } },
-        },
+        include: this.bookingInclude,
       }),
       this.prisma.client.review.count({ where }),
     ]);
@@ -105,8 +104,7 @@ export class ReviewsRepository {
     return this.prisma.client.review.findUnique({
       where: { id },
       include: {
-        guest: { select: { name: true } },
-        booking: { select: { room: { select: { roomType: true } } } },
+        ...this.bookingInclude,
         property: { select: { owner: { select: { userId: true } } } },
       },
     });
@@ -116,10 +114,7 @@ export class ReviewsRepository {
     return this.prisma.client.review.update({
       where: { id },
       data: { ownerReply, ownerRepliedAt: new Date() },
-      include: {
-        guest: { select: { name: true } },
-        booking: { select: { room: { select: { roomType: true } } } },
-      },
+      include: this.bookingInclude,
     });
   }
 
@@ -127,10 +122,7 @@ export class ReviewsRepository {
     return this.prisma.client.review.update({
       where: { id },
       data: { isHidden },
-      include: {
-        guest: { select: { name: true } },
-        booking: { select: { room: { select: { roomType: true } } } },
-      },
+      include: this.bookingInclude,
     });
   }
 }

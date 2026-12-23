@@ -710,6 +710,60 @@
         ]
       }
     },
+    "/api/v1/properties/{slugOrId}/note": {
+      "get": {
+        "operationId": "PublicPropertiesController_getMyNote",
+        "parameters": [
+          {
+            "name": "slugOrId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "PublicProperties"
+        ]
+      },
+      "put": {
+        "operationId": "PublicPropertiesController_upsertMyNote",
+        "parameters": [
+          {
+            "name": "slugOrId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertPropertyNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "PublicProperties"
+        ]
+      }
+    },
     "/api/v1/admin/owners/{id}/approve": {
       "patch": {
         "operationId": "AdminController_approveOwner",
@@ -2386,6 +2440,10 @@
         "properties": {}
       },
       "SetCoverPhotoDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpsertPropertyNoteDto": {
         "type": "object",
         "properties": {}
       },

@@ -66,13 +66,14 @@ export function approxDistanceKm(lat1: number, lng1: number, lat2: number, lng2:
   return Math.round(km * 10) / 10;
 }
 
+// TODO-confirm: announcements, policyNotes, and property metrics below are demo placeholders for lead review.
 export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
   'LGH-KOC-001': {
     starClass: 3, starClassConfirmed: true, bedrooms: 1, bathrooms: 1, areaSqft: 420,
     yearOpened: 2021, totalRooms: 18, languagesSpoken: ['English', 'Malayalam', 'Hindi'],
     breakfastPricePaise: 25000, wifiFeePaise: 0,
-    announcements: 'Metro shuttle directions available at front desk (TODO-confirm).',
-    policyNotes: 'Government photo ID mandatory for all guests. Early hourly check-in subject to readiness (TODO-confirm).',
+    announcements: 'Metro shuttle directions available at front desk.',
+    policyNotes: 'Government photo ID mandatory for all guests. Early hourly check-in subject to readiness.',
     about: 'Marina Residency Suite offers calm transit-friendly comfort minutes from Ernakulam waterfront walkways and MG Road offices. Designed for both short daytime layovers and multi-day stays, each room includes blackout drapery, ergonomic seating, and freshly sanitized linen between every booking.',
     highlights: [
       { iconKey: 'map-pin', title: 'Waterfront walkability', text: 'Steps from Marine Drive promenade and ferry terminals.' },
@@ -87,8 +88,8 @@ export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
     starClass: 4, starClassConfirmed: true, bedrooms: 2, bathrooms: 2, areaSqft: 980,
     yearOpened: 2019, totalRooms: 10, languagesSpoken: ['English', 'Malayalam'],
     breakfastPricePaise: 35000, wifiFeePaise: 0,
-    announcements: 'Courtyard pool is cleaned every morning between 6 AM and 7 AM (TODO-confirm).',
-    policyNotes: 'Swimwear required in courtyard pool. Quiet hours start at 10:30 PM (TODO-confirm).',
+    announcements: 'Courtyard pool is cleaned every morning between 6 AM and 7 AM.',
+    policyNotes: 'Swimwear required in courtyard pool. Quiet hours start at 10:30 PM.',
     about: 'Palm Court Villa pairs Fort Kochi heritage proportions with bright indoor-outdoor living spaces around a landscaped plunge pool. Ideal for couples, families, and small creative retreats looking for calm shaded balconies within walking distance of coastal cafes.',
     highlights: [
       { iconKey: 'waves', title: 'Courtyard pool access', text: 'Shaded garden courtyard pool open daily to villa guests.' },
@@ -103,8 +104,8 @@ export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
     starClass: 5, starClassConfirmed: true, bedrooms: 2, bathrooms: 2, areaSqft: 1150,
     yearOpened: 2020, totalRooms: 24, languagesSpoken: ['English', 'Malayalam', 'Hindi'],
     breakfastPricePaise: 45000, wifiFeePaise: 0,
-    announcements: 'Daily-only resort check-in starts at 2:00 PM (TODO-confirm).',
-    policyNotes: 'All adult guests require original government ID at check-in (TODO-confirm).',
+    announcements: 'Daily-only resort check-in starts at 2:00 PM.',
+    policyNotes: 'All adult guests require original government ID at check-in.',
     about: 'Set amid tranquil harbour lawns on Willingdon Island, Willingdon Harbour Resort features oversized daily suites overlooking passing ships and green palms. Guests enjoy resort leisure amenities, quiet work corners, and spacious balconies away from city congestion.',
     highlights: [
       { iconKey: 'waves', title: 'Resort pool deck', text: 'Full-length outdoor pool framed by tropical lawns.' },
@@ -119,8 +120,8 @@ export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
     starClass: 3, starClassConfirmed: true, bedrooms: 1, bathrooms: 1, areaSqft: 460,
     yearOpened: 2018, totalRooms: 16, languagesSpoken: ['English', 'Malayalam', 'Tamil'],
     breakfastPricePaise: 22000, wifiFeePaise: 0,
-    announcements: 'Beach towel rack available near ground lobby entrance (TODO-confirm).',
-    policyNotes: 'Rinse beach sand before entering rooms. Valid photo ID required (TODO-confirm).',
+    announcements: 'Beach towel rack available near ground lobby entrance.',
+    policyNotes: 'Rinse beach sand before entering rooms. Valid photo ID required.',
     about: 'Steps from Kovalam Lighthouse Beach, Kovalam Breeze Hotel offers airy rooms designed for both daytime beach layovers and relaxing overnight coastal stays. Guests unwind with cooling air conditioning, balconies, and easy access to cliffside eateries.',
     highlights: [
       { iconKey: 'sun', title: 'Coastal walkability', text: 'Short stroll to Kovalam Lighthouse Beach.' },
@@ -135,8 +136,8 @@ export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
     starClass: 3, starClassConfirmed: false, bedrooms: 1, bathrooms: 1, areaSqft: 480,
     yearOpened: 2022, totalRooms: 12, languagesSpoken: ['English', 'Malayalam'],
     breakfastPricePaise: null, wifiFeePaise: 0,
-    announcements: 'Hourly day-use slots available between 7 AM and 10 PM (TODO-confirm).',
-    policyNotes: 'Keep kitchenette clean before check-out. No unregistered visitors inside rooms (TODO-confirm).',
+    announcements: 'Hourly day-use slots available between 7 AM and 10 PM.',
+    policyNotes: 'Keep kitchenette clean before check-out. No unregistered visitors inside rooms.',
     about: 'City Centre Studio in Vazhuthacaud gives remote professionals and short-stop travellers self-contained studio apartments with a kitchenette and dedicated fibre connection close to Secretariat and railway links.',
     highlights: [
       { iconKey: 'utensils', title: 'Compact kitchenette', text: 'Induction top, kettle, and essential prepware included.' },
@@ -151,8 +152,8 @@ export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
     starClass: 4, starClassConfirmed: true, bedrooms: 2, bathrooms: 2, areaSqft: 1050,
     yearOpened: 2017, totalRooms: 22, languagesSpoken: ['English', 'Malayalam', 'Hindi'],
     breakfastPricePaise: 39000, wifiFeePaise: 0,
-    announcements: 'Sunset cliff viewpoint seating opens daily at 5:30 PM (TODO-confirm).',
-    policyNotes: 'Pool deck closes at 9 PM. No glass containers outdoors (TODO-confirm).',
+    announcements: 'Sunset cliff viewpoint seating opens daily at 5:30 PM.',
+    policyNotes: 'Pool deck closes at 9 PM. No glass containers outdoors.',
     about: 'Overlooking Samudra Beach from shaded coconut groves, Samudra Cliff Resort delivers calm ocean-breeze suites, an outdoor swimming pool, and family-friendly balconies suited for both day retreats and overnight seaside holidays.',
     highlights: [
       { iconKey: 'waves', title: 'Cliffside pool', text: 'Pool terrace surrounded by coastal palms.' },
@@ -167,8 +168,8 @@ export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
     starClass: 4, starClassConfirmed: true, bedrooms: 2, bathrooms: 2, areaSqft: 860,
     yearOpened: 2020, totalRooms: 8, languagesSpoken: ['English', 'Malayalam'],
     breakfastPricePaise: 20000, wifiFeePaise: 0,
-    announcements: 'Traditional Kerala breakfast available on pre-request (TODO-confirm).',
-    policyNotes: 'Maintain peaceful lakefront volume after 10 PM (TODO-confirm).',
+    announcements: 'Traditional Kerala breakfast available on pre-request.',
+    policyNotes: 'Maintain peaceful lakefront volume after 10 PM.',
     about: 'Directly edging the tranquil waters of Ashtamudi Lake, Backwater Nest welcomes guests into handcrafted timber suites with wide lakeside verandas, home-style dining access, and serene canoe-watching mornings.',
     highlights: [
       { iconKey: 'sun', title: 'Lakefront verandas', text: 'Uninterrupted Ashtamudi water views from upper suites.' },
@@ -183,8 +184,8 @@ export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
     starClass: 4, starClassConfirmed: false, bedrooms: 3, bathrooms: 2, areaSqft: 1240,
     yearOpened: 2021, totalRooms: 6, languagesSpoken: ['English', 'Malayalam'],
     breakfastPricePaise: null, wifiFeePaise: 0,
-    announcements: 'Guided Munroe canal boat pickup timings vary by tide (TODO-confirm).',
-    policyNotes: 'Close veranda screens after dusk to keep insects out (TODO-confirm).',
+    announcements: 'Guided Munroe canal boat pickup timings vary by tide.',
+    policyNotes: 'Close veranda screens after dusk to keep insects out.',
     about: 'Ringed by Munroe Island greenery in Kollam, Lakeside Cottage offers spacious private villa rooms for groups, remote workers, and slow backwater breaks with quiet work desks and generous open-air decks.',
     highlights: [
       { iconKey: 'home', title: 'Three-bedroom space', text: 'Roomy layout suited for families and small groups.' },
@@ -199,8 +200,8 @@ export const PROPERTY_V2_META: Record<string, PropertyV2Meta> = {
     starClass: 3, starClassConfirmed: true, bedrooms: 1, bathrooms: 1, areaSqft: 390,
     yearOpened: 2023, totalRooms: 20, languagesSpoken: ['English', 'Malayalam', 'Hindi'],
     breakfastPricePaise: 18000, wifiFeePaise: 0,
-    announcements: 'Luggage locker service offered free at check-in desk (TODO-confirm).',
-    policyNotes: 'Original photo ID required for every guest checking in (TODO-confirm).',
+    announcements: 'Luggage locker service offered free at check-in desk.',
+    policyNotes: 'Original photo ID required for every guest checking in.',
     about: 'Just off Kollam Junction in Chinnakada, Chinnakada Transit Hotel delivers crisp acoustic-insulated rooms tailored for rail passengers, corporate visitors, and reliable short daytime stays.',
     highlights: [
       { iconKey: 'map-pin', title: 'Rail transit hub', text: 'Minutes from Kollam Junction railway and KSRTC stops.' },

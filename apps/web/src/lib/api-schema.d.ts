@@ -420,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/properties/{slugOrId}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicPropertiesController_getMyNote"];
+        put: operations["PublicPropertiesController_upsertMyNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/owners/{id}/approve": {
         parameters: {
             query?: never;
@@ -1428,6 +1444,7 @@ export interface components {
         CreateRoomBlockDto: Record<string, never>;
         AttachPhotoDto: Record<string, never>;
         SetCoverPhotoDto: Record<string, never>;
+        UpsertPropertyNoteDto: Record<string, never>;
         RejectReasonDto: Record<string, never>;
         VerifyDocumentDto: Record<string, never>;
         VerifyPropertyDto: Record<string, never>;
@@ -2020,6 +2037,48 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPropertiesController_getMyNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slugOrId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPropertiesController_upsertMyNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slugOrId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertPropertyNoteDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

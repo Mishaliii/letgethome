@@ -73,14 +73,29 @@ export class ReviewsService {
     isHidden: boolean;
     createdAt: Date;
     guest: { name: string };
-    booking?: { room?: { roomType: string } };
+    booking?: { bookingType?: string; startAt?: Date; endAt?: Date; room?: { roomType: string } };
   }): ReviewItem {
+    const guestFirstName = row.guest.name.trim().split(/\s+/)[0] || 'Guest';
+    let lengthOfStay: string | null = null;
+    if (row.booking?.startAt && row.booking?.endAt) {
+      const diffMs = Math.max(0, row.booking.endAt.getTime() - row.booking.startAt.getTime());
+      if (row.booking.bookingType === 'HOURLY') {
+        const hrs = Math.max(1, Math.round(diffMs / 3_600_000));
+        lengthOfStay = `${hrs} ${hrs === 1 ? 'hr' : 'hrs'}`;
+      } else {
+        const nights = Math.max(1, Math.round(diffMs / 86_400_000));
+        lengthOfStay = `${nights} ${nights === 1 ? 'night' : 'nights'}`;
+      }
+    }
+
     return {
       id: row.id,
       bookingId: row.bookingId,
       propertyId: row.propertyId,
       guestName: row.guest.name,
+      guestFirstName,
       roomType: row.booking?.room?.roomType ?? null,
+      lengthOfStay,
       title: row.title,
       guestType: row.guestType,
       rating: row.rating,
