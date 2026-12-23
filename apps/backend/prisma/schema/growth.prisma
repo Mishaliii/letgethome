@@ -249,3 +249,15 @@ model AuditLog {
   actor      User?    @relation(fields: [actorId], references: [id])
   @@map("audit_logs")
 }
+
+model PropertyNote {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  note       String   @db.VarChar(500)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@unique([userId, propertyId])
+  @@map("property_notes")
+}

@@ -12,7 +12,9 @@ export interface ReviewItem {
   bookingId: string;
   propertyId: string;
   guestName: string;
+  guestFirstName?: string;
   roomType?: string | null;
+  lengthOfStay?: string | null;
   title?: string | null;
   guestType?: string | null;
   rating: number;
@@ -72,4 +74,10 @@ export interface AdminCollectionItem {
   isActive: boolean;
   sortOrder: number;
   propertyIds: string[];
+}
+
+export interface PropertyNoteResponse {
+  propertyId: string;
+  note: string;
+  updatedAt: string | null;
 }

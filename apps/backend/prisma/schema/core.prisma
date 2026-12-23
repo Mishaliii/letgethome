@@ -35,6 +35,7 @@ model User {
   roomBlocks      RoomBlock[]
   auditLogs       AuditLog[]
   refreshTokens   RefreshToken[]
+  propertyNotes   PropertyNote[]
   @@map("users")
 }
 
@@ -151,6 +152,7 @@ model Property {
   wishlists           Wishlist[]
   recentlyViewed      RecentlyViewed[]
   collections         CollectionItem[]
+  propertyNotes       PropertyNote[]
   @@index([cityId, status, verified])
   @@index([ownerId])
   @@map("properties")

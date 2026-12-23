@@ -13,14 +13,17 @@ import { CompactStayCard } from '../shared/CompactStayCard';
 import { DetailHeaderBar } from './DetailHeaderBar';
 import { DetailStickyTabs } from './DetailStickyTabs';
 import { FaqAndMoreSection } from './FaqAndMoreSection';
+import { FullAmenitiesSection } from './FullAmenitiesSection';
 import { GuestScoreSummaryCard } from './GuestScoreSummaryCard';
 import { HighlightsHostCard } from './HighlightsHostCard';
+import { LocationSection } from './LocationSection';
 import { PhotoGallery } from './PhotoGallery';
+import { PoliciesAndNoteSection } from './PoliciesAndNoteSection';
+import { ReviewsExplorerSection } from './ReviewsExplorerSection';
 import { RoomSelectorSection } from './RoomSelectorSection';
 import { SpacesAndFacilitiesSection } from './SpacesAndFacilitiesSection';
 import { StickyQuoteCard } from './StickyQuoteCard';
-
-const SHOW_TODO = process.env.NEXT_PUBLIC_SHOW_TODO === 'true';
+import { ThingsToDoSection } from './ThingsToDoSection';
 
 export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
   const sp = useSearchParams();
@@ -56,7 +59,7 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
         }
       }
       const [revRes, simRes] = await Promise.allSettled([
-        fetchPropertyReviews(propertyId),
+        fetchPropertyReviews(propertyId, { limit: 4 }),
         fetchSimilarStays(propertyId),
       ]);
       if (revRes.status === 'fulfilled') setReviews(revRes.value);
@@ -122,71 +125,12 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
             onSelectRatePlan={handleSelectRatePlan}
           />
 
-          <section id="things-to-do" className="scroll-mt-36 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
-            <h2 className="text-lg font-bold text-[var(--color-ink)]">Things to do &amp; nearby</h2>
-            {property.nearbyPlaces.length > 0 ? (
-              <ul className="mt-2.5 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                {property.nearbyPlaces.map((np) => (
-                  <li key={np.id} className="flex items-center justify-between rounded-lg bg-white px-3 py-2">
-                    <span className="font-semibold text-[var(--color-ink)]">{np.name}</span>
-                    <span className="text-[var(--color-ink-muted)]">{np.distanceKm.toFixed(1)} km</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-xs text-[var(--color-ink-muted)]">Nearby attractions and travel services appear here.</p>
-            )}
-          </section>
-
+          <ThingsToDoSection property={property} />
           <FaqAndMoreSection property={property} />
-
-          <section id="location" className="scroll-mt-36 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
-            <h2 className="text-lg font-bold text-[var(--color-ink)]">Location</h2>
-            <p className="mt-2 text-sm text-[var(--color-ink-muted)]">{property.addressLine}</p>
-            <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
-              Coordinates: {property.lat.toFixed(4)}, {property.lng.toFixed(4)}
-            </p>
-          </section>
-
-          <section id="reviews" className="scroll-mt-36">
-            <h2 className="text-lg font-bold text-[var(--color-ink)]">Guest reviews</h2>
-            {!reviews || reviews.items.length === 0 ? (
-              <p className="mt-2 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-4 text-sm text-[var(--color-ink-muted)]">
-                No guest reviews yet for this stay.
-              </p>
-            ) : (
-              <div className="mt-3 space-y-3">
-                {reviews.items.map((rev) => (
-                  <div key={rev.id} className="rounded-xl border border-[var(--color-card-border)] bg-white p-4">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[var(--color-ink)]">{rev.guestName}</span>
-                      <span className="font-semibold text-[var(--color-brand-orange)]">{rev.rating} / 5</span>
-                    </div>
-                    {rev.comment && <p className="mt-1.5 text-sm text-[var(--color-ink-muted)]">{rev.comment}</p>}
-                    {rev.ownerReply && (
-                      <p className="mt-2 rounded bg-[var(--color-cream-page)] p-2.5 text-xs text-[var(--color-ink)]">
-                        Owner reply: {rev.ownerReply}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section id="policies" className="scroll-mt-36 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-offer-fill)] p-5">
-            <h2 className="text-lg font-bold text-[var(--color-ink)]">
-              Policies{SHOW_TODO ? ' (TODO-confirm)' : ''}
-            </h2>
-            {property.houseRules && <p className="mt-2 text-sm text-[var(--color-ink)]">{property.houseRules}</p>}
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--color-ink-muted)]">
-              <li>
-                Daily check-in {property.checkinTime ?? '12:00'} / check-out {property.checkoutTime ?? '11:00'}.
-              </li>
-              <li>Unpaid holds expire automatically after the booking hold window.</li>
-              <li>Cancellation &amp; cleaning buffer follow property booking terms.</li>
-            </ul>
-          </section>
+          <FullAmenitiesSection property={property} />
+          <LocationSection property={property} />
+          <PoliciesAndNoteSection property={property} />
+          <ReviewsExplorerSection property={property} initialReviews={reviews} />
 
           {similar.length > 0 && (
             <section>
