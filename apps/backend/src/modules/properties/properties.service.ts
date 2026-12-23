@@ -205,8 +205,12 @@ export class PropertiesService {
     if (!property) {
       throw new NotFoundException('Property not found');
     }
-    const ownerReviewCount = await this.repo.countOwnerVisibleReviews(property.ownerId);
-    return formatPublicPropertyDetail(property, ownerReviewCount);
+    const [ownerReviewCount, siblingRows] = await Promise.all([
+      this.repo.countOwnerVisibleReviews(property.ownerId),
+      this.repo.findOtherOwnerProperties(property.ownerId, property.id),
+    ]);
+    const otherOwnerProperties = siblingRows.map(summarizeProperty);
+    return formatPublicPropertyDetail(property, ownerReviewCount, otherOwnerProperties);
   }
 
   listPublicCollections() {

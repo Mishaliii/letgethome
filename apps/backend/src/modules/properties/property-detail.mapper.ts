@@ -1,4 +1,4 @@
-import type { PropertyHighlightItem, StayAmenityItem } from '@letgethome/types';
+import type { PropertyHighlightItem, PropertySummaryResponse, StayAmenityItem } from '@letgethome/types';
 import { buildReviewSummary, groupAmenitiesByCategory } from './property-summary.mapper.js';
 
 export function formatPublicPropertyDetail(
@@ -74,6 +74,7 @@ export function formatPublicPropertyDetail(
     }>;
   },
   ownerReviewCount: number,
+  otherOwnerProperties: PropertySummaryResponse[] = [],
 ) {
   const { reviews, starClassConfirmed, starClass, owner, amenities, ...rest } = property;
   const amenityItems: StayAmenityItem[] = amenities.map((a) => ({
@@ -114,6 +115,7 @@ export function formatPublicPropertyDetail(
       ...r,
       roomAmenities: r.amenities.map((ra) => ra.amenity),
     })),
+    otherOwnerProperties,
     ...(reviewSummary ? { reviewSummary } : {}),
   };
 }

@@ -83,6 +83,12 @@ describe('Listing V2: Filters, Rich Details, Admin Star-Class & Review Filters',
     expect(res.body.hostCard.ownerName).toBeTruthy();
     expect(res.body.rooms[0].sizeSqm).toBeGreaterThan(0);
     expect(res.body.reviewSummary.subScores.cleanliness).toBeGreaterThan(0);
+    expect(Array.isArray(res.body.otherOwnerProperties)).toBe(true);
+    expect(res.body.otherOwnerProperties.length).toBeLessThanOrEqual(3);
+    for (const sibling of res.body.otherOwnerProperties) {
+      expect(sibling.id).not.toBe(res.body.id);
+      expect(sibling.referenceCode).not.toBe('LGH-KOC-001');
+    }
   });
 
   it('filters and paginates GET /properties/:id/reviews by guestType and sort', async () => {
