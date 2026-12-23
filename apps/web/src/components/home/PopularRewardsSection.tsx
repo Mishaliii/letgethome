@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { CITY_TILES, POPULAR_TABS, REWARD_TEASER } from '../../config/home-placeholders';
 import { submitCallbackRequest, type CollectionItemResponse } from '../../lib/api-client';
 import { DemoImage } from '../shared/DemoImage';
+import { useSupport } from '../support/SupportContext';
 
 interface PopularRewardsProps {
   stays: PropertySummaryResponse[];
@@ -15,6 +16,7 @@ interface PopularRewardsProps {
 }
 
 export function PopularRewardsSection({ stays, collections, onSelectCity }: PopularRewardsProps) {
+  const { openCallbackModal } = useSupport();
   const [popTab, setPopTab] = useState<string>(POPULAR_TABS[0].id);
   const [cbName, setCbName] = useState('');
   const [cbPhone, setCbPhone] = useState('');
@@ -166,9 +168,18 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
           onSubmit={handleCallback}
           className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-6"
         >
-          <div className="flex items-center gap-2 text-[var(--color-brand-orange)]">
-            <PhoneCall className="h-5 w-5" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-[var(--color-ink)]">Request a callback</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[var(--color-brand-orange)]">
+              <PhoneCall className="h-5 w-5" aria-hidden="true" />
+              <h2 className="text-lg font-bold text-[var(--color-ink)]">Request a callback</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => openCallbackModal({ source: 'HOME_FORM', city: cbCity || undefined })}
+              className="text-xs font-semibold text-[var(--color-brand-orange)] underline"
+            >
+              Open callback dialog
+            </button>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
             <input

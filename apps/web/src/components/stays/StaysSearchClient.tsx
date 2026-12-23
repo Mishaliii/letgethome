@@ -1,12 +1,13 @@
 'use client';
 
 import type { SearchStayItem } from '@letgethome/types';
-import { LocateFixed, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { fetchSearchStays } from '../../lib/api-client';
 import { DemoImage } from '../shared/DemoImage';
+import { NearMeButton } from '../shared/NearMeButton';
 import { FilterSidebar } from './FilterSidebar';
 import { StayResultCard } from './StayResultCard';
 
@@ -115,13 +116,6 @@ export function StaysSearchClient() {
     void loadResults();
   }, [loadResults]);
 
-  function handleNearMe() {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      updateUrl({ lat: pos.coords.latitude.toFixed(4), lng: pos.coords.longitude.toFixed(4), sort: 'nearest', q: '' });
-    });
-  }
-
   const chips: Array<{ key: string; label: string; clear: () => void }> = [];
   if (q) chips.push({ key: 'q', label: `Location: ${q}`, clear: () => updateUrl({ q: undefined }) });
   if (propertyType) chips.push({ key: 'type', label: propertyType, clear: () => updateUrl({ propertyType: undefined }) });
@@ -184,14 +178,13 @@ export function StaysSearchClient() {
             <option value={4}>4 guests</option>
           </select>
 
-          <button
-            type="button"
-            onClick={handleNearMe}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--color-input-border)] bg-white px-3.5 text-sm font-medium hover:border-[var(--color-brand-orange)]"
-          >
-            <LocateFixed className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
-            <span>Near me</span>
-          </button>
+          <NearMeButton
+            className="rounded-lg px-3.5"
+            onCoordinates={(nextLat, nextLng) =>
+              updateUrl({ lat: nextLat.toFixed(4), lng: nextLng.toFixed(4), sort: 'nearest', q: '' })
+            }
+            onFallbackCity={(city) => updateUrl({ q: city, lat: undefined, lng: undefined, sort: 'featured' })}
+          />
 
           <button
             type="submit"
