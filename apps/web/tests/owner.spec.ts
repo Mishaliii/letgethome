@@ -90,6 +90,10 @@ test('Owner panel: pending approval gate + approved owner adds property with pho
     await page.getByLabel('Property name').fill(propName);
     await page.getByLabel('Street address').fill('12 Marine Drive Walkway, Kochi');
     await page.getByLabel('Property description').fill('Spacious test property with clean hourly rooms.');
+    await page.getByLabel('Bedrooms').fill('2');
+    await page.getByLabel('Bathrooms').fill('2');
+    await page.getByLabel('Area sq ft').fill('850');
+    await page.getByLabel('Proposed star class').selectOption('4');
     await page.getByLabel('Property photos').setInputFiles({
       name: 'stay-sample.png',
       mimeType: 'image/png',
@@ -102,6 +106,32 @@ test('Owner panel: pending approval gate + approved owner adds property with pho
     await expect(page.getByText(/1 photos · 0 rooms/)).toBeVisible();
     await expect(page.getByText('DRAFT', { exact: true })).toBeVisible();
 
+    // Incomplete listing submit shows clear fieldErrors
+    await page.getByRole('button', { name: 'Submit for approval' }).first().click();
+    await expect(page.getByText(/Please complete required listing fields/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Add an About description/i)).toBeVisible();
+    await expect(page.getByText(/Add at least 1 active room/i)).toBeVisible();
+
+    // Edit property to add About + nearby place + FAQ, then add room in /owner/rooms
+    await page.getByRole('button', { name: 'Edit' }).first().click();
+    await page.getByLabel('About property').fill('Waterfront boutique villa with quiet sunlit rooms and nearby ferry links.');
+    await page.getByRole('button', { name: 'Add nearby place' }).click();
+    await page.getByLabel('Nearby place 1 name').fill('Ernakulam Jetty');
+    await page.getByRole('button', { name: 'Add FAQ' }).click();
+    await page.getByLabel('FAQ 1 question').fill('Are late check-ins supported?');
+    await page.getByLabel('FAQ 1 answer').fill('Yes, front desk operates late.');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: propName, exact: true })).toBeVisible({ timeout: 15_000 });
+
+    await page.goto('/owner/rooms');
+    await page.getByLabel('Room name').fill('Harbour Suite 101');
+    await page.getByLabel('Room size sqm').fill('28');
+    await page.getByLabel('Balcony or terrace').check();
+    await page.getByRole('button', { name: 'Add room' }).click();
+    await expect(page.getByText('Room added.')).toBeVisible({ timeout: 15_000 });
+
+    await page.goto('/owner/properties');
     await page.getByRole('button', { name: 'Submit for approval' }).first().click();
     await expect(page.getByText('PENDING_REVIEW', { exact: true })).toBeVisible({ timeout: 15_000 });
 

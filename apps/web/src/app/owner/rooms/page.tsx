@@ -1,25 +1,19 @@
 'use client';
 
-import type { OwnerPropertySummary } from '@letgethome/types';
+import type { CatalogMetaResponse, OwnerPropertySummary } from '@letgethome/types';
 import { RatePlanType } from '@letgethome/types';
 import { useCallback, useEffect, useState } from 'react';
+import { OwnerRoomEditorForm } from '../../../components/owner/OwnerRoomEditorForm';
 import { OwnerShell } from '../../../components/owner/OwnerShell';
 import { useAuth } from '../../../lib/auth-store';
-import {
-  createOwnerRoom,
-  fetchOwnerProperties,
-  setRoomRatePlans,
-} from '../../../lib/owner-api';
+import { fetchCatalogMeta, fetchOwnerProperties, setRoomRatePlans } from '../../../lib/owner-api';
 
 export default function OwnerRoomsPage() {
   const { accessToken, user } = useAuth();
   const [properties, setProperties] = useState<OwnerPropertySummary[]>([]);
+  const [meta, setMeta] = useState<CatalogMetaResponse | null>(null);
   const [selectedPropId, setSelectedPropId] = useState('');
-  const [roomName, setRoomName] = useState('');
-  const [roomType, setRoomType] = useState('Deluxe');
-  const [maxGuests, setMaxGuests] = useState('2');
-  const [bedSummary, setBedSummary] = useState('1 Queen bed');
-  const [bathSummary, setBathSummary] = useState('1 Attached bath');
+  const [editingRoom, setEditingRoom] = useState<OwnerPropertySummary['rooms'][number] | null>(null);
   const [hourlyInr, setHourlyInr] = useState('799');
   const [hourlySlot, setHourlySlot] = useState('3');
   const [dailyInr, setDailyInr] = useState('2499');
@@ -30,8 +24,9 @@ export default function OwnerRoomsPage() {
   const loadProperties = useCallback(async () => {
     if (!accessToken || user?.ownerStatus !== 'APPROVED') return;
     try {
-      const list = await fetchOwnerProperties(accessToken);
+      const [list, catalog] = await Promise.all([fetchOwnerProperties(accessToken), fetchCatalogMeta()]);
       setProperties(list);
+      setMeta(catalog);
       if (!selectedPropId && list[0]) setSelectedPropId(list[0].id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load rooms.');
@@ -43,31 +38,6 @@ export default function OwnerRoomsPage() {
   }, [loadProperties]);
 
   const currentProperty = properties.find((p) => p.id === selectedPropId) ?? properties[0];
-
-  async function handleAddRoom(e: React.FormEvent) {
-    e.preventDefault();
-    if (!accessToken || !currentProperty) return;
-    setError('');
-    setMsg('');
-    try {
-      await createOwnerRoom(
-        currentProperty.id,
-        {
-          name: roomName.trim(),
-          roomType: roomType.trim(),
-          maxGuests: Number(maxGuests),
-          bedSummary: bedSummary.trim(),
-          bathSummary: bathSummary.trim(),
-        },
-        accessToken,
-      );
-      setRoomName('');
-      setMsg('Room added.');
-      await loadProperties();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to add room.');
-    }
-  }
 
   async function handleSaveRates(e: React.FormEvent) {
     e.preventDefault();
@@ -111,7 +81,7 @@ export default function OwnerRoomsPage() {
   }
 
   return (
-    <OwnerShell title="Rooms & rate plans" subtitle="Add rooms and configure hourly packages (3/6/12h) and daily rates.">
+    <OwnerShell title="Rooms & rate plans" subtitle="Add rooms with specs/amenities and configure hourly (3/6/12h) and daily rates.">
       <div className="space-y-6">
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</div>}
         {msg && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{msg}</div>}
@@ -123,7 +93,10 @@ export default function OwnerRoomsPage() {
           <select
             id="room-prop-select"
             value={currentProperty?.id ?? ''}
-            onChange={(e) => setSelectedPropId(e.target.value)}
+            onChange={(e) => {
+              setSelectedPropId(e.target.value);
+              setEditingRoom(null);
+            }}
             className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
           >
             {properties.map((p) => (
@@ -132,21 +105,22 @@ export default function OwnerRoomsPage() {
           </select>
         </div>
 
-        {currentProperty && (
+        {currentProperty && accessToken && meta && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <form onSubmit={handleAddRoom} className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
-              <h2 className="text-base font-bold">Add room to {currentProperty.name}</h2>
-              <input type="text" required value={roomName} onChange={(e) => setRoomName(e.target.value)} placeholder="Room name (e.g. Lake Suite 101)" className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" required value={roomType} onChange={(e) => setRoomType(e.target.value)} placeholder="Room type" className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
-                <input type="number" min={1} max={20} required value={maxGuests} onChange={(e) => setMaxGuests(e.target.value)} placeholder="Max guests" className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
-              </div>
-              <input type="text" required value={bedSummary} onChange={(e) => setBedSummary(e.target.value)} placeholder="Bed summary" className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
-              <input type="text" required value={bathSummary} onChange={(e) => setBathSummary(e.target.value)} placeholder="Bath summary" className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
-              <button type="submit" className="min-h-[42px] rounded-lg bg-[var(--color-brand-orange)] px-5 text-sm font-semibold text-white">
-                Add room
-              </button>
-            </form>
+            <OwnerRoomEditorForm
+              key={editingRoom?.id ?? 'new'}
+              propertyId={currentProperty.id}
+              propertyName={currentProperty.name}
+              editing={editingRoom}
+              amenities={meta.amenities}
+              accessToken={accessToken}
+              onCancelEdit={() => setEditingRoom(null)}
+              onSaved={async () => {
+                setMsg(editingRoom ? 'Room updated.' : 'Room added.');
+                setEditingRoom(null);
+                await loadProperties();
+              }}
+            />
 
             <div className="space-y-3">
               {currentProperty.rooms.map((r) => (
@@ -154,15 +128,26 @@ export default function OwnerRoomsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="text-sm font-bold text-[var(--color-ink)]">{r.name} ({r.roomType})</h3>
-                      <p className="text-xs text-[var(--color-ink-muted)]">Max {r.maxGuests} guests · {r.bedSummary}</p>
+                      <p className="text-xs text-[var(--color-ink-muted)]">
+                        Max {r.maxGuests} guests · {r.bedSummary} · {r.sizeSqm ?? '—'} sqm · {r.bathroomCount ?? 1} bath
+                      </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setRateRoomId(r.id)}
-                      className="rounded-lg border border-[var(--color-brand-orange)] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand-orange)]"
-                    >
-                      Set rates
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingRoom(r)}
+                        className="rounded-lg border border-[var(--color-input-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)]"
+                      >
+                        Edit room
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRateRoomId(r.id)}
+                        className="rounded-lg border border-[var(--color-brand-orange)] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand-orange)]"
+                      >
+                        Set rates
+                      </button>
+                    </div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {r.ratePlans.map((rp) => (

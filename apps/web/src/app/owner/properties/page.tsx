@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { OwnerShell } from '../../../components/owner/OwnerShell';
 import { PropertyEditorForm } from '../../../components/owner/PropertyEditorForm';
+import { ApiError } from '../../../lib/api-client';
 import { useAuth } from '../../../lib/auth-store';
 import {
   fetchCatalogMeta,
@@ -20,6 +21,7 @@ export default function OwnerPropertiesPage() {
   const [editing, setEditing] = useState<OwnerPropertySummary | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const loadData = useCallback(async () => {
     if (!accessToken || user?.ownerStatus !== 'APPROVED') return;
@@ -44,11 +46,15 @@ export default function OwnerPropertiesPage() {
     if (!accessToken) return;
     setBusyId(propertyId);
     setError('');
+    setFieldErrors({});
     try {
       await submitOwnerProperty(propertyId, accessToken);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit property for review.');
+      if (err instanceof ApiError && err.fieldErrors) {
+        setFieldErrors(err.fieldErrors);
+      }
     } finally {
       setBusyId(null);
     }
@@ -59,7 +65,16 @@ export default function OwnerPropertiesPage() {
       <div className="space-y-5">
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
-            {error}
+            <p className="font-semibold">{error}</p>
+            {Object.keys(fieldErrors).length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+                {Object.entries(fieldErrors).map(([field, msg]) => (
+                  <li key={field}>
+                    <strong className="capitalize">{field}:</strong> {msg}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 

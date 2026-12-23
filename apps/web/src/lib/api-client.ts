@@ -59,6 +59,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly fieldErrors?: Record<string, string>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -77,14 +78,16 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   });
   if (!res.ok) {
     let msg = `API ${res.status}: ${path}`;
+    let fieldErrors: Record<string, string> | undefined;
     try {
-      const errBody = (await res.json()) as { message?: string | string[] };
+      const errBody = (await res.json()) as { message?: string | string[]; fieldErrors?: Record<string, string> };
       if (Array.isArray(errBody.message)) msg = errBody.message.join(', ');
       else if (errBody.message) msg = errBody.message;
+      fieldErrors = errBody.fieldErrors;
     } catch {
       // ignore json parse failure
     }
-    throw new ApiError(msg, res.status);
+    throw new ApiError(msg, res.status, fieldErrors);
   }
   return res.json() as Promise<T>;
 }
