@@ -4,7 +4,7 @@ import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
-import { AdminOpsService } from './admin-ops.service.js';
+import { AdminCatalogService } from './admin-catalog.service.js';
 import {
   AdminAmenityDto,
   AdminAreaDto,
@@ -19,7 +19,7 @@ import {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.ADMIN)
 export class AdminCatalogController {
-  constructor(private readonly ops: AdminOpsService) {}
+  constructor(private readonly ops: AdminCatalogService) {}
 
   @Get('coupons')
   listCoupons() {
