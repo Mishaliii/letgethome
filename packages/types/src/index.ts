@@ -98,6 +98,8 @@ export interface UserProfileResponse {
   id: string;
   email: string;
   name: string;
+  phone?: string | null;
+  referralCode?: string;
   role: UserRole;
   ownerStatus?: OwnerStatus;
 }
@@ -286,3 +288,4 @@ export interface ReferralMeResponse {
 export * from './notify.js';
 export * from './chatbot.js';
 export * from './social.js';
+export * from './account.js';

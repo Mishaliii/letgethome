@@ -1,8 +1,9 @@
 'use client';
 
-import { MapPin, Menu, X } from 'lucide-react';
+import { MapPin, Menu, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useAuth } from '../../lib/auth-store';
 
 const NAV_LINKS = [
   { href: '/stays', label: 'Stays' },
@@ -14,6 +15,7 @@ const NAV_LINKS = [
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, clearSession } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-divider)] bg-white">
@@ -54,12 +56,30 @@ export function Header() {
             List your property
           </Link>
 
-          <Link
-            href="/signin"
-            className="hidden min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-95 sm:inline-flex"
-          >
-            Sign in
-          </Link>
+          {user ? (
+            <div className="hidden items-center gap-2 sm:inline-flex">
+              <Link
+                href="/bookings"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--color-input-border)] px-3 py-2 text-sm font-medium text-[var(--color-ink)] hover:border-[var(--color-brand-orange)]"
+              >
+                My bookings
+              </Link>
+              <Link
+                href="/account"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--color-brand-orange)] px-3.5 py-2 text-sm font-semibold text-white hover:opacity-95"
+              >
+                <UserRound className="h-4 w-4" aria-hidden="true" />
+                <span>{user.name.split(' ')[0] || 'Account'}</span>
+              </Link>
+            </div>
+          ) : (
+            <Link
+              href="/signin"
+              className="hidden min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-95 sm:inline-flex"
+            >
+              Sign in
+            </Link>
+          )}
 
           <button
             type="button"
@@ -96,13 +116,42 @@ export function Header() {
             >
               List your property
             </Link>
-            <Link
-              href="/signin"
-              onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-orange)] hover:bg-[var(--color-cream-page)]"
-            >
-              Sign in
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  href="/bookings"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[44px] items-center rounded-lg px-2 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-cream-page)]"
+                >
+                  My bookings
+                </Link>
+                <Link
+                  href="/account"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-orange)] hover:bg-[var(--color-cream-page)]"
+                >
+                  Account &amp; Rewards
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSession();
+                    setMobileOpen(false);
+                  }}
+                  className="flex min-h-[44px] items-center rounded-lg px-2 text-left text-sm font-medium text-[var(--color-ink-muted)] hover:bg-[var(--color-cream-page)]"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/signin"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-orange)] hover:bg-[var(--color-cream-page)]"
+              >
+                Sign in
+              </Link>
+            )}
           </div>
         </nav>
       )}

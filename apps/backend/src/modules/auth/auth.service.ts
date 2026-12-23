@@ -53,6 +53,8 @@ export class AuthService {
     id: string;
     email: string;
     name: string;
+    phone?: string | null;
+    referralCode?: string;
     role: string;
     ownerProfile?: { status: string } | null;
   }): UserProfileResponse {
@@ -60,6 +62,8 @@ export class AuthService {
       id: user.id,
       email: user.email,
       name: user.name,
+      phone: user.phone ?? null,
+      ...(user.referralCode ? { referralCode: user.referralCode } : {}),
       role: user.role as UserRole,
       ...(user.ownerProfile ? { ownerStatus: user.ownerProfile.status as OwnerStatus } : {}),
     };

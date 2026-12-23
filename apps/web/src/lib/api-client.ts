@@ -86,7 +86,7 @@ export interface PropertyDetailResponse {
   reviewSummary?: { averageRating: number; count: number };
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     credentials: 'include',

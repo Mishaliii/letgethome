@@ -2,6 +2,7 @@ import type { SearchStayItem } from '@letgethome/types';
 import { MapPin, Star } from 'lucide-react';
 import Link from 'next/link';
 import { DemoImage } from '../shared/DemoImage';
+import { SaveStayButton } from '../shared/SaveStayButton';
 
 interface StayResultCardProps {
   stay: SearchStayItem;
@@ -73,12 +74,15 @@ export function StayResultCard({ stay, mode, queryString }: StayResultCardProps)
               <span className="text-xs font-normal text-[var(--color-ink-muted)]">{unitLabel}</span>
             </p>
           </div>
-          <Link
-            href={detailHref}
-            className="inline-flex min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-5 text-sm font-semibold text-white hover:opacity-95"
-          >
-            Book now
-          </Link>
+          <div className="flex items-center gap-2">
+            <SaveStayButton propertyId={stay.id} />
+            <Link
+              href={detailHref}
+              className="inline-flex min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-5 text-sm font-semibold text-white hover:opacity-95"
+            >
+              Book now
+            </Link>
+          </div>
         </div>
       </div>
     </article>

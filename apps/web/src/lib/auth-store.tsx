@@ -2,12 +2,15 @@
 
 import type { AuthResponse, UserProfileResponse } from '@letgethome/types';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { logoutAuthSession } from './account-api';
 import { refreshAuthSession } from './api-client';
 
 interface AuthContextValue {
   accessToken: string | null;
   user: UserProfileResponse | null;
+  authReady: boolean;
   setSession: (auth: AuthResponse) => void;
+  updateUser: (user: UserProfileResponse) => void;
   clearSession: () => void;
 }
 
@@ -16,6 +19,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfileResponse | null>(null);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -27,6 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         // Not signed in yet
+      })
+      .finally(() => {
+        if (active) setAuthReady(true);
       });
     return () => {
       active = false;
@@ -36,15 +43,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setSession = useCallback((auth: AuthResponse) => {
     setAccessToken(auth.accessToken);
     setUser(auth.user);
+    setAuthReady(true);
+  }, []);
+
+  const updateUser = useCallback((nextUser: UserProfileResponse) => {
+    setUser(nextUser);
   }, []);
 
   const clearSession = useCallback(() => {
     setAccessToken(null);
     setUser(null);
+    void logoutAuthSession().catch(() => {
+      // Ignore logout network error during local cleanup
+    });
   }, []);
 
   return (
-    <AuthContext.Provider value={{ accessToken, user, setSession, clearSession }}>
+    <AuthContext.Provider value={{ accessToken, user, authReady, setSession, updateUser, clearSession }}>
       {children}
     </AuthContext.Provider>
   );
