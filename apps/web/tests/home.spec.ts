@@ -54,11 +54,11 @@ test('Home page renders live stays, transparent PNG logo/badge, callback form wi
     await expect(page.locator('footer').getByText('Sample photos for demo')).toBeVisible();
 
     await expect(page.getByText('Marina Residency Suite').first()).toBeVisible({ timeout: 15_000 });
-    const stayImgLoaded = await page
-      .locator('img[alt*="Marina Residency Suite"]')
-      .first()
-      .evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
-    expect(stayImgLoaded).toBe(true);
+    const stayImg = page.locator('img[alt*="Marina Residency Suite"]').first();
+    await stayImg.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => stayImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+      .toBe(true);
     const badge = page.locator('img[alt="Verified property"]').first();
     await expect(badge).toBeVisible();
     expect(await badge.getAttribute('src')).toBe('/brand/badge.png');

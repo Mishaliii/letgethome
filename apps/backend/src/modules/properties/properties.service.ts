@@ -222,4 +222,8 @@ export class PropertiesService {
   listPublicCollections() {
     return this.repo.listPublicCollections();
   }
+
+  getCatalogMeta() {
+    return this.repo.getCatalogMeta();
+  }
 }

@@ -1,0 +1,139 @@
+import type {
+  BookingStatus,
+  LedgerEntryType,
+  OwnerStatus,
+  PropertyStatus,
+  PropertyType,
+  RatePlanType,
+} from './index.js';
+
+export type DocumentStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
+export type PayoutStatus = 'PENDING' | 'PAID' | 'FAILED';
+
+export interface CatalogMetaResponse {
+  cities: Array<{ id: string; name: string; slug: string }>;
+  areas: Array<{ id: string; cityId: string; name: string; slug: string }>;
+  amenities: Array<{ id: string; code: string; label: string; icon: string }>;
+}
+
+export interface OwnerProfileDetailResponse {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  businessName: string;
+  status: OwnerStatus;
+  rejectionReason: string | null;
+  bankAccountJson: Record<string, string> | null;
+  approvedAt: string | null;
+}
+
+export interface OwnerDocumentItem {
+  id: string;
+  ownerId: string;
+  propertyId: string | null;
+  propertyName: string | null;
+  docType: string;
+  storageKey: string;
+  url: string;
+  status: DocumentStatus;
+  createdAt: string;
+}
+
+export interface OwnerBookingItem {
+  id: string;
+  referenceCode: string;
+  status: BookingStatus;
+  bookingType: RatePlanType;
+  startAt: string;
+  endAt: string;
+  totalAmountPaise: number;
+  commissionPaise: number;
+  guestName: string;
+  guestEmail: string;
+  propertyId: string;
+  propertyName: string;
+  roomName: string;
+}
+
+export interface OwnerLedgerEntryItem {
+  id: string;
+  bookingId: string | null;
+  bookingRef: string | null;
+  payoutId: string | null;
+  entryType: LedgerEntryType;
+  amountPaise: number;
+  description: string;
+  createdAt: string;
+}
+
+export interface OwnerPayoutItem {
+  id: string;
+  totalPaise: number;
+  status: PayoutStatus;
+  referenceNo: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface OwnerLedgerResponse {
+  netBalancePaise: number;
+  entries: OwnerLedgerEntryItem[];
+  payouts: OwnerPayoutItem[];
+}
+
+export interface OwnerReviewItem {
+  id: string;
+  bookingId: string;
+  propertyId: string;
+  propertyName: string;
+  guestName: string;
+  rating: number;
+  comment: string | null;
+  ownerReply: string | null;
+  ownerRepliedAt: string | null;
+  createdAt: string;
+}
+
+export interface OwnerPropertySummary {
+  id: string;
+  referenceCode: string;
+  name: string;
+  type: PropertyType;
+  description: string;
+  addressLine: string;
+  cityId: string;
+  areaId: string;
+  lat: number;
+  lng: number;
+  status: PropertyStatus;
+  verified: boolean;
+  rejectionReason: string | null;
+  checkinTime: string | null;
+  checkoutTime: string | null;
+  city: { id: string; name: string; slug: string };
+  area: { id: string; name: string; slug: string };
+  photos: Array<{ id: string; storageKey: string; url: string; isCover: boolean; sortOrder: number }>;
+  amenities: Array<{ amenityId: string; amenity: { id: string; code: string; label: string } }>;
+  rooms: Array<{
+    id: string;
+    name: string;
+    roomType: string;
+    maxGuests: number;
+    bedSummary: string;
+    bathSummary: string;
+    isActive: boolean;
+    photos: Array<{ id: string; url: string; isCover: boolean; sortOrder: number }>;
+    ratePlans: Array<{
+      id: string;
+      type: RatePlanType;
+      slotHours: number | null;
+      minHours: number | null;
+      pricePaise: number;
+      activeDays: number[];
+      isActive: boolean;
+    }>;
+    blocks: Array<{ id: string; startAt: string; endAt: string; reason: string | null }>;
+  }>;
+}

@@ -18,6 +18,11 @@ export class PublicPropertiesController {
     );
   }
 
+  @Get('properties/meta')
+  getMeta() {
+    return this.service.getCatalogMeta();
+  }
+
   @Get('properties/:slugOrId')
   getProperty(@Param('slugOrId') slugOrId: string) {
     return this.service.getPublicProperty(slugOrId);
