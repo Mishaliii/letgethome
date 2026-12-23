@@ -158,6 +158,10 @@ test('Owner panel: pending approval gate + approved owner adds property with pho
       `DELETE FROM otp_codes WHERE email = ANY($1::text[]) OR email LIKE 'pw-own-%'`,
       [[pendingEmail, approvedEmail]],
     );
+    await pool.query(
+      `DELETE FROM jobs WHERE payload::text LIKE $1 OR payload::text LIKE $2`,
+      [`%${pendingEmail}%`, `%${approvedEmail}%`],
+    );
     await pool.end();
   }
 });
