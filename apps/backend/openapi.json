@@ -1241,6 +1241,39 @@
         ]
       }
     },
+    "/api/v1/admin/properties/{id}/google-place": {
+      "patch": {
+        "operationId": "AdminController_confirmGooglePlace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmGooglePlaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/admin/dashboard": {
       "get": {
         "operationId": "AdminOpsController_getDashboard",
@@ -2825,6 +2858,29 @@
         ]
       }
     },
+    "/api/v1/properties/{slugOrId}/google-reviews": {
+      "get": {
+        "operationId": "ReviewsController_getGoogleReviews",
+        "parameters": [
+          {
+            "name": "slugOrId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Reviews"
+        ]
+      }
+    },
     "/api/v1/owner/reviews/{id}/reply": {
       "patch": {
         "operationId": "ReviewsController_ownerReply",
@@ -2848,6 +2904,20 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Reviews"
+        ]
+      }
+    },
+    "/api/v1/admin/reviews": {
+      "get": {
+        "operationId": "ReviewsController_listForAdmin",
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -3266,6 +3336,10 @@
         "properties": {}
       },
       "ConfirmStarClassDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ConfirmGooglePlaceDto": {
         "type": "object",
         "properties": {}
       },

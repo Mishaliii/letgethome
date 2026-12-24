@@ -58,6 +58,7 @@ export function PropertyEditorForm({
     yearOpened: editing?.yearOpened ? String(editing.yearOpened) : '',
     totalRooms: editing?.totalRooms ? String(editing.totalRooms) : '',
     starClass: editing?.starClass !== null && editing?.starClass !== undefined ? String(editing.starClass) : '',
+    googlePlaceId: editing?.googlePlaceId ?? '',
     about: editing?.about ?? '',
     languagesText: (editing?.languagesSpoken?.length ? editing.languagesSpoken : ['English', 'Malayalam']).join(', '),
     breakfastInr:
@@ -119,6 +120,7 @@ export function PropertyEditorForm({
         yearOpened: details.yearOpened.trim() ? Number(details.yearOpened) : null,
         totalRooms: details.totalRooms.trim() ? Number(details.totalRooms) : null,
         starClass: details.starClass !== '' ? Number(details.starClass) : null,
+        googlePlaceId: details.googlePlaceId.trim() || null,
         about: details.about.trim() || null,
         highlights: cleanHighlights,
         languagesSpoken,
@@ -229,6 +231,7 @@ export function PropertyEditorForm({
         value={details}
         onChange={(patch) => setDetails((prev) => ({ ...prev, ...patch }))}
         starClassConfirmed={editing?.starClassConfirmed}
+        googlePlaceIdConfirmed={editing?.googlePlaceIdConfirmed}
       />
 
       <PropertyHighlightsExtrasForm

@@ -50,6 +50,7 @@ export class CreatePropertyDto {
   @IsOptional() @IsString() @MaxLength(400) announcements?: string | null;
   @IsOptional() @IsString() @MaxLength(600) houseRules?: string | null;
   @IsOptional() @IsString() @MaxLength(600) policyNotes?: string | null;
+  @IsOptional() @IsString() @MaxLength(160) googlePlaceId?: string | null;
 }
 
 export class UpdatePropertyDto {
@@ -77,6 +78,7 @@ export class UpdatePropertyDto {
   @IsOptional() @IsString() @MaxLength(400) announcements?: string | null;
   @IsOptional() @IsString() @MaxLength(600) houseRules?: string | null;
   @IsOptional() @IsString() @MaxLength(600) policyNotes?: string | null;
+  @IsOptional() @IsString() @MaxLength(160) googlePlaceId?: string | null;
 }
 
 export class SetAmenitiesDto {

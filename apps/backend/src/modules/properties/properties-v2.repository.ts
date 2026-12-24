@@ -48,6 +48,12 @@ export function sanitizePropertyData(dto: CreatePropertyDto | UpdatePropertyDto)
     ...(dto.policyNotes !== undefined
       ? { policyNotes: dto.policyNotes ? sanitizePlainText(dto.policyNotes) : null }
       : {}),
+    ...(dto.googlePlaceId !== undefined
+      ? {
+          googlePlaceId: dto.googlePlaceId ? sanitizePlainText(dto.googlePlaceId).slice(0, 160) || null : null,
+          googlePlaceIdConfirmed: false,
+        }
+      : {}),
   };
 }
 

@@ -18,7 +18,9 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import type { PropertyReviewsResponse, ReviewItem } from '@letgethome/types';
+import type { AdminReviewItem, PropertyReviewsResponse, ReviewItem } from '@letgethome/types';
+import { sanitizePlainText } from '../../common/plain-text.util.js';
+import { AuditService } from '../audit/audit.service.js';
 import { ReviewsRepository } from './reviews.repository.js';
 
 export class CreateReviewDto {
@@ -31,7 +33,7 @@ export class CreateReviewDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) value?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) facilities?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) service?: number;
-  @IsOptional() @IsString() @MaxLength(1000) comment?: string;
+  @IsOptional() @IsString() @MaxLength(500) comment?: string;
 }
 
 export class QueryReviewsDto {
@@ -44,16 +46,20 @@ export class QueryReviewsDto {
 }
 
 export class OwnerReplyReviewDto {
-  @IsString() @MinLength(2) @MaxLength(1000) reply!: string;
+  @IsString() @MinLength(2) @MaxLength(500) reply!: string;
 }
 
 export class AdminReviewVisibilityDto {
   @IsBoolean() isHidden!: boolean;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
 }
 
 @Injectable()
 export class ReviewsService {
-  constructor(private readonly repo: ReviewsRepository) {}
+  constructor(
+    private readonly repo: ReviewsRepository,
+    private readonly audit: AuditService,
+  ) {}
 
   private toDto(row: {
     id: string;
@@ -71,6 +77,7 @@ export class ReviewsService {
     ownerReply: string | null;
     ownerRepliedAt: Date | null;
     isHidden: boolean;
+    hiddenReason: string | null;
     createdAt: Date;
     guest: { name: string };
     booking?: { bookingType?: string; startAt?: Date; endAt?: Date; room?: { roomType: string } };
@@ -108,6 +115,7 @@ export class ReviewsService {
       ownerReply: row.ownerReply,
       ownerRepliedAt: row.ownerRepliedAt ? row.ownerRepliedAt.toISOString() : null,
       isHidden: row.isHidden,
+      hiddenReason: row.hiddenReason,
       createdAt: row.createdAt.toISOString(),
     };
   }
@@ -125,19 +133,22 @@ export class ReviewsService {
       throw new ConflictException('You have already reviewed this booking');
     }
 
+    const cleanComment = dto.comment ? sanitizePlainText(dto.comment).slice(0, 500) : null;
+    const cleanTitle = dto.title ? sanitizePlainText(dto.title).slice(0, 120) : null;
+
     const row = await this.repo.createReview({
       bookingId: booking.id,
       propertyId: booking.room.propertyId,
       guestId,
       rating: dto.rating,
-      title: dto.title?.trim() || null,
+      title: cleanTitle || null,
       guestType: dto.guestType ?? null,
       cleanliness: dto.cleanliness ?? null,
       location: dto.location ?? null,
       value: dto.value ?? null,
       facilities: dto.facilities ?? null,
       service: dto.service ?? null,
-      comment: dto.comment?.trim() || null,
+      comment: cleanComment || null,
     });
     return this.toDto(row);
   }
@@ -176,14 +187,52 @@ export class ReviewsService {
     if (review.property.owner.userId !== ownerUserId) {
       throw new ForbiddenException('You do not own the property for this review');
     }
-    const updated = await this.repo.setOwnerReply(reviewId, dto.reply.trim());
+    if (review.ownerReply) {
+      throw new ConflictException('Owner reply has already been posted for this review');
+    }
+    const cleanReply = sanitizePlainText(dto.reply).slice(0, 500);
+    if (cleanReply.length < 2) {
+      throw new BadRequestException('Reply must be at least 2 characters');
+    }
+    const updated = await this.repo.setOwnerReply(reviewId, cleanReply);
     return this.toDto(updated);
   }
 
-  async adminSetVisibility(reviewId: string, isHidden: boolean): Promise<ReviewItem> {
+  async listForAdmin(): Promise<AdminReviewItem[]> {
+    const rows = await this.repo.listAllForAdmin();
+    return rows.map((row) => ({
+      ...this.toDto(row),
+      propertyName: row.property.name,
+      propertyRef: row.property.referenceCode,
+    }));
+  }
+
+  async adminSetVisibility(
+    adminUserId: string,
+    reviewId: string,
+    isHidden: boolean,
+    reason?: string,
+  ): Promise<ReviewItem> {
     const review = await this.repo.findReviewWithOwner(reviewId);
     if (!review) throw new NotFoundException('Review not found');
-    const updated = await this.repo.setHidden(reviewId, isHidden);
+
+    const cleanReason = reason ? sanitizePlainText(reason).slice(0, 300) : null;
+    if (isHidden && (!cleanReason || cleanReason.length < 3)) {
+      throw new BadRequestException('A moderation reason (at least 3 characters) is required when hiding a review');
+    }
+
+    const updated = await this.repo.setHidden(reviewId, isHidden, isHidden ? cleanReason : null);
+    const hasActor = await this.repo.userExists(adminUserId);
+    await this.audit.record({
+      actorId: hasActor ? adminUserId : undefined,
+      action: isHidden ? 'REVIEW_HIDDEN' : 'REVIEW_UNHIDDEN',
+      entityType: 'review',
+      entityId: reviewId,
+      metadata: {
+        propertyId: review.propertyId,
+        reason: isHidden ? cleanReason : null,
+      },
+    });
     return this.toDto(updated);
   }
 }

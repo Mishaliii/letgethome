@@ -7,6 +7,7 @@ export interface PropertyDetailsState {
   yearOpened: string;
   totalRooms: string;
   starClass: string;
+  googlePlaceId: string;
   about: string;
   languagesText: string;
   breakfastInr: string;
@@ -20,9 +21,15 @@ interface PropertyDetailsFieldsProps {
   value: PropertyDetailsState;
   onChange: (patch: Partial<PropertyDetailsState>) => void;
   starClassConfirmed?: boolean;
+  googlePlaceIdConfirmed?: boolean;
 }
 
-export function PropertyDetailsFields({ value, onChange, starClassConfirmed }: PropertyDetailsFieldsProps) {
+export function PropertyDetailsFields({
+  value,
+  onChange,
+  starClassConfirmed,
+  googlePlaceIdConfirmed,
+}: PropertyDetailsFieldsProps) {
   return (
     <div className="space-y-4 rounded-xl border border-[var(--color-card-border)] bg-white p-4">
       <p className="text-xs font-bold uppercase text-[var(--color-ink-muted)]">Property specs &amp; policies</p>
@@ -183,6 +190,20 @@ export function PropertyDetailsFields({ value, onChange, starClassConfirmed }: P
           />
         </label>
       </div>
+
+      <label className="block text-xs">
+        <span className="mb-1 block font-medium">
+          Google Place ID (optional · {googlePlaceIdConfirmed ? 'Admin confirmed' : 'Shown after admin confirmation'})
+        </span>
+        <input
+          type="text"
+          aria-label="Google Place ID"
+          value={value.googlePlaceId}
+          onChange={(e) => onChange({ googlePlaceId: e.target.value })}
+          placeholder="e.g. ChIJN1t_tDeuEmsRUsoyG83frY4"
+          className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm"
+        />
+      </label>
     </div>
   );
 }

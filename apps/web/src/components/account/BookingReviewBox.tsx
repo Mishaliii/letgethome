@@ -11,6 +11,58 @@ interface BookingReviewBoxProps {
   onSubmitted: (review: { id: string; rating: number; comment: string | null }) => void;
 }
 
+type GuestTypeOption = 'solo' | 'couple' | 'family' | 'group' | 'business';
+
+const SUB_CATEGORIES = [
+  { key: 'cleanliness', label: 'Cleanliness' },
+  { key: 'location', label: 'Location' },
+  { key: 'value', label: 'Value' },
+  { key: 'facilities', label: 'Facilities' },
+  { key: 'service', label: 'Service' },
+] as const;
+
+type SubCategoryKey = (typeof SUB_CATEGORIES)[number]['key'];
+
+function StarRow({
+  label,
+  value,
+  onChange,
+  namePrefix,
+}: {
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+  namePrefix: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-xs font-semibold text-[var(--color-ink)]">{label}</span>
+      <div className="flex items-center gap-1" role="group" aria-label={`${label} rating`}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onChange(n)}
+            aria-label={`${namePrefix} ${n} ${n === 1 ? 'star' : 'stars'}`}
+            aria-pressed={value >= n}
+            className="rounded p-1 transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-orange)]"
+          >
+            <Star
+              className={`h-4 w-4 ${
+                value >= n
+                  ? 'fill-[var(--color-brand-orange)] text-[var(--color-brand-orange)]'
+                  : 'text-neutral-300'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        ))}
+        <span className="ml-1 w-6 text-right text-xs font-bold text-[var(--color-ink)]">{value}/5</span>
+      </div>
+    </div>
+  );
+}
+
 export function BookingReviewBox({
   bookingId,
   existingReview,
@@ -18,13 +70,21 @@ export function BookingReviewBox({
   onSubmitted,
 }: BookingReviewBoxProps) {
   const [rating, setRating] = useState(5);
+  const [guestType, setGuestType] = useState<GuestTypeOption>('couple');
+  const [subs, setSubs] = useState<Record<SubCategoryKey, number>>({
+    cleanliness: 5,
+    location: 5,
+    value: 5,
+    facilities: 5,
+    service: 5,
+  });
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   if (existingReview) {
     return (
-      <div className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
+      <div id="review" className="scroll-mt-24 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
         <h2 className="text-base font-bold text-[var(--color-ink)]">Your review</h2>
         <div className="mt-2 flex items-center gap-1 text-[var(--color-brand-orange)]">
           {Array.from({ length: existingReview.rating }).map((_, i) => (
@@ -45,7 +105,17 @@ export function BookingReviewBox({
     setSubmitting(true);
     try {
       const created = await submitBookingReview(
-        { bookingId, rating, comment: comment.trim() || undefined },
+        {
+          bookingId,
+          rating,
+          guestType,
+          cleanliness: subs.cleanliness,
+          location: subs.location,
+          value: subs.value,
+          facilities: subs.facilities,
+          service: subs.service,
+          comment: comment.trim() || undefined,
+        },
         accessToken,
       );
       onSubmitted({ id: created.id, rating: created.rating, comment: created.comment });
@@ -58,39 +128,63 @@ export function BookingReviewBox({
 
   return (
     <form
+      id="review"
       onSubmit={handleSubmit}
-      className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5"
+      className="scroll-mt-24 space-y-4 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5"
     >
-      <h2 className="text-base font-bold text-[var(--color-ink)]">Write a review</h2>
-      <p className="text-xs text-[var(--color-ink-muted)]">
-        Share your stay experience to help fellow guests.
-      </p>
-      <div className="flex items-center gap-2">
-        <label htmlFor="review-rating" className="text-xs font-semibold text-[var(--color-ink)]">
-          Rating
+      <div>
+        <h2 className="text-base font-bold text-[var(--color-ink)]">Rate your stay</h2>
+        <p className="text-xs text-[var(--color-ink-muted)]">
+          Share your stay experience to help fellow guests. Plain text only (up to 500 characters).
+        </p>
+      </div>
+
+      <div className="space-y-2 rounded-lg border border-[var(--color-card-border)] bg-white p-3.5">
+        <StarRow label="Overall rating" value={rating} onChange={setRating} namePrefix="Overall" />
+        <div className="border-t border-[var(--color-divider)] pt-2 space-y-1.5">
+          {SUB_CATEGORIES.map((sub) => (
+            <StarRow
+              key={sub.key}
+              label={sub.label}
+              value={subs[sub.key]}
+              onChange={(val) => setSubs((prev) => ({ ...prev, [sub.key]: val }))}
+              namePrefix={sub.label}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="review-guest-type" className="text-xs font-semibold text-[var(--color-ink)]">
+          Trip type
         </label>
         <select
-          id="review-rating"
-          value={rating}
-          onChange={(e) => setRating(Number(e.target.value))}
-          className="min-h-[40px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+          id="review-guest-type"
+          value={guestType}
+          onChange={(e) => setGuestType(e.target.value as GuestTypeOption)}
+          className="min-h-[38px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-xs font-medium"
         >
-          {[5, 4, 3, 2, 1].map((n) => (
-            <option key={n} value={n}>
-              {n} {n === 1 ? 'star' : 'stars'}
-            </option>
-          ))}
+          <option value="couple">Couple</option>
+          <option value="family">Family</option>
+          <option value="solo">Solo</option>
+          <option value="business">Business</option>
+          <option value="group">Group</option>
         </select>
       </div>
-      <textarea
-        rows={3}
-        maxLength={1000}
-        value={comment}
-        onChange={(e) => setComment(e.target.value)}
-        placeholder="How was the room, cleanliness, and check-in?"
-        aria-label="Review comment"
-        className="w-full rounded-lg border border-[var(--color-input-border)] bg-white p-3 text-sm"
-      />
+
+      <div>
+        <textarea
+          rows={3}
+          maxLength={500}
+          value={comment}
+          onChange={(e) => setComment(e.target.value.slice(0, 500))}
+          placeholder="How was the room, cleanliness, location, and service?"
+          aria-label="Review comment"
+          className="w-full rounded-lg border border-[var(--color-input-border)] bg-white p-3 text-sm"
+        />
+        <p className="mt-1 text-right text-[11px] text-[var(--color-ink-muted)]">{comment.length} / 500</p>
+      </div>
+
       {error && <p className="text-xs font-medium text-red-600" role="alert">{error}</p>}
       <button
         type="submit"

@@ -53,6 +53,14 @@ export class ReviewsRepository {
     return prop?.id ?? null;
   }
 
+  async findPropertyGooglePlace(slugOrId: string) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
+    return this.prisma.client.property.findFirst({
+      where: isUuid ? { id: slugOrId } : { referenceCode: { equals: slugOrId, mode: 'insensitive' } },
+      select: { id: true, googlePlaceId: true, googlePlaceIdConfirmed: true },
+    });
+  }
+
   async listVisibleByPropertyFiltered(
     propertyId: string,
     opts: { guestType?: string; roomType?: string; topic?: string; sort?: string; page: number; limit: number },
@@ -110,6 +118,22 @@ export class ReviewsRepository {
     });
   }
 
+  listAllForAdmin() {
+    return this.prisma.client.review.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: {
+        ...this.bookingInclude,
+        property: { select: { name: true, referenceCode: true } },
+      },
+    });
+  }
+
+  async userExists(userId: string): Promise<boolean> {
+    const row = await this.prisma.client.user.findUnique({ where: { id: userId }, select: { id: true } });
+    return Boolean(row);
+  }
+
   setOwnerReply(id: string, ownerReply: string) {
     return this.prisma.client.review.update({
       where: { id },
@@ -118,10 +142,10 @@ export class ReviewsRepository {
     });
   }
 
-  setHidden(id: string, isHidden: boolean) {
+  setHidden(id: string, isHidden: boolean, hiddenReason: string | null) {
     return this.prisma.client.review.update({
       where: { id },
-      data: { isHidden },
+      data: { isHidden, hiddenReason },
       include: this.bookingInclude,
     });
   }

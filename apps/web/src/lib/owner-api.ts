@@ -1,12 +1,9 @@
 import type {
   AuthResponse,
   CatalogMetaResponse,
-  OwnerBookingItem,
   OwnerDocumentItem,
-  OwnerLedgerResponse,
   OwnerProfileDetailResponse,
   OwnerPropertySummary,
-  OwnerReviewItem,
   PropertyType,
   RatePlanType,
   UploadedFileResponse,
@@ -14,6 +11,15 @@ import type {
 import { API_BASE, ApiError, apiFetch, fetchCatalogMeta } from './api-client';
 
 export { fetchCatalogMeta };
+export {
+  completeOwnerBooking,
+  createRoomBlock,
+  deleteRoomBlock,
+  fetchOwnerBookings,
+  fetchOwnerLedger,
+  fetchOwnerReviews,
+  replyOwnerReview,
+} from './owner-ops-api';
 
 function authHeaders(accessToken: string) {
   return { Authorization: `Bearer ${accessToken}` };
@@ -112,6 +118,7 @@ export interface OwnerPropertyWritePayload {
   checkinTime?: string;
   checkoutTime?: string;
   starClass?: number | null;
+  googlePlaceId?: string | null;
   bedrooms?: number;
   bathrooms?: number;
   areaSqft?: number;
@@ -270,57 +277,5 @@ export function setRoomRatePlans(
     method: 'PUT',
     headers: authHeaders(accessToken),
     body: JSON.stringify({ plans }),
-  });
-}
-
-export function createRoomBlock(
-  roomId: string,
-  payload: { startAt: string; endAt: string; reason?: string },
-  accessToken: string,
-) {
-  return apiFetch(`/owner/rooms/${encodeURIComponent(roomId)}/blocks`, {
-    method: 'POST',
-    headers: authHeaders(accessToken),
-    body: JSON.stringify(payload),
-  });
-}
-
-export function deleteRoomBlock(blockId: string, accessToken: string) {
-  return apiFetch(`/owner/blocks/${encodeURIComponent(blockId)}`, {
-    method: 'DELETE',
-    headers: authHeaders(accessToken),
-  });
-}
-
-export function fetchOwnerBookings(accessToken: string) {
-  return apiFetch<OwnerBookingItem[]>('/owner/bookings', {
-    headers: authHeaders(accessToken),
-  });
-}
-
-export function completeOwnerBooking(bookingId: string, accessToken: string) {
-  return apiFetch(`/bookings/${encodeURIComponent(bookingId)}/complete`, {
-    method: 'POST',
-    headers: authHeaders(accessToken),
-  });
-}
-
-export function fetchOwnerLedger(accessToken: string) {
-  return apiFetch<OwnerLedgerResponse>('/owner/ledger', {
-    headers: authHeaders(accessToken),
-  });
-}
-
-export function fetchOwnerReviews(accessToken: string) {
-  return apiFetch<OwnerReviewItem[]>('/owner/reviews', {
-    headers: authHeaders(accessToken),
-  });
-}
-
-export function replyOwnerReview(reviewId: string, reply: string, accessToken: string) {
-  return apiFetch(`/owner/reviews/${encodeURIComponent(reviewId)}/reply`, {
-    method: 'PATCH',
-    headers: authHeaders(accessToken),
-    body: JSON.stringify({ reply }),
   });
 }

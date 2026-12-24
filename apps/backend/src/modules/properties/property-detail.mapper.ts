@@ -24,6 +24,8 @@ export function formatPublicPropertyDetail(
     verified: boolean;
     starClass: number | null;
     starClassConfirmed: boolean;
+    googlePlaceId?: string | null;
+    googlePlaceIdConfirmed?: boolean;
     bedrooms: number;
     bathrooms: number;
     areaSqft: number;
@@ -76,7 +78,17 @@ export function formatPublicPropertyDetail(
   ownerReviewCount: number,
   otherOwnerProperties: PropertySummaryResponse[] = [],
 ) {
-  const { reviews, starClassConfirmed, starClass, owner, amenities, ...rest } = property;
+  const {
+    reviews,
+    starClassConfirmed,
+    starClass,
+    googlePlaceIdConfirmed,
+    googlePlaceId,
+    owner,
+    amenities,
+    ...rest
+  } = property;
+  const confirmedPlaceId = googlePlaceIdConfirmed && googlePlaceId ? googlePlaceId : null;
   const amenityItems: StayAmenityItem[] = amenities.map((a) => ({
     code: a.amenity.code,
     label: a.amenity.label,
@@ -91,6 +103,10 @@ export function formatPublicPropertyDetail(
   return {
     ...rest,
     starClass: starClassConfirmed && typeof starClass === 'number' ? starClass : null,
+    googlePlaceId: confirmedPlaceId,
+    googleMapsUrl: confirmedPlaceId
+      ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(confirmedPlaceId)}`
+      : null,
     highlights,
     amenities: amenities.map((a) => ({
       amenity: { id: a.amenity.id, code: a.amenity.code, label: a.amenity.label, icon: a.amenity.icon, category: a.amenity.category },

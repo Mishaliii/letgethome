@@ -91,6 +91,7 @@ describe('S09: Reviews, Saved Stays, Recently Viewed & Collections', () => {
   afterAll(async () => {
     try {
       if (createdReviewIds.length > 0) {
+        await prisma.client.auditLog.deleteMany({ where: { entityId: { in: createdReviewIds } } });
         await prisma.client.review.deleteMany({ where: { id: { in: createdReviewIds } } });
       }
       if (createdBookingIds.length > 0) {
@@ -209,7 +210,7 @@ describe('S09: Reviews, Saved Stays, Recently Viewed & Collections', () => {
     await request(app.getHttpServer())
       .patch(`/api/v1/admin/reviews/${revRes.body.id}/visibility`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ isHidden: true })
+      .send({ isHidden: true, reason: 'Moderation test check' })
       .expect(200);
 
     const hiddenList = await request(app.getHttpServer()).get(`/api/v1/properties/${propId}/reviews`).expect(200);

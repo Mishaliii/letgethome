@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AdminRepository } from './admin.repository.js';
 
@@ -74,6 +75,33 @@ export class AdminService {
       entityType: 'Property',
       entityId: propertyId,
       metadata: { starClass: updated.starClass, confirmed },
+    });
+    return updated;
+  }
+
+  async setGooglePlace(
+    adminUserId: string,
+    propertyId: string,
+    googlePlaceId: string | null | undefined,
+    confirmed: boolean,
+  ) {
+    const prop = await this.repo.findPropertyById(propertyId);
+    if (!prop) throw new NotFoundException('Property not found');
+    const sanitized =
+      googlePlaceId === undefined
+        ? undefined
+        : googlePlaceId
+          ? sanitizePlainText(googlePlaceId).slice(0, 160) || null
+          : null;
+    const effectiveId = sanitized !== undefined ? sanitized : prop.googlePlaceId;
+    const effectiveConfirmed = Boolean(confirmed && effectiveId);
+    const updated = await this.repo.setPropertyGooglePlace(propertyId, sanitized, effectiveConfirmed);
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'PROPERTY_GOOGLE_PLACE_UPDATED',
+      entityType: 'Property',
+      entityId: propertyId,
+      metadata: { googlePlaceId: updated.googlePlaceId, confirmed: updated.googlePlaceIdConfirmed },
     });
     return updated;
   }

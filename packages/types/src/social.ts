@@ -27,7 +27,32 @@ export interface ReviewItem {
   ownerReply: string | null;
   ownerRepliedAt: string | null;
   isHidden: boolean;
+  hiddenReason?: string | null;
   createdAt: string;
+}
+
+export interface AdminReviewItem extends ReviewItem {
+  propertyName: string;
+  propertyRef: string;
+}
+
+export interface GoogleReviewItem {
+  authorName: string;
+  rating: number;
+  text: string;
+  relativeTimeDescription: string;
+  publishTime?: string | null;
+}
+
+export interface GoogleReviewsResponse {
+  enabled: boolean;
+  hasLiveStats: boolean;
+  placeId: string | null;
+  googleMapsUrl: string | null;
+  rating: number | null;
+  totalReviews: number;
+  reviews: GoogleReviewItem[];
+  attribution: string;
 }
 
 export interface PropertyReviewsResponse {

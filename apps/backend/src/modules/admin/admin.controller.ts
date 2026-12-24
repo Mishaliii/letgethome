@@ -5,7 +5,13 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { AdminService } from './admin.service.js';
-import { ConfirmStarClassDto, RejectReasonDto, VerifyDocumentDto, VerifyPropertyDto } from './dto/admin.dto.js';
+import {
+  ConfirmGooglePlaceDto,
+  ConfirmStarClassDto,
+  RejectReasonDto,
+  VerifyDocumentDto,
+  VerifyPropertyDto,
+} from './dto/admin.dto.js';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -66,5 +72,14 @@ export class AdminController {
     @Body() dto: ConfirmStarClassDto,
   ) {
     return this.service.setStarClass(admin.userId, id, dto.starClass, dto.confirmed);
+  }
+
+  @Patch('properties/:id/google-place')
+  confirmGooglePlace(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: ConfirmGooglePlaceDto,
+  ) {
+    return this.service.setGooglePlace(admin.userId, id, dto.googlePlaceId, dto.confirmed);
   }
 }

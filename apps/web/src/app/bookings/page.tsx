@@ -135,12 +135,27 @@ export default function MyBookingsPage() {
                         <span>{new Date(b.endAt).toLocaleString()}</span>
                         <span className="ml-3 font-bold text-[var(--color-ink)]">{formatInr(b.totalAmountPaise)}</span>
                       </div>
-                      <Link
-                        href={`/bookings/${b.id}`}
-                        className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 text-xs font-semibold text-white"
-                      >
-                        Manage booking
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {b.status === 'COMPLETED' && !b.review && (
+                          <Link
+                            href={`/bookings/${b.id}#review`}
+                            className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--color-brand-orange)] bg-white px-4 text-xs font-semibold text-[var(--color-brand-orange)] hover:bg-[var(--color-cream-page)]"
+                          >
+                            Rate your stay
+                          </Link>
+                        )}
+                        {b.status === 'COMPLETED' && b.review && (
+                          <span className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--color-cream-chip)] px-3 text-xs font-bold text-[var(--color-ink)]">
+                            Rated {b.review.rating}/5
+                          </span>
+                        )}
+                        <Link
+                          href={`/bookings/${b.id}`}
+                          className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 text-xs font-semibold text-white"
+                        >
+                          Manage booking
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </article>

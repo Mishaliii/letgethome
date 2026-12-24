@@ -84,6 +84,19 @@ export function setAdminPropertyStarClass(
   });
 }
 
+export function setAdminPropertyGooglePlace(
+  propertyId: string,
+  googlePlaceId: string | null,
+  confirmed: boolean,
+  token: string,
+) {
+  return apiFetch(`/admin/properties/${encodeURIComponent(propertyId)}/google-place`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify({ googlePlaceId, confirmed }),
+  });
+}
+
 export function fetchAdminBookings(token: string, status?: string) {
   const qs = status ? `?status=${encodeURIComponent(status)}` : '';
   return apiFetch<AdminBookingListItem[]>(`/admin/bookings${qs}`, { headers: authHeaders(token) });

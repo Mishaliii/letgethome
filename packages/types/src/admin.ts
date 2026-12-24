@@ -39,6 +39,8 @@ export interface AdminPropertyListItem {
   verified: boolean;
   starClass: number | null;
   starClassConfirmed: boolean;
+  googlePlaceId?: string | null;
+  googlePlaceIdConfirmed?: boolean;
   rejectionReason: string | null;
   city: { id: string; name: string; slug: string };
   area: { id: string; name: string; slug: string };

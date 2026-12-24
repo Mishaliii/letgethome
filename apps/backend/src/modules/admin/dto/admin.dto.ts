@@ -1,4 +1,4 @@
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class RejectReasonDto {
   @IsString()
@@ -22,6 +22,16 @@ export class ConfirmStarClassDto {
   @Min(0)
   @Max(5)
   starClass?: number | null;
+
+  @IsBoolean()
+  confirmed!: boolean;
+}
+
+export class ConfirmGooglePlaceDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  googlePlaceId?: string | null;
 
   @IsBoolean()
   confirmed!: boolean;
