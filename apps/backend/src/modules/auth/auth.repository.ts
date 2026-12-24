@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import crypto from 'node:crypto';
 import type { UserRole } from '@letgethome/types';
+import { OtpPurpose } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 @Injectable()
@@ -19,15 +20,32 @@ export class AuthRepository {
     });
   }
 
-  createOtp(email: string, codeHash: string, requestIp: string, expiresAt: Date) {
-    return this.prisma.client.otpCode.create({
-      data: { email, codeHash, requestIp, expiresAt },
+  findLatestOtpByEmail(email: string) {
+    return this.prisma.client.otpCode.findFirst({
+      where: { email },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
-  findLatestActiveOtp(email: string) {
+  createOtp(
+    email: string,
+    codeHash: string,
+    requestIp: string,
+    expiresAt: Date,
+    purpose: OtpPurpose = OtpPurpose.LOGIN,
+  ) {
+    return this.prisma.client.otpCode.create({
+      data: { email, codeHash, requestIp, expiresAt, purpose },
+    });
+  }
+
+  deleteOtpById(id: string) {
+    return this.prisma.client.otpCode.delete({ where: { id } }).catch(() => null);
+  }
+
+  findLatestActiveOtp(email: string, purposes: OtpPurpose[] = [OtpPurpose.LOGIN, OtpPurpose.SIGNUP]) {
     return this.prisma.client.otpCode.findFirst({
-      where: { email, consumedAt: null },
+      where: { email, consumedAt: null, purpose: { in: purposes } },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -46,6 +64,13 @@ export class AuthRepository {
     });
   }
 
+  findUserByEmail(email: string) {
+    return this.prisma.client.user.findUnique({
+      where: { email },
+      include: { ownerProfile: true },
+    });
+  }
+
   async upsertUserForLogin(
     email: string,
     requestedRole?: UserRole.GUEST | UserRole.OWNER,
@@ -56,6 +81,7 @@ export class AuthRepository {
       where: { email },
       include: { ownerProfile: true },
     });
+    const now = new Date();
 
     if (existing) {
       if (requestedRole === 'OWNER' && existing.role === 'GUEST' && !existing.ownerProfile) {
@@ -63,6 +89,7 @@ export class AuthRepository {
           where: { id: existing.id },
           data: {
             role: 'OWNER',
+            emailVerifiedAt: existing.emailVerifiedAt ?? now,
             ownerProfile: {
               create: {
                 businessName: businessName ?? `${existing.name}'s Stays`,
@@ -70,6 +97,13 @@ export class AuthRepository {
               },
             },
           },
+          include: { ownerProfile: true },
+        });
+      }
+      if (!existing.emailVerifiedAt) {
+        return this.prisma.client.user.update({
+          where: { id: existing.id },
+          data: { emailVerifiedAt: now },
           include: { ownerProfile: true },
         });
       }
@@ -85,6 +119,7 @@ export class AuthRepository {
         email,
         name: displayName,
         role,
+        emailVerifiedAt: now,
         referralCode,
         ...(role === 'OWNER'
           ? {
@@ -113,6 +148,22 @@ export class AuthRepository {
       where: { id },
       data,
       include: { ownerProfile: true },
+    });
+  }
+
+  async updateUserPasswordAndRevokeTokens(userId: string, passwordHash: string) {
+    const now = new Date();
+    return this.prisma.client.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash, passwordChangedAt: now, emailVerifiedAt: now },
+        include: { ownerProfile: true },
+      });
+      await tx.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      return user;
     });
   }
 

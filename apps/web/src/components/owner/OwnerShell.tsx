@@ -13,10 +13,9 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
-import { requestOtp } from '../../lib/api-client';
+import type { ReactNode } from 'react';
 import { useAuth } from '../../lib/auth-store';
-import { verifyOwnerOtp } from '../../lib/owner-api';
+import { PortalAuthForm } from '../auth/PortalAuthForm';
 
 const OWNER_TABS = [
   { href: '/owner', label: 'Dashboard', icon: LayoutDashboard },
@@ -42,51 +41,7 @@ export function OwnerShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const { user, authReady, setSession } = useAuth();
-  const [name, setName] = useState('');
-  const [businessName, setBusinessName] = useState('');
-  const [email, setEmail] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [statusMsg, setStatusMsg] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function handleRequestOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      const res = await requestOtp(email);
-      setOtpSent(true);
-      setStatusMsg(
-        res.demoCode ? `Demo mode: your code is ${res.demoCode}` : `OTP sent to ${email}.`,
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send OTP.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleVerifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      const auth = await verifyOwnerOtp({
-        email,
-        code: otpCode,
-        ...(name.trim() ? { name: name.trim() } : {}),
-        ...(businessName.trim() ? { businessName: businessName.trim() } : {}),
-      });
-      setSession(auth);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid OTP.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { user, authReady } = useAuth();
 
   const isOwner = user?.role === 'OWNER';
   const isApproved = isOwner && user?.ownerStatus === 'APPROVED';
@@ -122,67 +77,16 @@ export function OwnerShell({
           <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
             {user
               ? 'You are signed in as a guest. Verify your email below to register or switch to your Owner partner account.'
-              : 'Sign in with your partner email OTP, or register a new property owner account.'}
+              : 'Sign in with your partner password or email OTP.'}
           </p>
-          <form onSubmit={handleRequestOtp} className="mt-4 space-y-3">
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Owner full name (new accounts)"
-              aria-label="Owner full name"
-              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm"
-            />
-            <input
-              type="text"
-              value={businessName}
-              onChange={(e) => setBusinessName(e.target.value)}
-              placeholder="Business or homestay name (new accounts)"
-              aria-label="Business name"
-              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm"
-            />
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="partner@example.com"
-              aria-label="Owner email"
-              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="min-h-[44px] w-full rounded-lg bg-[var(--color-dark-panel)] text-sm font-semibold text-white"
-            >
-              {otpSent ? 'Resend OTP' : 'Send partner OTP'}
-            </button>
-          </form>
-
-          {otpSent && (
-            <form onSubmit={handleVerifyOtp} className="mt-3 space-y-3">
-              <input
-                type="text"
-                required
-                minLength={6}
-                maxLength={6}
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                placeholder="6-digit OTP"
-                aria-label="Partner 6-digit OTP"
-                className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={busy}
-                className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white"
-              >
-                Verify &amp; Open Owner Panel
-              </button>
-            </form>
-          )}
-          {statusMsg && <p className="mt-3 text-xs font-medium text-[var(--color-ink)]">{statusMsg}</p>}
-          {error && <p className="mt-2 text-xs font-medium text-red-600" role="alert">{error}</p>}
+          <PortalAuthForm
+            role="OWNER"
+            emailPlaceholder="partner@example.com"
+            emailLabel="Owner email"
+            otpLabel="Partner 6-digit OTP"
+            otpSubmitLabel="Verify & Open Owner Panel"
+            passwordSubmitLabel="Sign in to Owner Panel"
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[230px_1fr]">

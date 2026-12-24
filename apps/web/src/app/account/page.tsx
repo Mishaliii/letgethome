@@ -4,6 +4,7 @@ import { Check, Copy } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AccountShell } from '../../components/account/AccountShell';
+import { PasswordSecurityCard } from '../../components/account/PasswordSecurityCard';
 import {
   applyReferralCode,
   fetchMyProfile,
@@ -228,6 +229,8 @@ export default function AccountProfilePage() {
           </form>
           {refMsg && <p className="text-xs font-medium text-[var(--color-ink)]">{refMsg}</p>}
         </div>
+
+        <PasswordSecurityCard />
       </div>
     </AccountShell>
   );

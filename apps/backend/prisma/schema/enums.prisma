@@ -124,3 +124,9 @@ enum JobStatus {
   DONE
   FAILED
 }
+
+enum OtpPurpose {
+  LOGIN
+  SIGNUP
+  PASSWORD_RESET
+}

@@ -1,0 +1,124 @@
+// Curated top-1000 common passwords and predictable sequences (all lowercase for O(1) lookup).
+const COMMON_PASSWORDS_LIST = `
+123456 123456789 12345678 12345 1234567 1234567890 1234 123123 111111 000000
+123456789a 123456a 12345678a 1234567a 1234567890a 1111111111 2222222222 3333333333
+4444444444 5555555555 6666666666 7777777777 8888888888 9999999999 0000000000 0123456789
+9876543210 1q2w3e4r5t 1q2w3e4r5t6y 1qaz2wsx3edc q1w2e3r4t5y qwert12345 qwerty1234
+qwerty12345 qwertyuiop qwertyuiop123 asdfghjkl1 asdfghjkl123 zxcvbnm123 password
+password1 password12 password123 password1234 password12345 password! password@123
+passw0rd123 p@ssword123 pass123456 admin12345 admin123456 administrator administrator1
+welcome123 welcome1234 welcome@123 letmein123 letmein1234 changeme12 changeme123
+iloveyou12 iloveyou123 sunshine12 princess12 football12 baseball12 monkey1234
+dragon1234 master12345 michael123 ashley1234 jessica123 charlie123 daniel1234
+anthony123 matthew123 jennifer12 basketball soccer1234 superman12 batman1234
+starwars12 pokemon123 naruto1234 liverpool1 arsenal123 chelsea123 barcelona1
+realmadrid cricket123 sachin1234 india12345 india@1234 bharat1234 kerala1234
+kochi12345 trivandrum kollam1234 bangalore1 chennai123 mumbai1234 delhi12345
+hyderabad1 pune123456 jaipur1234 kolkata123 letgethome letgethome1 letgethome123
+guest12345 owner12345 hotel12345 resort1234 villa12345 homestay12 booking123
+secret1234 secret12345 shadow1234 killer1234 hunter1234 buster1234 ginger1234
+george1234 peanut1234 tigger1234 summer1234 winter1234 spring1234 autumn1234
+lovely1234 flower1234 cookie1234 muffin1234 coffee1234 banana1234 orange1234
+purple1234 yellow1234 silver1234 golden1234 diamond123 freedom123 forever123
+heaven1234 angels1234 butterfly1 babygirl12 sweetie123 darling123 honey12345
+friend1234 family1234 mother1234 father1234 sister1234 brother123 cousin1234
+school1234 college123 university student123 teacher123 doctor1234 engineer12
+manager123 director12 office1234 company123 business12 startup123 project123
+testing123 tester1234 test123456 demo123456 sample1234 default123 account123
+system1234 server1234 database12 network123 internet12 computer12 laptop1234
+mobile1234 android123 iphone1234 samsung123 windows123 ubuntu1234 linux12345
+google1234 yahoo12345 amazon1234 facebook12 instagram1 twitter123 whatsapp12
+youtube123 netflix123 spotify123 linkedin12 github1234 paypal1234 stripe1234
+abc1234567 abcd123456 abcdef1234 abcdefgh12 qwerty1234 qazwsx1234 qazwsxedc1
+zaq12wsx3e 1qazxsw23e 123qweasd1 asdf123456 zxcv123456 poiuy12345 lkjhg12345
+mnbvc12345 12345qwert 123456789q 123456789z 0987654321 a123456789 b123456789
+c123456789 d123456789 e123456789 f123456789 g123456789 h123456789 i123456789
+j123456789 k123456789 l123456789 m123456789 n123456789 o123456789 p123456789
+q123456789 r123456789 s123456789 t123456789 u123456789 v123456789 w123456789
+x123456789 y123456789 z123456789 testuser12 guestuser1 adminuser1 owneruser1
+trustno123 fuckyou123 asshole123 bitch12345 shit123456 helloworld hello12345
+hello123456 hi12345678 hey1234567 good123456 great12345 happy12345 lucky12345
+smile12345 peace12345 dream12345 magic12345 power12345 energy1234 spirit1234
+nature1234 ocean12345 river12345 forest1234 mountain12 sunset1234 sunrise123
+moonlight1 starlight1 sunshine123 rainbow123 thunder123 lightning1 storm12345
+cloud12345 breeze1234 desert1234 island1234 beach12345 garden1234 palace1234
+castle1234 temple1234 church1234 mosque1234 planet1234 galaxy1234 universe12
+apollo1234 phoenix123 falcon1234 eagle12345 tiger12345 lion123456 panther123
+jaguar1234 leopard123 cheetah123 wolf123456 bear123456 panda12345 koala12345
+rabbit1234 turtle1234 dolphin123 whale123456 shark12345 cobra12345 viper12345
+sparrow123 pigeon1234 parrot1234 peacock123 elephant12 giraffe123 zebra12345
+monkey12345 donkey1234 horse12345 camel12345 puppy12345 kitty12345 kitten1234
+doggy12345 fluffy1234 buddy12345 rocky12345 lucky123456 max1234567 sam1234567
+alex123456 john123456 jane123456 david12345 sarah12345 emily12345 hannah1234
+olivia1234 sophia1234 isabella12 mia1234567 ava1234567 liam123456 noah123456
+ethan12345 mason12345 logan12345 lucas12345 jacob12345 william123 james12345
+robert1234 richard123 joseph1234 thomas1234 charles123 christopher patricia12
+linda12345 barbara123 elizabeth1 susan12345 margaret12 dorothy123 lisa123456
+nancy12345 karen12345 betty12345 helen12345 sandra1234 donna12345 carol12345
+ruth123456 sharon1234 michelle12 laura12345 kimberly12 deborah123 rahul12345
+rohit12345 amit123456 sumit12345 ankit12345 priya12345 pooja12345 neha123456
+anjali1234 kavita1234 sunita1234 anita12345 ramesh1234 suresh1234 mahesh1234
+rajesh1234 dinesh1234 ganesh1234 mukesh1234 naresh1234 deepak1234 vivek12345
+vikram1234 arjun12345 karan12345 varun12345 tarun12345 nikhil1234 akshay1234
+ajay123456 vijay12345 sanjay1234 manoj12345 vinod12345 ashok12345 prakash123
+pradeep123 sandeep123 kuldeep123 pankaj1234 neeraj1234 saurabh123 gaurav1234
+sachin12345 virat12345 dhoni12345 sharma1234 verma12345 gupta12345 singh12345
+kumar12345 patel12345 shah123456 mehta12345 joshi12345 nair123456 menon12345
+pillai1234 reddy12345 rao1234567 iyer123456 iyengar123 banerjee12 chatterjee
+mukherjee1 das1234567 roy1234567 sen1234567 khan123456 ali1234567 ahmed12345
+mohammed12 muhammad12 fatima1234 ayesha1234 zainab1234 hassan1234 hussain123
+mustafa123 ibrahim123 yusuf12345 bilal12345 omar123456 usman12345 hamza12345
+salman1234 amir123456 shahrukh12 akbar12345 ashraf1234 imran12345 irfan12345
+adnan12345 farhan1234 faisal1234 tariq12345 wasim12345 nadeem1234 shakeel123
+karthik123 siddharth1 abhishek12 harsh12345 harshit123 yash123456 pranav1234
+aditya1234 shivam1234 shubham123 mayank1234 mohit12345 rohan12345 aryan12345
+kabir12345 dev1234567 ananya1234 meera12345 kavya12345 diya123456 ishita1234
+shruti1234 swati12345 megha12345 nidhi12345 divya12345 shreya1234 sneha12345
+sakshi1234 komal12345 pallavi123 rashmi1234 preeti1234 jyoti12345 seema12345
+rekha12345 geeta12345 sita123456 radha12345 krishna123 shiva12345 ganesha123
+lakshmi123 saraswati1 durga12345 kali123456 hanuman123 omnamah123 saibaba123
+jesus12345 christ1234 mary123456 allah12345 godbless12 blessing12 prayer1234
+sunday1234 monday1234 tuesday123 wednesday1 thursday12 friday1234 saturday12
+january123 february12 march12345 april12345 may1234567 june123456 july123456
+august1234 september1 october123 november12 december12 spring2024 summer2024
+winter2024 autumn2024 spring2025 summer2025 winter2025 autumn2025 spring2026
+summer2026 winter2026 autumn2026 welcome2024 welcome2025 welcome2026 pass2024
+pass2025 pass2026 admin2024 admin2025 admin2026 india2024 india2025 india2026
+kerala2024 kerala2025 kerala2026 pass123456 pass@12345 user@12345 test@12345
+demo@12345 guest@1234 owner@1234 admin@1234 root123456 toor123456 oracle1234
+postgres12 mysql12345 mongodb123 redis12345 docker1234 kubernetes jenkins123
+ansible123 terraform1 aws1234567 azure12345 vercel1234 nextjs1234 nestjs1234
+prisma1234 react12345 node123456 javascript typescript python1234 java123456
+golang1234 rust123456 csharp1234 dotnet1234 flutter123 dart123456 swift12345
+kotlin1234 ruby123456 php1234567 html123456 css1234567 frontend12 backend123
+fullstack1 developer1 programmer coder12345 hacker1234 security12 cyber12345
+crypto1234 bitcoin123 ethereum12 blockchain finance123 banking123 money12345
+dollar1234 rupee12345 rupees1234 treasure12 goldmine12 silver1234 platinum12
+bronze1234 champion12 winner1234 victory123 success123 achieve123 inspire123
+believe123 courage123 strength12 wisdom1234 knowledge1 genius1234 smart12345
+clever1234 bright1234 brilliant1 awesome123 amazing123 fantastic1 wonderful1
+beautiful1 gorgeous1 handsome12 pretty1234 cute123456 sweet12345 angel12345
+devil12345 vampire123 zombie1234 ghost12345 monster123 wizard1234 knight1234
+warrior123 soldier123 ninja12345 samurai123 pirate1234 viking1234 spartans12
+gladiator1 legend1234 hero123456 villain123 titan12345 olympus123 atlas12345
+matrix1234 nexus12345 vertex1234 zenith1234 horizon123 summit1234 pinnacle12
+meridian12 equinox123 solstice12 eclipse123 comet12345 meteor1234 nebula1234
+cosmos1234 supernova1 quantum123 photon1234 electron12 proton1234 neutron123
+gravity123 velocity12 momentum12 spectrum12 prism12345 crystal123 emerald123
+sapphire12 ruby123456 pearl12345 topaz12345 amber12345 jade123456 opal123456
+cobalt1234 crimson123 scarlet123 violet1234 indigo1234 turquoise1 magenta123
+charcoal12 ivory12345 marble1234 granite123 velvet1234 silk123456 cotton1234
+leather123 denim12345 cashmere12 linen12345 bamboo1234 cedar12345 willow1234
+maple12345 oakwood123 redwood123 pinewood12 cypress123 jasmine123 orchid1234
+lotus12345 tulip12345 lily123456 daisy12345 sunflower1 marigold12 lavender12
+rosemary12 cinnamon12 cardamom12 saffron123 turmeric12 pepper1234 nutmeg1234
+vanilla123 chocolate1 caramel123 espresso12 cappuccino latte12345 mocha12345
+chai123456 masala1234 biryani123 dosa123456 idli123456 appam12345 sadya12345
+`;
+
+export const COMMON_PASSWORDS = new Set<string>(
+  COMMON_PASSWORDS_LIST.trim()
+    .split(/\s+/)
+    .map((w) => w.trim().toLowerCase())
+    .filter(Boolean),
+);

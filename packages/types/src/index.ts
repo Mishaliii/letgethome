@@ -86,12 +86,61 @@ export interface OtpRequestDto {
   email: string;
 }
 
+export interface OtpRequestResponse {
+  message: string;
+  expiresInMinutes: number;
+  retryAfterSeconds: number;
+  cooldownSeconds: number;
+  nextResendAt: string;
+  demoCode?: string;
+}
+
+export interface OtpStatusResponse {
+  email: string;
+  retryAfterSeconds: number;
+  cooldownSeconds: number;
+  nextResendAt: string | null;
+}
+
 export interface OtpVerifyDto {
   email: string;
   code: string;
   role?: UserRole.GUEST | UserRole.OWNER;
   name?: string;
   businessName?: string;
+}
+
+export interface SignupDto {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  referralCode?: string;
+  role?: UserRole.GUEST | UserRole.OWNER;
+  businessName?: string;
+}
+
+export interface LoginPasswordDto {
+  email: string;
+  password: string;
+}
+
+export interface ResetPasswordDto {
+  email: string;
+  code: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface SetPasswordDto {
+  password: string;
+  confirmPassword: string;
+}
+
+export interface ChangePasswordDto {
+  currentPassword: string;
+  password: string;
+  confirmPassword: string;
 }
 
 export interface UserProfileResponse {
@@ -102,6 +151,9 @@ export interface UserProfileResponse {
   referralCode?: string;
   role: UserRole;
   ownerStatus?: OwnerStatus;
+  hasPassword?: boolean;
+  needsPasswordSetup?: boolean;
+  emailVerified?: boolean;
 }
 
 export interface AuthResponse {

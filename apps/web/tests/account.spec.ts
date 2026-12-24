@@ -18,11 +18,13 @@ test('Account flow: OTP sign-in -> book & cancel with refund preview -> buy & re
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    // 1. Sign up / sign in via /signin with Email OTP
+    // 1. Sign up / sign in via /signin with Password + Email OTP
     await page.goto('/signin?mode=signup');
     await page.getByLabel('Full name').fill('Playwright Account Guest');
     await page.getByLabel('Email address').fill(testEmail);
-    await page.getByRole('button', { name: 'Send OTP' }).click();
+    await page.getByLabel('Password', { exact: true }).fill('PlaywrightPass2026!');
+    await page.getByLabel('Confirm password', { exact: true }).fill('PlaywrightPass2026!');
+    await page.getByRole('button', { name: 'Send verification code' }).click();
     await expect(page.getByLabel('6-digit OTP')).toBeVisible({ timeout: 15_000 });
 
     if (!pool || !process.env.JWT_SECRET) {
@@ -142,9 +144,11 @@ test('Account flow: OTP sign-in -> book & cancel with refund preview -> buy & re
           await pool.query('DELETE FROM idempotency_keys WHERE key LIKE $1', [`%${uid}%`]);
         }
         await pool.query('DELETE FROM wishlist WHERE user_id = ANY($1::uuid[])', [userIds]);
+        await pool.query('DELETE FROM audit_logs WHERE actor_id = ANY($1::uuid[])', [userIds]);
         await pool.query('DELETE FROM refresh_tokens WHERE user_id = ANY($1::uuid[])', [userIds]);
         await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [userIds]);
       }
+      await pool.query(`DELETE FROM pending_signups WHERE email = $1 OR email LIKE 'pw-acc-%'`, [testEmail]);
       await pool.query(`DELETE FROM otp_codes WHERE email = $1 OR email LIKE 'pw-acc-%'`, [testEmail]);
       await pool.end();
     }

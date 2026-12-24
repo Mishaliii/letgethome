@@ -43,6 +43,9 @@ export class UsersController {
       referralCode: user.referralCode,
       role: user.role as UserRole,
       ...(user.ownerProfile ? { ownerStatus: user.ownerProfile.status as OwnerStatus } : {}),
+      hasPassword: Boolean(user.passwordHash),
+      needsPasswordSetup: !user.passwordHash,
+      emailVerified: Boolean(user.emailVerifiedAt),
     };
   }
 
@@ -70,6 +73,9 @@ export class UsersController {
         referralCode: updated.referralCode,
         role: updated.role as UserRole,
         ...(updated.ownerProfile ? { ownerStatus: updated.ownerProfile.status as OwnerStatus } : {}),
+        hasPassword: Boolean(updated.passwordHash),
+        needsPasswordSetup: !updated.passwordHash,
+        emailVerified: Boolean(updated.emailVerifiedAt),
       };
     } catch (err: unknown) {
       if ((err as { code?: string })?.code === 'P2002') {

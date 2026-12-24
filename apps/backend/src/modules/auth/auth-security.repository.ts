@@ -1,0 +1,133 @@
+import { Injectable } from '@nestjs/common';
+import crypto from 'node:crypto';
+import type { UserRole } from '@letgethome/types';
+import { PrismaService } from '../../prisma/prisma.service.js';
+
+@Injectable()
+export class AuthSecurityRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  upsertPendingSignup(input: {
+    email: string;
+    name: string;
+    passwordHash: string;
+    role: UserRole.GUEST | UserRole.OWNER;
+    businessName?: string;
+    referralCode?: string;
+    expiresAt: Date;
+  }) {
+    return this.prisma.client.pendingSignup.upsert({
+      where: { email: input.email },
+      update: {
+        name: input.name,
+        passwordHash: input.passwordHash,
+        role: input.role,
+        businessName: input.businessName ?? null,
+        referralCode: input.referralCode ?? null,
+        expiresAt: input.expiresAt,
+      },
+      create: {
+        email: input.email,
+        name: input.name,
+        passwordHash: input.passwordHash,
+        role: input.role,
+        businessName: input.businessName ?? null,
+        referralCode: input.referralCode ?? null,
+        expiresAt: input.expiresAt,
+      },
+    });
+  }
+
+  async completePendingSignupVerification(email: string, otpId: string) {
+    return this.prisma.client.$transaction(async (tx) => {
+      const pending = await tx.pendingSignup.findUnique({ where: { email } });
+      await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } });
+      if (!pending || pending.expiresAt.getTime() <= Date.now()) {
+        return null;
+      }
+
+      const existing = await tx.user.findUnique({
+        where: { email },
+        include: { ownerProfile: true },
+      });
+      if (existing) {
+        await tx.pendingSignup.delete({ where: { email } });
+        return { user: existing, referralCode: null as string | null, created: false };
+      }
+
+      const referralCode = `LGH${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      const now = new Date();
+      const user = await tx.user.create({
+        data: {
+          email,
+          name: pending.name,
+          passwordHash: pending.passwordHash,
+          passwordChangedAt: now,
+          emailVerifiedAt: now,
+          role: pending.role,
+          referralCode,
+          ...(pending.role === 'OWNER'
+            ? {
+                ownerProfile: {
+                  create: {
+                    businessName: pending.businessName?.trim() || `${pending.name}'s Stays`,
+                    status: 'PENDING',
+                  },
+                },
+              }
+            : {}),
+        },
+        include: { ownerProfile: true },
+      });
+
+      await tx.pendingSignup.delete({ where: { email } });
+      return { user, referralCode: pending.referralCode, created: true };
+    });
+  }
+
+  findLoginAttempt(scopeKey: string) {
+    return this.prisma.client.loginAttempt.findUnique({ where: { scopeKey } });
+  }
+
+  async recordFailedLoginAttempt(
+    scopeKey: string,
+    threshold: number,
+    windowMs: number,
+    lockoutMs: number,
+  ) {
+    const now = new Date();
+    return this.prisma.client.$transaction(async (tx) => {
+      const existing = await tx.loginAttempt.findUnique({ where: { scopeKey } });
+      if (existing?.lockedUntil && existing.lockedUntil.getTime() > now.getTime()) {
+        return existing;
+      }
+
+      const expiredWindow =
+        !existing ||
+        now.getTime() - existing.windowStart.getTime() > windowMs ||
+        Boolean(existing.lockedUntil && existing.lockedUntil.getTime() <= now.getTime());
+
+      const nextCount = expiredWindow ? 1 : existing.failedCount + 1;
+      const lockedUntil = nextCount >= threshold ? new Date(now.getTime() + lockoutMs) : null;
+
+      return tx.loginAttempt.upsert({
+        where: { scopeKey },
+        update: {
+          failedCount: nextCount,
+          windowStart: expiredWindow ? now : existing.windowStart,
+          lockedUntil,
+        },
+        create: {
+          scopeKey,
+          failedCount: nextCount,
+          windowStart: now,
+          lockedUntil,
+        },
+      });
+    });
+  }
+
+  clearLoginAttempt(scopeKey: string) {
+    return this.prisma.client.loginAttempt.delete({ where: { scopeKey } }).catch(() => null);
+  }
+}

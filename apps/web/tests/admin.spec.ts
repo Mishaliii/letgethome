@@ -66,6 +66,7 @@ test('Admin panel: approve PENDING owner + PENDING_REVIEW property -> confirm st
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/admin');
     await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Email OTP' }).click();
     await page.getByLabel('Admin email').fill('admin@letgethome.com');
     await page.getByRole('button', { name: 'Send admin OTP' }).click();
     await expect(page.getByLabel('Admin 6-digit OTP')).toBeVisible({ timeout: 15_000 });
