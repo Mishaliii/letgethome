@@ -1,7 +1,8 @@
 'use client';
 
-import { ChevronRight, Copy, Mail, MapPin, PhoneCall, Share2, Star } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Copy, Mail, MapPin, PhoneCall, Share2, Star } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { PropertyDetailResponse } from '../../lib/api-client';
 import { SaveStayButton } from '../shared/SaveStayButton';
@@ -12,9 +13,12 @@ interface DetailHeaderBarProps {
 }
 
 export function DetailHeaderBar({ property }: DetailHeaderBarProps) {
+  const sp = useSearchParams();
   const { openCallbackModal } = useSupport();
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const backQs = sp.toString();
+  const backHref = backQs ? `/stays?${backQs}` : '/stays';
 
   useEffect(() => {
     if (!shareOpen) return;
@@ -43,17 +47,27 @@ export function DetailHeaderBar({ property }: DetailHeaderBarProps) {
 
   return (
     <div className="space-y-3">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-ink-muted)]">
-        <Link href="/" className="hover:text-[var(--color-brand-orange)]">Home</Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <Link href="/stays" className="hover:text-[var(--color-brand-orange)]">Kerala</Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <Link href={`/stays?city=${encodeURIComponent(property.city.slug)}`} className="hover:text-[var(--color-brand-orange)]">
-          {property.city.name}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href={backHref}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--color-card-border)] bg-white px-3 text-xs font-bold text-[var(--color-brand-orange)] hover:bg-[var(--color-cream-page)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to results</span>
         </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="font-semibold text-[var(--color-ink)]">{property.name}</span>
-      </nav>
+
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-ink-muted)]">
+          <Link href="/" className="hover:text-[var(--color-brand-orange)]">Home</Link>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <Link href="/stays" className="hover:text-[var(--color-brand-orange)]">Kerala</Link>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <Link href={`/stays?q=${encodeURIComponent(property.city.name)}`} className="hover:text-[var(--color-brand-orange)]">
+            {property.city.name}
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="font-semibold text-[var(--color-ink)]">{property.name}</span>
+        </nav>
+      </div>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>

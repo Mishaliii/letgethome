@@ -191,6 +191,14 @@ export function CheckoutClient() {
 
   return (
     <div className="lgh-container py-10">
+      <div className="mb-3">
+        <Link
+          href={`/stays/${encodeURIComponent(propertyId)}`}
+          className="text-xs font-bold text-[var(--color-brand-orange)] hover:underline"
+        >
+          ← Back to stay
+        </Link>
+      </div>
       <h1 className="text-2xl font-extrabold text-[var(--color-ink)]">Checkout</h1>
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

@@ -55,7 +55,8 @@ test('Detail V2: mosaic lightbox, sticky tabs, room filter, things to do, locati
     await expect(rateBtn).toHaveAttribute('aria-pressed', 'true');
 
     // 5. Things to do + Plan your journey -> prefilled Callback modal
-    await expect(page.getByRole('heading', { name: 'Things to do near the stay' })).toBeVisible();
+    await tabsNav.getByRole('button', { name: 'Things to do' }).click();
+    await expect(page.getByRole('button', { name: /Things to do & journey options/i })).toHaveAttribute('aria-expanded', 'true');
     await page.getByRole('button', { name: 'Enquire' }).first().click();
     const cbDialog = page.getByRole('dialog', { name: /Request a callback/i });
     await expect(cbDialog).toBeVisible();
@@ -66,10 +67,12 @@ test('Detail V2: mosaic lightbox, sticky tabs, room filter, things to do, locati
     await expect(cbDialog.getByText(/Callback request received/i)).toBeVisible({ timeout: 15_000 });
     await page.keyboard.press('Escape');
 
-    // 6. Full Amenities, Location (straight-line note), Policies & Reviews filters
-    await expect(page.getByRole('heading', { name: 'Amenities & facilities' })).toBeVisible();
+    // 6. Full Amenities (open by default), Location (open via sticky tab), Policies (open via sticky tab) & Reviews filters
+    await expect(page.getByText('All grouped amenities')).toBeVisible();
+    await tabsNav.getByRole('button', { name: 'Location' }).click();
     await expect(page.getByText('Note: straight-line distances')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Property policies' })).toBeVisible();
+    await tabsNav.getByRole('button', { name: 'Policies' }).click();
+    await expect(page.getByText('Stay rules & charges')).toBeVisible();
     await expect(page.getByText('What guests liked')).toBeVisible();
 
     await page.getByLabel('Filter reviews by guest type').selectOption('business');
@@ -103,6 +106,7 @@ test('Detail V2: mosaic lightbox, sticky tabs, room filter, things to do, locati
     await page.getByRole('button', { name: 'Verify & Create account' }).click();
     await page.waitForURL(/\/stays\/LGH-KOC-001/, { timeout: 15_000 });
 
+    await page.getByRole('navigation', { name: 'Property sections' }).getByRole('button', { name: 'Policies' }).click();
     const noteInput = page.locator('#private-stay-note');
     await expect(noteInput).toBeVisible({ timeout: 15_000 });
     await noteInput.fill('Need ground-floor quiet room near marina.');
@@ -110,6 +114,7 @@ test('Detail V2: mosaic lightbox, sticky tabs, room filter, things to do, locati
     await expect(page.getByText(/Saved/)).toBeVisible({ timeout: 15_000 });
 
     await page.reload();
+    await page.getByRole('navigation', { name: 'Property sections' }).getByRole('button', { name: 'Policies' }).click();
     await expect(page.locator('#private-stay-note')).toHaveValue('Need ground-floor quiet room near marina.', {
       timeout: 15_000,
     });

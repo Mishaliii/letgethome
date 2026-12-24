@@ -4,12 +4,13 @@ import type { ActiveCouponItem } from '../../lib/api-client';
 
 interface TrustOffersProps {
   coupons: ActiveCouponItem[];
+  couponsLoading: boolean;
   couponsError: boolean;
 }
 
 const SHOW_TODO = process.env.NEXT_PUBLIC_SHOW_TODO === 'true';
 
-export function TrustOffersSection({ coupons, couponsError }: TrustOffersProps) {
+export function TrustOffersSection({ coupons, couponsLoading, couponsError }: TrustOffersProps) {
   return (
     <>
       <section id="trust" className="lgh-container py-8">
@@ -25,13 +26,22 @@ export function TrustOffersSection({ coupons, couponsError }: TrustOffersProps) 
         </div>
       </section>
 
-      <section className="lgh-container pb-8">
+      <section id="offers-strip" className="lgh-container pb-8">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold text-[var(--color-ink)]">Offers &amp; Coupons</h2>
           <span className="text-xs text-[var(--color-ink-muted)]">Apply at checkout</span>
         </div>
 
-        {couponsError ? (
+        {couponsLoading ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading active coupons">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-20 animate-pulse rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)]"
+              />
+            ))}
+          </div>
+        ) : couponsError ? (
           <div className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-4 text-sm text-[var(--color-ink-muted)]">
             Unable to load offers right now.
           </div>

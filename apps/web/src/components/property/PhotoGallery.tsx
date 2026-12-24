@@ -16,9 +16,8 @@ export function PhotoGallery({ photos, propertyName }: PhotoGalleryProps) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  const primary = safePhotos[0];
-  const secondary = safePhotos.slice(1, 5);
-  const current = safePhotos[idx] ?? primary;
+  const count = safePhotos.length;
+  const current = safePhotos[idx] ?? safePhotos[0];
 
   function openLightbox(startIndex: number) {
     setIdx(startIndex);
@@ -37,44 +36,80 @@ export function PhotoGallery({ photos, propertyName }: PhotoGalleryProps) {
       if (e.key === 'Escape') {
         e.preventDefault();
         closeLightbox();
-      } else if (e.key === 'ArrowRight' && safePhotos.length > 1) {
-        setIdx((i) => (i + 1) % safePhotos.length);
-      } else if (e.key === 'ArrowLeft' && safePhotos.length > 1) {
-        setIdx((i) => (i === 0 ? safePhotos.length - 1 : i - 1));
+      } else if (e.key === 'ArrowRight' && count > 1) {
+        setIdx((i) => (i + 1) % count);
+      } else if (e.key === 'ArrowLeft' && count > 1) {
+        setIdx((i) => (i === 0 ? count - 1 : i - 1));
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxOpen, safePhotos.length]);
+  }, [lightboxOpen, count]);
+
+  const gridClass =
+    count === 1
+      ? 'grid-cols-1'
+      : count === 2
+        ? 'grid-cols-1 md:grid-cols-2'
+        : count === 3
+          ? 'grid-cols-1 md:grid-cols-3 md:grid-rows-2'
+          : 'grid-cols-1 md:grid-cols-4 md:grid-rows-2';
+
+  const primaryClass =
+    count === 1
+      ? 'h-64 md:h-[380px]'
+      : count === 2
+        ? 'h-64 md:h-[340px]'
+        : 'h-64 md:col-span-2 md:row-span-2 md:h-[360px]';
+
+  const visibleSecondary = count === 1 ? [] : count === 2 ? safePhotos.slice(1, 2) : count === 3 ? safePhotos.slice(1, 3) : safePhotos.slice(1, 5);
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)]">
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-4 md:grid-rows-2">
+      <div
+        data-testid="photo-gallery"
+        data-photo-count={count}
+        className="relative overflow-hidden rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)]"
+      >
+        <div className={`grid gap-2 ${gridClass}`}>
           <button
             type="button"
             onClick={() => openLightbox(0)}
-            className="relative h-64 w-full overflow-hidden bg-gradient-to-br from-[#6E5C49] to-[#4A3D30] text-left md:col-span-2 md:row-span-2 md:h-[360px]"
-            aria-label={`Open photo 1 of ${safePhotos.length} for ${propertyName}`}
+            className={`relative w-full overflow-hidden bg-gradient-to-br from-[#6E5C49] to-[#4A3D30] text-left ${primaryClass}`}
+            aria-label={`Open photo 1 of ${count} for ${propertyName}`}
           >
-            <DemoImage src={primary.url || null} alt={primary.caption || `${propertyName} main view`} className="object-cover" />
+            <DemoImage
+              src={safePhotos[0].url || null}
+              alt={safePhotos[0].caption || `${propertyName} main view`}
+              className="object-cover"
+            />
           </button>
 
-          {secondary.map((p, i) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => openLightbox(i + 1)}
-              aria-label={`Open photo ${i + 2} of ${safePhotos.length} for ${propertyName}`}
-              className="relative hidden h-[176px] overflow-hidden bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8] md:block"
-            >
-              <DemoImage src={p.url || null} alt={p.caption || `${propertyName} photo ${i + 2}`} sizes="320px" className="object-cover" />
-            </button>
-          ))}
+          {visibleSecondary.map((p, i) => {
+            const tileClass =
+              count === 2
+                ? 'hidden md:block md:h-[340px]'
+                : count === 4 && i === 0
+                  ? 'hidden md:col-span-2 md:block md:h-[176px]'
+                  : 'hidden md:block md:h-[176px]';
 
-          {Array.from({ length: Math.max(0, 4 - secondary.length) }).map((_, emptyIdx) => (
-            <div key={`slot-${emptyIdx}`} className="hidden h-[176px] bg-gradient-to-br from-[#EFE6D8] to-[#DFD0BA] md:block" aria-hidden="true" />
-          ))}
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => openLightbox(i + 1)}
+                aria-label={`Open photo ${i + 2} of ${count} for ${propertyName}`}
+                className={`relative overflow-hidden bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8] ${tileClass}`}
+              >
+                <DemoImage
+                  src={p.url || null}
+                  alt={p.caption || `${propertyName} photo ${i + 2}`}
+                  sizes="400px"
+                  className="object-cover"
+                />
+              </button>
+            );
+          })}
         </div>
 
         <button
@@ -84,7 +119,7 @@ export function PhotoGallery({ photos, propertyName }: PhotoGalleryProps) {
           className="absolute bottom-3 right-3 inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--color-card-border)] bg-white/95 px-3.5 text-xs font-bold text-[var(--color-ink)] shadow-sm hover:bg-white"
         >
           <Images className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
-          <span>See all photos ({safePhotos.length})</span>
+          <span>See all photos ({count})</span>
         </button>
       </div>
 
@@ -97,60 +132,63 @@ export function PhotoGallery({ photos, propertyName }: PhotoGalleryProps) {
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-semibold">
-              {idx + 1} / {safePhotos.length} — {current.caption || propertyName}
+              {idx + 1} / {count} — {current.caption || propertyName}
             </span>
             <button
               ref={closeBtnRef}
               type="button"
               onClick={closeLightbox}
-              aria-label="Close gallery"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+              aria-label="Close photo gallery"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg bg-white/15 hover:bg-white/25"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="relative mx-auto my-auto flex h-[62vh] w-full max-w-4xl items-center justify-center overflow-hidden rounded-xl bg-black/40">
-            <DemoImage src={current.url || null} alt={current.caption || `${propertyName} photo ${idx + 1}`} className="object-contain" />
-            {safePhotos.length > 1 && (
+          <div className="relative mx-auto my-4 h-[68vh] w-full max-w-5xl overflow-hidden rounded-xl bg-black/40">
+            <DemoImage
+              src={current.url || null}
+              alt={current.caption || `${propertyName} photo ${idx + 1}`}
+              sizes="100vw"
+              className="object-contain"
+            />
+            {count > 1 && (
               <>
                 <button
                   type="button"
-                  onClick={() => setIdx((i) => (i === 0 ? safePhotos.length - 1 : i - 1))}
+                  onClick={() => setIdx((i) => (i === 0 ? count - 1 : i - 1))}
                   aria-label="Previous photo"
                   className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
                 >
-                  <ChevronLeft className="h-6 w-6" />
+                  <ChevronLeft className="h-6 w-6" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIdx((i) => (i + 1) % safePhotos.length)}
+                  onClick={() => setIdx((i) => (i + 1) % count)}
                   aria-label="Next photo"
                   className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
                 >
-                  <ChevronRight className="h-6 w-6" />
+                  <ChevronRight className="h-6 w-6" aria-hidden="true" />
                 </button>
               </>
             )}
           </div>
 
-          {safePhotos.length > 1 && (
-            <div className="mx-auto flex max-w-4xl gap-2 overflow-x-auto pb-1">
-              {safePhotos.map((p, i) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setIdx(i)}
-                  aria-label={`Select photo ${i + 1}`}
-                  className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${
-                    i === idx ? 'border-[var(--color-brand-orange)]' : 'border-transparent opacity-60'
-                  }`}
-                >
-                  <DemoImage src={p.url || null} alt={p.caption || `${propertyName} thumbnail ${i + 1}`} sizes="80px" className="object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex justify-center gap-2 overflow-x-auto pb-1">
+            {safePhotos.map((p, i) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setIdx(i)}
+                aria-label={`View thumbnail ${i + 1}`}
+                className={`relative h-12 w-16 shrink-0 overflow-hidden rounded-md border-2 ${
+                  i === idx ? 'border-[var(--color-brand-orange)]' : 'border-transparent opacity-70'
+                }`}
+              >
+                <DemoImage src={p.url || null} alt="" sizes="80px" className="object-cover" />
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </>

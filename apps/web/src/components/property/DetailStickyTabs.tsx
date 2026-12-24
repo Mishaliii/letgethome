@@ -12,7 +12,7 @@ const DETAIL_TABS = [
   { id: 'policies', label: 'Policies' },
 ] as const;
 
-export function DetailStickyTabs() {
+export function DetailStickyTabs({ onSelectTab }: { onSelectTab?: (id: string) => void }) {
   const [activeId, setActiveId] = useState<string>('rooms');
   const lockUntilRef = useRef<number>(0);
 
@@ -48,10 +48,13 @@ export function DetailStickyTabs() {
   function jumpTo(id: string) {
     lockUntilRef.current = Date.now() + 750;
     setActiveId(id);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    onSelectTab?.(id);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   }
 
   return (

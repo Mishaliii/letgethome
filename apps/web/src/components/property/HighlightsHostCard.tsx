@@ -6,11 +6,12 @@ import { useSupport } from '../support/SupportContext';
 
 interface HighlightsHostCardProps {
   property: PropertyDetailResponse;
+  onJumpToLocation?: () => void;
 }
 
 function HighlightIcon({ iconKey }: { iconKey: string }) {
   const k = iconKey.toLowerCase();
-  const cls = 'h-4 w-4 shrink-0 text-[var(--color-brand-orange)]';
+  const cls = 'h-3.5 w-3.5 shrink-0 text-[var(--color-brand-orange)]';
   if (k.includes('map') || k.includes('loc')) return <MapPin className={cls} aria-hidden="true" />;
   if (k.includes('clock') || k.includes('time')) return <Clock className={cls} aria-hidden="true" />;
   if (k.includes('wifi')) return <Wifi className={cls} aria-hidden="true" />;
@@ -19,9 +20,9 @@ function HighlightIcon({ iconKey }: { iconKey: string }) {
   return <Sparkles className={cls} aria-hidden="true" />;
 }
 
-export function HighlightsHostCard({ property }: HighlightsHostCardProps) {
+export function HighlightsHostCard({ property, onJumpToLocation }: HighlightsHostCardProps) {
   const { openCallbackModal } = useSupport();
-  const highlights = property.highlights.slice(0, 4);
+  const highlights = property.highlights.slice(0, 3);
   const joinedLabel = new Date(property.hostCard.joinedAt).toLocaleDateString('en-IN', {
     month: 'short',
     year: 'numeric',
@@ -33,42 +34,41 @@ export function HighlightsHostCard({ property }: HighlightsHostCardProps) {
     .join('');
 
   return (
-    <div className="space-y-5">
-      {highlights.length > 0 && (
-        <section className="rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
-          <h2 className="text-base font-bold text-[var(--color-ink)]">Highlights</h2>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {highlights.map((h, i) => (
-              <div key={`${h.title}-${i}`} className="flex items-start gap-2.5 rounded-xl bg-white p-3">
-                <div className="mt-0.5 rounded-lg bg-[var(--color-cream-chip)] p-2">
-                  <HighlightIcon iconKey={h.iconKey} />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-[var(--color-ink)]">{h.title}</p>
-                  <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">{h.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+    <section id="host" className="scroll-mt-36">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">Highlights</p>
+          {highlights.length > 0 ? (
+            <ul className="mt-2 space-y-1.5 text-xs">
+              {highlights.map((h, i) => (
+                <li key={`${h.title}-${i}`} className="flex items-start gap-2">
+                  <span className="mt-0.5"><HighlightIcon iconKey={h.iconKey} /></span>
+                  <span className="font-semibold text-[var(--color-ink)]">{h.title}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-[var(--color-ink-muted)]">
+              {property.bedrooms} bed · {property.bathrooms} bath · {property.areaSqft} sq ft
+            </p>
+          )}
+        </div>
 
-      <div id="host" className="grid scroll-mt-36 grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-[var(--color-card-border)] bg-white p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-dark-panel)] text-sm font-bold text-white">
-              {hostInitials || <UserCheck className="h-5 w-5" aria-hidden="true" />}
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-dark-panel)] text-xs font-bold text-white">
+              {hostInitials || <UserCheck className="h-4 w-4" aria-hidden="true" />}
             </div>
-            <div>
-              <p className="text-xs font-semibold uppercase text-[var(--color-ink-muted)]">Hosted by</p>
-              <p className="text-sm font-bold text-[var(--color-ink)]">{property.hostCard.ownerName}</p>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">Hosted by</p>
+              <p className="truncate text-sm font-bold text-[var(--color-ink)]">{property.hostCard.ownerName}</p>
               <p className="text-[11px] text-[var(--color-ink-muted)]">Joined {joinedLabel}</p>
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap gap-3 border-t border-[var(--color-divider)] pt-3 text-xs text-[var(--color-ink)]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink)]">
             <span>
               <strong>{property.hostCard.propertyCount}</strong>{' '}
-              {property.hostCard.propertyCount === 1 ? 'property' : 'properties'}
+              {property.hostCard.propertyCount === 1 ? 'stay' : 'stays'}
             </span>
             {property.hostCard.reviewCount > 0 && (
               <span className="inline-flex items-center gap-1">
@@ -86,50 +86,58 @@ export function HighlightsHostCard({ property }: HighlightsHostCardProps) {
                 city: property.city.name,
               })
             }
-            className="mt-3 text-xs font-bold text-[var(--color-brand-orange)] hover:underline"
+            className="mt-2 text-xs font-bold text-[var(--color-brand-orange)] hover:underline"
           >
-            Ask the host team
+            Ask host team
           </button>
         </div>
 
         <div className="rounded-2xl border border-[var(--color-card-border)] bg-white p-4">
-          <p className="text-xs font-semibold uppercase text-[var(--color-ink-muted)]">Check-in &amp; Check-out</p>
-          <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-lg bg-[var(--color-cream-page)] p-2.5">
-              <span className="block text-[var(--color-ink-muted)]">Check-in</span>
+          <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+            Check-in &amp; Out
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-lg bg-[var(--color-cream-page)] px-2.5 py-2">
+              <span className="block text-[11px] text-[var(--color-ink-muted)]">Check-in</span>
               <span className="text-sm font-bold text-[var(--color-ink)]">{property.checkinTime ?? '12:00'}</span>
             </div>
-            <div className="rounded-lg bg-[var(--color-cream-page)] p-2.5">
-              <span className="block text-[var(--color-ink-muted)]">Check-out</span>
+            <div className="rounded-lg bg-[var(--color-cream-page)] px-2.5 py-2">
+              <span className="block text-[11px] text-[var(--color-ink-muted)]">Check-out</span>
               <span className="text-sm font-bold text-[var(--color-ink)]">{property.checkoutTime ?? '11:00'}</span>
             </div>
           </div>
           {property.languagesSpoken.length > 0 && (
-            <p className="mt-3 text-xs text-[var(--color-ink-muted)]">
+            <p className="mt-2 truncate text-[11px] text-[var(--color-ink-muted)]">
               Languages: <span className="font-semibold text-[var(--color-ink)]">{property.languagesSpoken.join(', ')}</span>
             </p>
           )}
         </div>
 
-        <a
-          href="#location"
-          className="flex flex-col justify-between rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-4 transition-shadow hover:shadow-sm"
+        <button
+          type="button"
+          onClick={() => {
+            if (onJumpToLocation) onJumpToLocation();
+            else document.getElementById('location')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+          className="flex flex-col justify-between rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-4 text-left transition-shadow hover:shadow-sm"
         >
           <div>
-            <p className="text-xs font-semibold uppercase text-[var(--color-ink-muted)]">Location snapshot</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">Location snapshot</p>
             <p className="mt-1.5 text-sm font-bold text-[var(--color-ink)]">
               {property.area.name}, {property.city.name}
             </p>
-            <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
-              {property.lat.toFixed(4)}, {property.lng.toFixed(4)}
+            <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">
+              {property.nearbyPlaces.length > 0
+                ? `${property.nearbyPlaces.length} nearby landmarks listed`
+                : `${property.lat.toFixed(4)}, ${property.lng.toFixed(4)}`}
             </p>
           </div>
-          <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--color-brand-orange)]">
+          <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[var(--color-brand-orange)]">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            View location &amp; nearby
+            View map &amp; nearby
           </span>
-        </a>
+        </button>
       </div>
-    </div>
+    </section>
   );
 }

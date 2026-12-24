@@ -25,17 +25,14 @@ export function LocationSection({ property }: LocationSectionProps) {
   }
 
   return (
-    <section id="location" className="scroll-mt-36 space-y-4 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--color-ink)]">Location</h2>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--color-ink-muted)]">
-            <MapPin className="h-4 w-4 shrink-0 text-[var(--color-brand-orange)]" aria-hidden="true" />
-            <span>
-              {property.addressLine} — {property.area.name}, {property.city.name}
-            </span>
-          </p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-sm text-[var(--color-ink-muted)]">
+          <MapPin className="h-4 w-4 shrink-0 text-[var(--color-brand-orange)]" aria-hidden="true" />
+          <span>
+            {property.addressLine} — {property.area.name}, {property.city.name}
+          </span>
+        </p>
         {property.nearbyPlaces.length > 0 && (
           <span className="text-[11px] font-medium text-[var(--color-ink-muted)]">
             Note: straight-line distances
@@ -76,6 +73,6 @@ export function LocationSection({ property }: LocationSectionProps) {
           })}
         </div>
       )}
-    </section>
+    </div>
   );
 }

@@ -110,7 +110,7 @@ test('Home page has no horizontal scroll at 390px mobile viewport', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
-  await expect(page.getByText('Marina Residency Suite').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#featured h3:visible').first()).toBeVisible({ timeout: 15_000 });
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
   );

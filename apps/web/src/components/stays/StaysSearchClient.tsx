@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchCatalogMeta, fetchSearchStays } from '../../lib/api-client';
 import { FilterSidebar } from './FilterSidebar';
 import { NearbyAndRecentStays } from './NearbyAndRecentStays';
+import { buildStaysFilterChips, restoreStaysScrollPosition } from './stays-filter-chips';
 import { StayResultCard } from './StayResultCard';
 import { StaysPagination } from './StaysPagination';
 import { StaysSearchBar } from './StaysSearchBar';
@@ -59,7 +60,11 @@ export function StaysSearchClient() {
   }, []);
 
   const updateUrl = useCallback(
-    (patch: Record<string, string | number | boolean | undefined>, resetPage = true) => {
+    (
+      patch: Record<string, string | number | boolean | undefined>,
+      resetPage = true,
+      historyMode: 'replace' | 'push' = 'replace',
+    ) => {
       const next = new URLSearchParams(sp.toString());
       next.delete('city');
       for (const [k, v] of Object.entries(patch)) {
@@ -68,7 +73,12 @@ export function StaysSearchClient() {
       }
       if (resetPage) next.delete('page');
       const qs = next.toString();
-      router.replace(qs ? `/stays?${qs}` : '/stays');
+      const target = qs ? `/stays?${qs}` : '/stays';
+      if (historyMode === 'push') {
+        router.push(target, { scroll: true });
+      } else {
+        router.replace(target, { scroll: false });
+      }
     },
     [router, sp],
   );
@@ -126,22 +136,24 @@ export function StaysSearchClient() {
     void loadResults();
   }, [loadResults]);
 
-  const chips: Array<{ key: string; label: string; clear: () => void }> = [];
-  if (q) chips.push({ key: 'q', label: `Location: ${q}`, clear: () => updateUrl({ q: undefined }) });
-  if (propertyType) chips.push({ key: 'type', label: propertyType, clear: () => updateUrl({ propertyType: undefined }) });
-  if (verifiedOnly) chips.push({ key: 'ver', label: 'Verified only', clear: () => updateUrl({ verifiedOnly: false }) });
-  if (starClass) chips.push({ key: 'star', label: `${starClass}★`, clear: () => updateUrl({ starClass: undefined }) });
-  if (minRating) chips.push({ key: 'rat', label: `${minRating}+ rating`, clear: () => updateUrl({ minRating: undefined }) });
-  if (minBedrooms) chips.push({ key: 'bed', label: `${minBedrooms}+ bedrooms`, clear: () => updateUrl({ minBedrooms: undefined }) });
-  if (minPricePaise) chips.push({ key: 'min', label: `Min ₹${Math.round(Number(minPricePaise) / 100)}`, clear: () => updateUrl({ minPricePaise: undefined }) });
-  if (maxPricePaise) chips.push({ key: 'max', label: `Max ₹${Math.round(Number(maxPricePaise) / 100)}`, clear: () => updateUrl({ maxPricePaise: undefined }) });
-  for (const code of selectedAmenities) {
-    chips.push({
-      key: `am-${code}`,
-      label: `Amenity: ${code}`,
-      clear: () => updateUrl({ amenities: selectedAmenities.filter((a) => a !== code).join(',') || undefined }),
-    });
-  }
+  useEffect(() => {
+    if (!loading && stays.length > 0) restoreStaysScrollPosition();
+  }, [loading, stays.length]);
+
+  const chips = buildStaysFilterChips(
+    {
+      q,
+      propertyType,
+      verifiedOnly,
+      starClass,
+      minRating,
+      minBedrooms,
+      minPricePaise,
+      maxPricePaise,
+      selectedAmenities,
+    },
+    (patch) => updateUrl(patch),
+  );
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentQs = sp.toString();
@@ -272,7 +284,7 @@ export function StaysSearchClient() {
             <StaysPagination
               page={page}
               totalPages={totalPages}
-              onPageChange={(nextPage) => updateUrl({ page: nextPage }, false)}
+              onPageChange={(nextPage) => updateUrl({ page: nextPage }, false, 'push')}
             />
           )}
 

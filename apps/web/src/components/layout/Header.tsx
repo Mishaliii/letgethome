@@ -2,7 +2,8 @@
 
 import { MapPin, Menu, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth-store';
 
 const NAV_LINKS = [
@@ -14,8 +15,19 @@ const NAV_LINKS = [
 ];
 
 export function Header() {
+  const pathname = usePathname() || '/';
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signInHref, setSignInHref] = useState('/signin');
   const { user, clearSession } = useAuth();
+
+  useEffect(() => {
+    if (pathname === '/' || pathname === '/signin') {
+      setSignInHref('/signin');
+      return;
+    }
+    const qs = typeof window !== 'undefined' ? window.location.search : '';
+    setSignInHref(`/signin?redirect=${encodeURIComponent(`${pathname}${qs}`)}`);
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-divider)] bg-white">
@@ -42,7 +54,7 @@ export function Header() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="/stays?city=kochi"
+            href="/stays?q=Kochi"
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--color-input-border)] px-3.5 py-2 text-sm font-medium text-[var(--color-ink)] hover:border-[var(--color-brand-orange)]"
           >
             <MapPin className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
@@ -74,7 +86,7 @@ export function Header() {
             </div>
           ) : (
             <Link
-              href="/signin"
+              href={signInHref}
               className="hidden min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-95 sm:inline-flex"
             >
               Sign in
@@ -145,7 +157,7 @@ export function Header() {
               </>
             ) : (
               <Link
-                href="/signin"
+                href={signInHref}
                 onClick={() => setMobileOpen(false)}
                 className="flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[var(--color-brand-orange)] hover:bg-[var(--color-cream-page)]"
               >

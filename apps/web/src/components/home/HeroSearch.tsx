@@ -2,10 +2,18 @@
 
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HERO_SLIDES } from '../../config/home-placeholders';
 import { DemoImage } from '../shared/DemoImage';
 import { NearMeButton } from '../shared/NearMeButton';
+
+function formatLocalDateInput(offsetDays = 0): string {
+  const d = new Date(Date.now() + offsetDays * 86_400_000);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export interface SearchSubmitParams {
   q: string;
@@ -34,6 +42,11 @@ export function HeroSearch({ onNearMe, nearMeLoading }: HeroSearchProps) {
   const [checkOutDate, setCheckOutDate] = useState('');
   const [hours, setHours] = useState(3);
   const [guests, setGuests] = useState(2);
+
+  useEffect(() => {
+    setDate((prev) => prev || formatLocalDateInput(0));
+    setCheckOutDate((prev) => prev || formatLocalDateInput(1));
+  }, []);
 
   const slide = HERO_SLIDES[slideIdx];
 
