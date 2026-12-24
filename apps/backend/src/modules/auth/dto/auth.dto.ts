@@ -1,13 +1,23 @@
-import { IsEmail, IsEnum, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsEnum,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { UserRole } from '@letgethome/types';
 
 export class RequestOtpDto {
   @IsEmail()
+  @MaxLength(254)
   email!: string;
 }
 
 export class VerifyOtpDto {
   @IsEmail()
+  @MaxLength(254)
   email!: string;
 
   @IsString()
@@ -27,4 +37,105 @@ export class VerifyOtpDto {
   @IsString()
   @MaxLength(120)
   businessName?: string;
+}
+
+export class SignupDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  name!: string;
+
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(128)
+  password!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(128)
+  confirmPassword!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  referralCode?: string;
+
+  @IsOptional()
+  @IsEnum([UserRole.GUEST, UserRole.OWNER], { message: 'Role must be GUEST or OWNER' })
+  role?: UserRole.GUEST | UserRole.OWNER;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  businessName?: string;
+}
+
+export class LoginPasswordDto {
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  password!: string;
+}
+
+export class ForgotPasswordDto {
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+}
+
+export class ResetPasswordDto {
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'OTP code must be 6 digits' })
+  code!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(128)
+  password!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(128)
+  confirmPassword!: string;
+}
+
+export class SetPasswordDto {
+  @IsString()
+  @MinLength(10)
+  @MaxLength(128)
+  password!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(128)
+  confirmPassword!: string;
+}
+
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(128)
+  password!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(128)
+  confirmPassword!: string;
 }

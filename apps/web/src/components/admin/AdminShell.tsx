@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
-import { requestOtp, verifyOtp } from '../../lib/api-client';
+import type { ReactNode } from 'react';
 import { useAuth } from '../../lib/auth-store';
+import { PortalAuthForm } from '../auth/PortalAuthForm';
 
 const ADMIN_TABS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -37,43 +37,7 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const { user, authReady, setSession } = useAuth();
-  const [email, setEmail] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [statusMsg, setStatusMsg] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function handleRequestOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      const res = await requestOtp(email);
-      setOtpSent(true);
-      setStatusMsg(res.demoCode ? `Demo mode: your code is ${res.demoCode}` : `OTP sent to ${email}.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send OTP.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleVerifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      const auth = await verifyOtp(email, otpCode);
-      setSession(auth);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid OTP.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const { user, authReady } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
 
   return (
@@ -107,49 +71,16 @@ export function AdminShell({
           <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
             {user
               ? `Signed in as ${user.email} (${user.role}). Sign in with an ADMIN account to continue.`
-              : 'Enter your Let Get Home administrator email to sign in with OTP.'}
+              : 'Enter your administrator credentials or email OTP.'}
           </p>
-          <form onSubmit={handleRequestOtp} className="mt-4 space-y-3">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@letgethome.com"
-              aria-label="Admin email"
-              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="min-h-[44px] w-full rounded-lg bg-[var(--color-dark-panel)] text-sm font-semibold text-white disabled:opacity-60"
-            >
-              Send admin OTP
-            </button>
-          </form>
-
-          {otpSent && (
-            <form onSubmit={handleVerifyOtp} className="mt-4 space-y-3 border-t border-[var(--color-divider)] pt-4">
-              <input
-                type="text"
-                required
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                placeholder="6-digit OTP"
-                aria-label="Admin 6-digit OTP"
-                className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm tracking-widest"
-              />
-              <button
-                type="submit"
-                disabled={busy}
-                className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-semibold text-white disabled:opacity-60"
-              >
-                Verify &amp; Open Admin Panel
-              </button>
-            </form>
-          )}
-          {statusMsg && <p className="mt-3 text-xs text-[var(--color-ink-muted)]">{statusMsg}</p>}
-          {error && <p className="mt-2 text-xs font-medium text-red-600" role="alert">{error}</p>}
+          <PortalAuthForm
+            role="ADMIN"
+            emailPlaceholder="admin@letgethome.com"
+            emailLabel="Admin email"
+            otpLabel="Admin 6-digit OTP"
+            otpSubmitLabel="Verify & Open Admin Panel"
+            passwordSubmitLabel="Sign in to Admin Panel"
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">

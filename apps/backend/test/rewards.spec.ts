@@ -32,9 +32,11 @@ describe('Wallet, Coupons, Rewards, Gift Cards & Referrals (S06)', () => {
     async sendGiftCard(email: string, code: string) {
       sentCards.push({ email, code });
     },
+    async sendEmail() {},
   };
 
   async function loginAs(email: string): Promise<{ token: string; userId: string }> {
+    await prisma.client.otpCode.deleteMany({ where: { email } });
     await request(app.getHttpServer()).post('/api/v1/auth/otp/request').send({ email }).expect(200);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/otp/verify')

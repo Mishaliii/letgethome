@@ -17,6 +17,7 @@ const PNG_1X1 = Buffer.from(
 async function signInOwnerViaOtp(page: import('@playwright/test').Page, pool: pg.Pool, email: string) {
   await page.goto('/owner');
   await expect(page.getByRole('heading', { name: /Owner sign in/i })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Email OTP' }).click();
   await page.getByLabel('Owner email').fill(email);
   await page.getByRole('button', { name: 'Send partner OTP' }).click();
   await expect(page.getByLabel('Partner 6-digit OTP')).toBeVisible({ timeout: 15_000 });

@@ -77,6 +77,15 @@ export class ReferralsService {
     });
   }
 
+  @OnEvent('auth.user_signed_up')
+  async onUserSignedUp(event: { userId: string; referralCode: string }): Promise<void> {
+    try {
+      await this.applyReferral(event.userId, event.referralCode);
+    } catch {
+      // Ignore invalid referral codes during signup activation
+    }
+  }
+
   @OnEvent('booking.completed', { async: true })
   async onBookingCompleted(event: BookingCompletedEvent): Promise<void> {
     const referral = await this.prisma.client.referral.findUnique({

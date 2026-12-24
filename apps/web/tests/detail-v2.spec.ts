@@ -80,7 +80,9 @@ test('Detail V2: mosaic lightbox, sticky tabs, room filter, things to do, locati
     await page.goto(`/signin?mode=signup&redirect=${encodeURIComponent('/stays/LGH-KOC-001')}`);
     await page.getByLabel('Full name').fill('Playwright Note Guest');
     await page.getByLabel('Email address').fill(testEmail);
-    await page.getByRole('button', { name: 'Send OTP' }).click();
+    await page.getByLabel('Password', { exact: true }).fill('DetailNotePass2026!');
+    await page.getByLabel('Confirm password', { exact: true }).fill('DetailNotePass2026!');
+    await page.getByRole('button', { name: 'Send verification code' }).click();
     await expect(page.getByLabel('6-digit OTP')).toBeVisible({ timeout: 15_000 });
 
     if (!pool || !process.env.JWT_SECRET) {
@@ -127,10 +129,12 @@ test('Detail V2: mosaic lightbox, sticky tabs, room filter, things to do, locati
       const userIds = uRes.rows.map((r: { id: string }) => r.id);
       if (userIds.length > 0) {
         await pool.query('DELETE FROM property_notes WHERE user_id = ANY($1::uuid[])', [userIds]);
+        await pool.query('DELETE FROM audit_logs WHERE actor_id = ANY($1::uuid[])', [userIds]);
         await pool.query('DELETE FROM wallets WHERE user_id = ANY($1::uuid[])', [userIds]);
         await pool.query('DELETE FROM refresh_tokens WHERE user_id = ANY($1::uuid[])', [userIds]);
         await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [userIds]);
       }
+      await pool.query('DELETE FROM pending_signups WHERE email = $1', [testEmail]);
       await pool.query('DELETE FROM otp_codes WHERE email = $1', [testEmail]);
       await pool.end();
     }

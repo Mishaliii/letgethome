@@ -29,9 +29,12 @@ describe('Bookings, Payments, Ledger & Cancellation (S05)', () => {
     async sendOtp(email: string, code: string) {
       sentOtps.set(email, code);
     },
+    async sendGiftCard() {},
+    async sendEmail() {},
   };
 
   async function loginGuest(email: string): Promise<string> {
+    await prisma.client.otpCode.deleteMany({ where: { email } });
     await request(app.getHttpServer()).post('/api/v1/auth/otp/request').send({ email }).expect(200);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/otp/verify')

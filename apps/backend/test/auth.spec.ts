@@ -28,6 +28,8 @@ describe('AuthModule (S02 OTP, Refresh Rotation, Role Guards)', () => {
     async sendOtp(email: string, code: string) {
       sentOtps.set(email, code);
     },
+    async sendGiftCard() {},
+    async sendEmail() {},
   };
 
   beforeAll(async () => {
@@ -178,6 +180,12 @@ describe('AuthModule (S02 OTP, Refresh Rotation, Role Guards)', () => {
         .expect(200);
       expect(normalRes.body.demoCode).toBeUndefined();
 
+      // Advance past 60s cooldown so second request tests DEMO_MODE
+      await prisma.client.otpCode.updateMany({
+        where: { email: demoEmail },
+        data: { createdAt: new Date(Date.now() - 65_000) },
+      });
+
       process.env.DEMO_MODE = 'true';
       process.env.NODE_ENV = 'development';
       const demoRes = await request(app.getHttpServer())
@@ -223,9 +231,15 @@ describe('AuthModule (S02 OTP, Refresh Rotation, Role Guards)', () => {
       .send({ email: abuseEmail, code: realCode })
       .expect(401);
 
-    // Per-email rate limit (max 3 in 10m -> 4th returns 429)
+    // Per-email rate limit (max 3 in 10m -> 4th returns 429; space out >60s cooldown inside 10m window)
     for (let i = 0; i < 3; i++) {
       await request(app.getHttpServer()).post('/api/v1/auth/otp/request').send({ email: rateEmail }).expect(200);
+      if (i < 2) {
+        await prisma.client.otpCode.updateMany({
+          where: { email: rateEmail },
+          data: { createdAt: new Date(Date.now() - (3 - i) * 65_000) },
+        });
+      }
     }
     await request(app.getHttpServer()).post('/api/v1/auth/otp/request').send({ email: rateEmail }).expect(429);
 
