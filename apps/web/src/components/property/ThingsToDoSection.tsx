@@ -18,23 +18,17 @@ export function ThingsToDoSection({ property }: ThingsToDoSectionProps) {
   if (activities.length === 0) return null;
 
   return (
-    <section id="things-to-do" className="scroll-mt-36 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--color-ink)]">
-            Things to do near the stay{SHOW_TODO ? ' (TODO-confirm)' : ''}
-          </h2>
-          <p className="text-xs text-[var(--color-ink-muted)]">
-            Curated ideas around {property.area.name} &amp; {property.city.name}
-          </p>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <p className="text-xs text-[var(--color-ink-muted)]">
+        Curated ideas around {property.area.name} &amp; {property.city.name}
+        {SHOW_TODO ? ' (TODO-confirm)' : ''}
+      </p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {activities.map((item) => (
           <article
             key={item.id}
-            className="flex flex-col justify-between rounded-xl border border-[var(--color-card-border)] bg-white p-3.5"
+            className="flex flex-col justify-between rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-3.5"
           >
             <div>
               <div className="flex items-center justify-between gap-1 text-[11px] font-bold uppercase text-[var(--color-brand-orange)]">
@@ -51,18 +45,18 @@ export function ThingsToDoSection({ property }: ThingsToDoSectionProps) {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
-        <h3 className="text-base font-bold text-[var(--color-ink)]">
+      <div className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-4">
+        <h3 className="text-sm font-bold text-[var(--color-ink)]">
           Plan your journey{SHOW_TODO ? ' (TODO-confirm)' : ''}
         </h3>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {JOURNEY_OPTIONS.map((opt) => (
             <div
               key={opt.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-card-border)] bg-white p-4"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-card-border)] bg-white p-3.5"
             >
               <div className="flex items-start gap-3">
-                <div className="rounded-lg bg-[var(--color-cream-chip)] p-2.5 text-[var(--color-brand-orange)]">
+                <div className="rounded-lg bg-[var(--color-cream-chip)] p-2 text-[var(--color-brand-orange)]">
                   {opt.id === 'airport-transfer' ? (
                     <Plane className="h-4 w-4" aria-hidden="true" />
                   ) : (
@@ -91,6 +85,6 @@ export function ThingsToDoSection({ property }: ThingsToDoSectionProps) {
           ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

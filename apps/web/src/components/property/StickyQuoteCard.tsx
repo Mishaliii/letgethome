@@ -1,10 +1,12 @@
 'use client';
 
 import type { QuoteResponse } from '@letgethome/types';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { fetchBookingQuote, type PropertyDetailResponse } from '../../lib/api-client';
 import { useAuth } from '../../lib/auth-store';
+import { QuoteBreakdownBox } from './QuoteBreakdownBox';
 
 interface StickyQuoteCardProps {
   property: PropertyDetailResponse;
@@ -44,6 +46,7 @@ export function StickyQuoteCard({
   const [hours, setHours] = useState<number>(selectedHours ?? (Number(sp.get('hours') ?? 3) || 3));
   const [couponCode, setCouponCode] = useState('');
   const [useWallet, setUseWallet] = useState(false);
+  const [extrasOpen, setExtrasOpen] = useState(false);
 
   useEffect(() => {
     if (selectedRoomId) setRoomId(selectedRoomId);
@@ -127,7 +130,10 @@ export function StickyQuoteCard({
   }
 
   return (
-    <aside className="sticky top-24 rounded-2xl border border-[var(--color-card-border)] bg-white p-5 shadow-md">
+    <aside
+      data-testid="sticky-quote-card"
+      className="sticky top-24 max-h-[calc(100vh-6.5rem)] overflow-y-auto rounded-2xl border border-[var(--color-card-border)] bg-white p-4 shadow-md"
+    >
       <div className="inline-flex w-full rounded-full bg-[var(--color-cream-page)] p-1">
         {(['HOURLY', 'DAILY'] as const).map((t) => (
           <button
@@ -140,7 +146,7 @@ export function StickyQuoteCard({
                 onSelectionChange(selectedRoom.id, nextPlan.id, t, nextPlan.slotHours ?? hours);
               }
             }}
-            className={`min-h-[40px] flex-1 rounded-full text-xs font-bold ${
+            className={`min-h-[36px] flex-1 rounded-full text-xs font-bold ${
               mode === t ? 'bg-[var(--color-brand-orange)] text-white' : 'text-[var(--color-ink)]'
             }`}
           >
@@ -149,9 +155,9 @@ export function StickyQuoteCard({
         ))}
       </div>
 
-      <div className="mt-4 space-y-3">
+      <div className="mt-3 space-y-2.5">
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">Room</span>
+          <span className="mb-1 block text-[11px] font-semibold text-[var(--color-ink-muted)]">Room</span>
           <select
             value={selectedRoom?.id ?? ''}
             onChange={(e) => {
@@ -163,11 +169,11 @@ export function StickyQuoteCard({
                 onSelectionChange(nextRoomId, nextPlan.id, nextPlan.type, nextPlan.slotHours ?? hours);
               }
             }}
-            className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+            className="min-h-[38px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
           >
             {property.rooms.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.name} ({r.roomType}, up to {r.maxGuests} guests)
+                {r.name} ({r.roomType}, up to {r.maxGuests})
               </option>
             ))}
           </select>
@@ -175,35 +181,35 @@ export function StickyQuoteCard({
 
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">
+            <span className="mb-1 block text-[11px] font-semibold text-[var(--color-ink-muted)]">
               {mode === 'HOURLY' ? 'Date' : 'Check-in'}
             </span>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] px-2.5 text-sm"
+              className="min-h-[38px] w-full rounded-lg border border-[var(--color-input-border)] px-2 text-xs"
             />
           </label>
 
           {mode === 'HOURLY' ? (
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">Start time</span>
+              <span className="mb-1 block text-[11px] font-semibold text-[var(--color-ink-muted)]">Start time</span>
               <input
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] px-2.5 text-sm"
+                className="min-h-[38px] w-full rounded-lg border border-[var(--color-input-border)] px-2 text-xs"
               />
             </label>
           ) : (
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">Check-out</span>
+              <span className="mb-1 block text-[11px] font-semibold text-[var(--color-ink-muted)]">Check-out</span>
               <input
                 type="date"
                 value={checkOutDate}
                 onChange={(e) => setCheckOutDate(e.target.value)}
-                className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] px-2.5 text-sm"
+                className="min-h-[38px] w-full rounded-lg border border-[var(--color-input-border)] px-2 text-xs"
               />
             </label>
           )}
@@ -211,11 +217,11 @@ export function StickyQuoteCard({
 
         {mode === 'HOURLY' && (
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">Duration</span>
+            <span className="mb-1 block text-[11px] font-semibold text-[var(--color-ink-muted)]">Duration</span>
             <select
               value={hours}
               onChange={(e) => setHours(Number(e.target.value))}
-              className="min-h-[42px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+              className="min-h-[38px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
             >
               <option value={3}>3 hours</option>
               <option value={6}>6 hours</option>
@@ -224,72 +230,48 @@ export function StickyQuoteCard({
           </label>
         )}
 
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">Coupon code</span>
-          <input
-            type="text"
-            value={couponCode}
-            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-            placeholder="e.g. SAMPLE3HR"
-            className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm"
-          />
-        </label>
+        <div>
+          <button
+            type="button"
+            aria-expanded={extrasOpen}
+            onClick={() => setExtrasOpen((prev) => !prev)}
+            className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-brand-orange)] hover:underline"
+          >
+            <span>Have a coupon?</span>
+            {extrasOpen ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+          </button>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-[var(--color-ink)]">
-          <input
-            type="checkbox"
-            checked={useWallet}
-            onChange={(e) => setUseWallet(e.target.checked)}
-            className="h-4 w-4 accent-[var(--color-brand-orange)]"
-          />
-          <span>Apply wallet balance (when signed in)</span>
-        </label>
+          {extrasOpen && (
+            <div className="mt-2 space-y-2 rounded-lg border border-[var(--color-divider)] bg-[var(--color-cream-page)] p-2.5">
+              <input
+                type="text"
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                placeholder="Coupon code (e.g. SAMPLE3HR)"
+                aria-label="Coupon code"
+                className="min-h-[36px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-xs"
+              />
+              <label className="flex items-center gap-2 text-xs font-medium text-[var(--color-ink)]">
+                <input
+                  type="checkbox"
+                  checked={useWallet}
+                  onChange={(e) => setUseWallet(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--color-brand-orange)]"
+                />
+                <span>Apply wallet balance</span>
+              </label>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="mt-4 rounded-xl bg-[var(--color-cream-page)] p-4 text-sm">
-        {quoteLoading ? (
-          <p className="text-xs text-[var(--color-ink-muted)]">Calculating server quote...</p>
-        ) : quoteError ? (
-          <p className="text-xs text-red-600">{quoteError}</p>
-        ) : quote ? (
-          <div className="space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-[var(--color-ink-muted)]">Base fare</span>
-              <span>₹{(quote.baseAmountPaise / 100).toFixed(2)}</span>
-            </div>
-            {quote.discountPaise > 0 && (
-              <div className="flex justify-between text-green-700">
-                <span>Coupon discount</span>
-                <span>-₹{(quote.discountPaise / 100).toFixed(2)}</span>
-              </div>
-            )}
-            {quote.walletUsedPaise > 0 && (
-              <div className="flex justify-between text-green-700">
-                <span>Wallet credit</span>
-                <span>-₹{(quote.walletUsedPaise / 100).toFixed(2)}</span>
-              </div>
-            )}
-            <div className="flex justify-between">
-              <span className="text-[var(--color-ink-muted)]">
-                GST ({quote.gstRateBps / 100}%{process.env.NEXT_PUBLIC_SHOW_TODO === 'true' ? ' TODO-confirm' : ''})
-              </span>
-              <span>₹{(quote.gstPaise / 100).toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between border-t border-[var(--color-divider)] pt-2 text-base font-extrabold text-[var(--color-ink)]">
-              <span>Total</span>
-              <span>₹{(quote.totalAmountPaise / 100).toFixed(2)}</span>
-            </div>
-          </div>
-        ) : (
-          <p className="text-xs text-[var(--color-ink-muted)]">Select a room and slot to see live pricing.</p>
-        )}
-      </div>
+      <QuoteBreakdownBox quote={quote} quoteLoading={quoteLoading} quoteError={quoteError} />
 
       <button
         type="button"
         disabled={!selectedRoom || !matchingPlan}
         onClick={handleProceed}
-        className="mt-4 min-h-[46px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white hover:opacity-95 disabled:opacity-45"
+        className="mt-3 min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white hover:opacity-95 disabled:opacity-45"
       >
         Reserve &amp; Checkout
       </button>

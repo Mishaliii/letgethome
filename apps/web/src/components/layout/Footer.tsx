@@ -6,19 +6,39 @@ import { useSupport } from '../support/SupportContext';
 const FOOTER_COLUMNS = [
   {
     title: 'POPULAR SEARCHES',
-    links: ['Hourly stays in Kochi', 'Couple friendly stays', 'Stays with parking', 'Pool stays'],
+    links: [
+      { label: 'Hourly stays in Kochi', href: '/stays?q=Kochi&type=HOURLY' },
+      { label: 'Couple friendly stays', href: '/collections' },
+      { label: 'Stays with parking', href: '/stays?amenities=parking' },
+      { label: 'Pool stays', href: '/stays?amenities=pool' },
+    ],
   },
   {
     title: 'POPULAR AREAS',
-    links: ['Marine Drive', 'Fort Kochi', 'Kovalam', 'Ashtamudi Lake'],
+    links: [
+      { label: 'Marine Drive', href: '/stays?q=Marine+Drive' },
+      { label: 'Fort Kochi', href: '/stays?q=Fort+Kochi' },
+      { label: 'Kovalam', href: '/stays?q=Kovalam' },
+      { label: 'Ashtamudi Lake', href: '/stays?q=Ashtamudi' },
+    ],
   },
   {
     title: 'TRENDING AREAS',
-    links: ['Vazhuthacaud', 'Panangad', 'Varkala', 'Technopark area'],
+    links: [
+      { label: 'Vazhuthacaud', href: '/stays?q=Trivandrum' },
+      { label: 'Panangad', href: '/stays?q=Kochi' },
+      { label: 'Varkala', href: '/stays?q=Trivandrum' },
+      { label: 'Technopark area', href: '/stays?q=Trivandrum' },
+    ],
   },
   {
     title: 'TRENDING SEARCHES',
-    links: ['Daily stays near the beach', 'Business stays', 'Lake view rooms', 'Villas for groups'],
+    links: [
+      { label: 'Daily stays near the beach', href: '/stays?type=DAILY' },
+      { label: 'Business stays', href: '/stays?type=HOURLY' },
+      { label: 'Lake view rooms', href: '/stays?q=Kollam' },
+      { label: 'Villas for groups', href: '/stays?propertyType=VILLA' },
+    ],
   },
 ];
 
@@ -27,7 +47,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-[var(--color-divider)] bg-[var(--color-footer-grey)] text-[var(--color-ink)]">
-      <div className="lgh-container py-10">
+      <div className="lgh-container pt-10 pb-24">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title}>
@@ -35,13 +55,13 @@ export function Footer() {
                 {col.title}
               </h3>
               <ul className="space-y-2">
-                {col.links.map((label) => (
-                  <li key={label}>
+                {col.links.map((item) => (
+                  <li key={item.label}>
                     <Link
-                      href="/#search-bar"
+                      href={item.href}
                       className="text-sm text-[var(--color-ink-muted)] hover:text-[var(--color-brand-orange)]"
                     >
-                      {label}
+                      {item.label}
                     </Link>
                   </li>
                 ))}
@@ -66,7 +86,7 @@ export function Footer() {
               >
                 Request a callback
               </button>
-              <Link href="/#owner-cta" className="hover:text-[var(--color-brand-orange)]">List your property</Link>
+              <Link href="/owner" className="hover:text-[var(--color-brand-orange)]">List your property</Link>
             </div>
           </div>
           <div className="text-right">

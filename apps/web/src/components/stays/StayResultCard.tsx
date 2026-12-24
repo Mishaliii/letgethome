@@ -148,6 +148,18 @@ export function StayResultCard({ stay, mode, queryString }: StayResultCardProps)
             </button>
             <Link
               href={detailHref}
+              onClick={() => {
+                try {
+                  if (typeof window !== 'undefined') {
+                    sessionStorage.setItem(
+                      'lgh_stays_scroll',
+                      JSON.stringify({ url: `${window.location.pathname}${window.location.search}`, y: window.scrollY }),
+                    );
+                  }
+                } catch {
+                  // Ignore storage errors
+                }
+              }}
               className="inline-flex min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-5 text-sm font-semibold text-white hover:opacity-95"
             >
               Book now

@@ -2,6 +2,7 @@
 
 import type { ChatMessageResponse } from '@letgethome/types';
 import { MessageCircle, RefreshCw, Send, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../lib/auth-store';
 import {
@@ -18,8 +19,10 @@ const QUICK_CHIPS = ['Find a stay', 'Cancellation policy', 'My booking', 'Talk t
 const SHOW_TODO = process.env.NEXT_PUBLIC_SHOW_TODO === 'true';
 
 export function ChatWidget() {
+  const pathname = usePathname() || '/';
   const { accessToken } = useAuth();
   const { openCallbackModal, lastChatReply, modalOpen } = useSupport();
+  const dockLeft = pathname.startsWith('/stays') || pathname.startsWith('/checkout');
 
   const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -128,7 +131,7 @@ export function ChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className={`fixed bottom-4 z-40 ${dockLeft ? 'left-4' : 'right-4 sm:bottom-5 sm:right-5'}`}>
       {!open ? (
         <button
           ref={triggerRef}

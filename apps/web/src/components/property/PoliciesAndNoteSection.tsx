@@ -61,16 +61,16 @@ export function PoliciesAndNoteSection({ property }: PoliciesAndNoteSectionProps
   }
 
   return (
-    <div className="space-y-6">
-      <section id="policies" className="scroll-mt-36 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-offer-fill)] p-5">
+    <div className="space-y-5">
+      <div className="rounded-xl bg-[var(--color-offer-fill)] p-4">
         <div className="flex items-center gap-2">
-          <ScrollText className="h-5 w-5 text-[var(--color-brand-orange)]" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[var(--color-ink)]">
-            Property policies{SHOW_TODO ? ' (TODO-confirm)' : ''}
-          </h2>
+          <ScrollText className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
+          <h3 className="text-sm font-bold text-[var(--color-ink)]">
+            Stay rules &amp; charges{SHOW_TODO ? ' (TODO-confirm)' : ''}
+          </h3>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
           <div className="rounded-xl bg-white p-3">
             <p className="text-[var(--color-ink-muted)]">Check-in &amp; Check-out</p>
             <p className="mt-0.5 font-bold text-[var(--color-ink)]">
@@ -94,7 +94,7 @@ export function PoliciesAndNoteSection({ property }: PoliciesAndNoteSectionProps
         </div>
 
         {property.houseRules && (
-          <div className="mt-4 rounded-xl bg-white p-3.5 text-xs">
+          <div className="mt-3 rounded-xl bg-white p-3.5 text-xs">
             <p className="font-bold text-[var(--color-ink)]">House rules</p>
             <p className="mt-1 text-[var(--color-ink-muted)]">{formatPolicyText(property.houseRules)}</p>
           </div>
@@ -113,9 +113,9 @@ export function PoliciesAndNoteSection({ property }: PoliciesAndNoteSectionProps
             <p className="mt-1 text-[var(--color-ink-muted)]">{formatPolicyText(property.policyNotes)}</p>
           </div>
         )}
-      </section>
+      </div>
 
-      <section id="your-note" className="rounded-2xl border border-[var(--color-card-border)] bg-white p-5">
+      <div id="your-note" className="rounded-xl border border-[var(--color-card-border)] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-ink)]">
             <Lock className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
@@ -182,7 +182,7 @@ export function PoliciesAndNoteSection({ property }: PoliciesAndNoteSectionProps
             {noteError && <p className="text-xs text-red-600">{noteError}</p>}
           </div>
         )}
-      </section>
+      </div>
     </div>
   );
 }

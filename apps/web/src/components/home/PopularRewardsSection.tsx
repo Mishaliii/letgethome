@@ -1,7 +1,7 @@
 'use client';
 
 import type { PropertySummaryResponse } from '@letgethome/types';
-import { Gift, MapPin, PhoneCall, Sparkles } from 'lucide-react';
+import { ArrowRight, Gift, MapPin, PhoneCall, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { CITY_TILES, POPULAR_TABS, REWARD_TEASER } from '../../config/home-placeholders';
@@ -12,10 +12,16 @@ import { useSupport } from '../support/SupportContext';
 interface PopularRewardsProps {
   stays: PropertySummaryResponse[];
   collections: CollectionItemResponse[];
+  excludedTopIds?: string[];
   onSelectCity: (slug: string) => void;
 }
 
-export function PopularRewardsSection({ stays, collections, onSelectCity }: PopularRewardsProps) {
+export function PopularRewardsSection({
+  stays,
+  collections,
+  excludedTopIds = [],
+  onSelectCity,
+}: PopularRewardsProps) {
   const { openCallbackModal } = useSupport();
   const [popTab, setPopTab] = useState<string>(POPULAR_TABS[0].id);
   const [cbName, setCbName] = useState('');
@@ -28,13 +34,23 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
       .filter((c) => c.slug.includes('beach') || c.slug.includes('backwater'))
       .flatMap((c) => c.items.map((i) => i.property.id)),
   );
+  const excludedSet = new Set(excludedTopIds);
 
-  const popularStays: PropertySummaryResponse[] =
+  const tabMatches: PropertySummaryResponse[] =
     popTab === 'hourly'
       ? stays.filter((s) => s.minHourlyPaise !== null)
       : popTab === 'daily'
         ? stays.filter((s) => s.minDailyPaise !== null)
         : stays.filter((s) => beachIds.has(s.id));
+
+  const distinctMatches = tabMatches.filter((s) => !excludedSet.has(s.id));
+  const popularStays = (distinctMatches.length > 0 ? distinctMatches : tabMatches).slice(0, 3);
+  const popularViewMoreHref =
+    popTab === 'hourly'
+      ? '/stays?type=HOURLY'
+      : popTab === 'daily'
+        ? '/stays?type=DAILY'
+        : '/stays';
 
   async function handleCallback(e: React.FormEvent) {
     e.preventDefault();
@@ -51,8 +67,19 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
 
   return (
     <>
-      <section className="lgh-container py-8">
-        <h2 className="text-2xl font-bold text-[var(--color-ink)]">Popular in Kerala</h2>
+      <section id="popular-kerala" className="lgh-container py-8">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold text-[var(--color-ink)]">Popular in Kerala</h2>
+          {popularStays.length > 0 && (
+            <Link
+              href={popularViewMoreHref}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--color-brand-orange)] px-3.5 text-xs font-bold text-[var(--color-brand-orange)] hover:bg-[var(--color-cream-page)]"
+            >
+              <span>View more</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
         <div className="mt-4 flex flex-wrap gap-2 border-b border-[var(--color-divider)] pb-3">
           {POPULAR_TABS.map((t) => (
             <button
@@ -76,8 +103,10 @@ export function PopularRewardsSection({ stays, collections, onSelectCity }: Popu
           </div>
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {popularStays.map((item) => (
-              <CompactStayCard key={item.id} stay={item} />
+            {popularStays.map((item, idx) => (
+              <div key={item.id} className={idx === 2 ? 'hidden sm:block' : ''}>
+                <CompactStayCard stay={item} />
+              </div>
             ))}
           </div>
         )}

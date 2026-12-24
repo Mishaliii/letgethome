@@ -1,8 +1,9 @@
 'use client';
 
 import type { PropertySummaryResponse } from '@letgethome/types';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CityExploreSection } from '../components/home/CityExploreSection';
+import { CityStaysSection } from '../components/home/CityStaysSection';
 import { FeaturedStays } from '../components/home/FeaturedStays';
 import { HeroSearch, type SearchSubmitParams } from '../components/home/HeroSearch';
 import { PopularRewardsSection } from '../components/home/PopularRewardsSection';
@@ -19,12 +20,33 @@ import {
 const MAX_AUTO_RETRIES = 10;
 const AUTO_RETRY_DELAY_MS = 3000;
 
+function pickDiverseFeatured(items: PropertySummaryResponse[]): PropertySummaryResponse[] {
+  const picked: PropertySummaryResponse[] = [];
+  const seenCities = new Set<string>();
+  for (const item of items) {
+    const cityKey = item.cityName.toLowerCase();
+    if (!seenCities.has(cityKey)) {
+      picked.push(item);
+      seenCities.add(cityKey);
+    }
+    if (picked.length === 3) break;
+  }
+  for (const item of items) {
+    if (picked.length === 3) break;
+    if (!picked.some((p) => p.id === item.id)) picked.push(item);
+  }
+  return picked;
+}
+
 export default function HomePage() {
-  const [stays, setStays] = useState<Array<PropertySummaryResponse & { distanceKm?: number | null }>>([]);
+  const [allStays, setAllStays] = useState<PropertySummaryResponse[]>([]);
+  const [featuredStays, setFeaturedStays] = useState<Array<PropertySummaryResponse & { distanceKm?: number | null }>>([]);
   const [staysHeading, setStaysHeading] = useState('Featured stays');
+  const [featuredViewMoreHref, setFeaturedViewMoreHref] = useState('/stays');
   const [staysLoading, setStaysLoading] = useState(true);
   const [staysError, setStaysError] = useState('');
   const [coupons, setCoupons] = useState<ActiveCouponItem[]>([]);
+  const [couponsLoading, setCouponsLoading] = useState(true);
   const [couponsError, setCouponsError] = useState(false);
   const [collections, setCollections] = useState<CollectionItemResponse[]>([]);
   const [nearMeLoading, setNearMeLoading] = useState(false);
@@ -39,6 +61,7 @@ export default function HomePage() {
     }
     setStaysLoading(true);
     setStaysError('');
+    if (attempt === 0) setCouponsLoading(true);
     setCouponsError(false);
 
     const [propsRes, couponsRes, colsRes] = await Promise.allSettled([
@@ -50,14 +73,20 @@ export default function HomePage() {
 
     if (couponsRes.status === 'fulfilled') {
       setCoupons(couponsRes.value);
+      setCouponsLoading(false);
+    } else if (propsRes.status === 'fulfilled' || attempt >= MAX_AUTO_RETRIES) {
+      setCouponsError(true);
+      setCouponsLoading(false);
     }
     if (colsRes.status === 'fulfilled') {
       setCollections(colsRes.value);
     }
 
     if (propsRes.status === 'fulfilled') {
-      setStays(propsRes.value.items);
+      setAllStays(propsRes.value.items);
+      setFeaturedStays(pickDiverseFeatured(propsRes.value.items));
       setStaysHeading('Featured stays');
+      setFeaturedViewMoreHref('/stays');
       setStaysLoading(false);
       return;
     }
@@ -69,7 +98,10 @@ export default function HomePage() {
       return;
     }
 
-    if (couponsRes.status === 'rejected') setCouponsError(true);
+    if (couponsRes.status === 'rejected') {
+      setCouponsError(true);
+      setCouponsLoading(false);
+    }
     setStaysError('Backend is not reachable right now. Start the API server and retry.');
     setStaysLoading(false);
   }, []);
@@ -96,8 +128,9 @@ export default function HomePage() {
         sort: 'nearest',
         limit: 9,
       });
-      setStays(res.items);
+      setFeaturedStays(res.items.slice(0, 3));
       setStaysHeading('Stays near you');
+      setFeaturedViewMoreHref(`/stays?type=${params.type}&lat=${params.lat}&lng=${params.lng}&sort=nearest`);
     } catch {
       setStaysError('Near me search failed. Please retry.');
     } finally {
@@ -111,8 +144,10 @@ export default function HomePage() {
     setStaysError('');
     try {
       const res = await fetchFeaturedStays(citySlug || undefined, 9);
-      setStays(res.items);
-      setStaysHeading(citySlug ? `Stays in ${citySlug.charAt(0).toUpperCase() + citySlug.slice(1)}` : 'Featured stays');
+      const cityTitle = citySlug ? citySlug.charAt(0).toUpperCase() + citySlug.slice(1) : '';
+      setFeaturedStays(res.items.slice(0, 3));
+      setStaysHeading(cityTitle ? `Stays in ${cityTitle}` : 'Featured stays');
+      setFeaturedViewMoreHref(cityTitle ? `/stays?q=${encodeURIComponent(cityTitle)}` : '/stays');
       document.getElementById('featured')?.scrollIntoView({ behavior: 'smooth' });
     } catch {
       setStaysError('Could not load city stays. Please retry.');
@@ -121,19 +156,31 @@ export default function HomePage() {
     }
   }
 
+  const lastCityIds = useMemo(
+    () => allStays.filter((s) => s.cityName.toLowerCase() === 'kollam').slice(0, 3).map((s) => s.id),
+    [allStays],
+  );
+
   return (
     <>
       <HeroSearch onNearMe={handleNearMe} nearMeLoading={nearMeLoading} />
-      <TrustOffersSection coupons={coupons} couponsError={couponsError} />
+      <TrustOffersSection coupons={coupons} couponsLoading={couponsLoading} couponsError={couponsError} />
       <FeaturedStays
-        stays={stays}
+        stays={featuredStays}
         loading={staysLoading}
         error={staysError}
         heading={staysHeading}
+        viewMoreHref={featuredViewMoreHref}
         onRetry={() => void loadInitial(0)}
       />
       <CityExploreSection onSelectCity={handleCitySelect} />
-      <PopularRewardsSection stays={stays} collections={collections} onSelectCity={handleCitySelect} />
+      <CityStaysSection stays={allStays} loading={staysLoading} />
+      <PopularRewardsSection
+        stays={allStays}
+        collections={collections}
+        excludedTopIds={lastCityIds}
+        onSelectCity={handleCitySelect}
+      />
     </>
   );
 }
