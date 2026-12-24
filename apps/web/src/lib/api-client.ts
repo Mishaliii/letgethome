@@ -3,6 +3,7 @@ import type {
   AutocompleteResponse,
   BookingResponse,
   CatalogMetaResponse,
+  GoogleReviewsResponse,
   PaymentOrderResponse,
   PropertyAvailabilityResponse,
   PropertyDetailResponse,
@@ -276,4 +277,10 @@ export function submitCallbackRequest(payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export function fetchGoogleReviews(slugOrId: string) {
+  return apiFetch<GoogleReviewsResponse>(
+    `/properties/${encodeURIComponent(slugOrId)}/google-reviews`,
+  );
 }

@@ -164,6 +164,8 @@ model Property {
   wifiFeePaise        Int               @default(0) @map("wifi_fee_paise")
   announcements       String?
   policyNotes         String?           @map("policy_notes")
+  googlePlaceId       String?           @map("google_place_id")
+  googlePlaceIdConfirmed Boolean        @default(false) @map("google_place_id_confirmed")
   createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz
   owner               OwnerProfile      @relation(fields: [ownerId], references: [id])

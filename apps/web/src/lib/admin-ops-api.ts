@@ -6,9 +6,11 @@ import type {
   AdminCollectionItem,
   AdminCouponItem,
   AdminGiftCardItem,
+  AdminReviewItem,
   CallbackStatusType,
   FaqItem,
   RatePlanType,
+  ReviewItem,
 } from '@letgethome/types';
 import { apiFetch } from './api-client';
 
@@ -191,4 +193,21 @@ export function createAdminAmenity(
 
 export function fetchAdminAuditLogs(token: string) {
   return apiFetch<AdminAuditLogItem[]>('/admin/audit-logs', { headers: authHeaders(token) });
+}
+
+export function fetchAdminReviews(token: string) {
+  return apiFetch<AdminReviewItem[]>('/admin/reviews', { headers: authHeaders(token) });
+}
+
+export function setAdminReviewVisibility(
+  id: string,
+  isHidden: boolean,
+  reason: string | undefined,
+  token: string,
+) {
+  return apiFetch<ReviewItem>(`/admin/reviews/${encodeURIComponent(id)}/visibility`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify({ isHidden, ...(reason ? { reason } : {}) }),
+  });
 }

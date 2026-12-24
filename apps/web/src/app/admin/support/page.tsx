@@ -1,7 +1,14 @@
 'use client';
 
-import type { AdminChatSessionItem, CallbackItem, CallbackStatusType, FaqItem } from '@letgethome/types';
+import type {
+  AdminChatSessionItem,
+  AdminReviewItem,
+  CallbackItem,
+  CallbackStatusType,
+  FaqItem,
+} from '@letgethome/types';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminReviewsModerationCard } from '../../../components/admin/AdminReviewsModerationCard';
 import { AdminShell } from '../../../components/admin/AdminShell';
 import {
   createAdminFaq,
@@ -9,6 +16,7 @@ import {
   fetchAdminCallbacks,
   fetchAdminChatSessions,
   fetchAdminFaqs,
+  fetchAdminReviews,
   updateAdminCallback,
 } from '../../../lib/admin-ops-api';
 import { useAuth } from '../../../lib/auth-store';
@@ -18,6 +26,7 @@ export default function AdminSupportPage() {
   const [callbacks, setCallbacks] = useState<CallbackItem[]>([]);
   const [chats, setChats] = useState<AdminChatSessionItem[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
+  const [reviews, setReviews] = useState<AdminReviewItem[]>([]);
   const [cbNotes, setCbNotes] = useState<Record<string, string>>({});
   const [faqCategory, setFaqCategory] = useState('Booking');
   const [faqQ, setFaqQ] = useState('');
@@ -28,14 +37,16 @@ export default function AdminSupportPage() {
   const loadAll = useCallback(async () => {
     if (!accessToken || user?.role !== 'ADMIN') return;
     try {
-      const [cbRes, chatList, faqList] = await Promise.all([
+      const [cbRes, chatList, faqList, reviewList] = await Promise.all([
         fetchAdminCallbacks(accessToken),
         fetchAdminChatSessions(accessToken),
         fetchAdminFaqs(accessToken),
+        fetchAdminReviews(accessToken),
       ]);
       setCallbacks(cbRes.items);
       setChats(chatList);
       setFaqs(faqList);
+      setReviews(reviewList);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load support workspace.');
     }
@@ -62,6 +73,14 @@ export default function AdminSupportPage() {
       <div className="space-y-7">
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</div>}
         {msg && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{msg}</div>}
+
+        {accessToken && (
+          <AdminReviewsModerationCard
+            reviews={reviews}
+            accessToken={accessToken}
+            onAction={runAction}
+          />
+        )}
 
         <section className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
           <h2 className="text-base font-bold">Callbacks ({callbacks.length})</h2>
@@ -93,6 +112,14 @@ export default function AdminSupportPage() {
             </div>
           ))}
         </section>
+
+        {accessToken && (
+          <AdminReviewsModerationCard
+            reviews={reviews}
+            accessToken={accessToken}
+            onAction={runAction}
+          />
+        )}
 
         <section className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
           <h2 className="text-base font-bold">Chatbot FAQs ({faqs.length})</h2>
@@ -127,6 +154,14 @@ export default function AdminSupportPage() {
             </div>
           ))}
         </section>
+
+        {accessToken && (
+          <AdminReviewsModerationCard
+            reviews={reviews}
+            accessToken={accessToken}
+            onAction={runAction}
+          />
+        )}
 
         <section className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
           <h2 className="text-base font-bold">Recent chat transcripts ({chats.length})</h2>

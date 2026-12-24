@@ -66,6 +66,16 @@ export class AdminRepository {
     });
   }
 
+  setPropertyGooglePlace(id: string, googlePlaceId: string | null | undefined, confirmed: boolean) {
+    return this.prisma.client.property.update({
+      where: { id },
+      data: {
+        ...(googlePlaceId !== undefined ? { googlePlaceId } : {}),
+        googlePlaceIdConfirmed: confirmed,
+      },
+    });
+  }
+
   findDocumentById(id: string) {
     return this.prisma.client.document.findUnique({ where: { id } });
   }

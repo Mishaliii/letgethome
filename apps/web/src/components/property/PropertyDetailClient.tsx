@@ -14,6 +14,7 @@ import { DetailAccordion } from './DetailAccordion';
 import { DetailHeaderBar } from './DetailHeaderBar';
 import { DetailStickyTabs } from './DetailStickyTabs';
 import { FaqAndMoreSection } from './FaqAndMoreSection';
+import { GoogleReviewsCard } from './GoogleReviewsCard';
 import { GuestScoreSummaryCard } from './GuestScoreSummaryCard';
 import { HighlightsHostCard } from './HighlightsHostCard';
 import { LocationSection } from './LocationSection';
@@ -212,6 +213,8 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
           </DetailAccordion>
 
           <ReviewsExplorerSection property={property} initialReviews={reviews} />
+
+          <GoogleReviewsCard propertyId={property.id} />
 
           {similar.length > 0 && (
             <section>

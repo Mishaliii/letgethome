@@ -10,6 +10,7 @@ import {
   fetchAdminProperties,
   rejectAdminOwner,
   rejectAdminProperty,
+  setAdminPropertyGooglePlace,
   setAdminPropertyStarClass,
   setAdminPropertyVerified,
   verifyAdminDocument,
@@ -22,6 +23,7 @@ export default function AdminApprovalsPage() {
   const [properties, setProperties] = useState<AdminPropertyListItem[]>([]);
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [starDrafts, setStarDrafts] = useState<Record<string, string>>({});
+  const [placeDrafts, setPlaceDrafts] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -160,6 +162,34 @@ export default function AdminApprovalsPage() {
                     <p className="text-xs text-[var(--color-ink-muted)]">
                       {p.area.name}, {p.city.name} · Owner: {p.owner.businessName} ({p.owner.status})
                     </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        aria-label={`Google Place ID for ${p.name}`}
+                        placeholder="Google Place ID"
+                        value={placeDrafts[p.id] ?? p.googlePlaceId ?? ''}
+                        onChange={(e) => setPlaceDrafts((d) => ({ ...d, [p.id]: e.target.value }))}
+                        className="min-h-[34px] w-56 rounded-lg border border-[var(--color-input-border)] px-2.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const val = (placeDrafts[p.id] ?? p.googlePlaceId ?? '').trim() || null;
+                          void runAction(
+                            val ? `Confirmed Google Place ID for ${p.name}.` : `Cleared Google Place ID for ${p.name}.`,
+                            () => setAdminPropertyGooglePlace(p.id, val, Boolean(val), accessToken!),
+                          );
+                        }}
+                        className="min-h-[34px] rounded-lg border border-[var(--color-input-border)] px-2.5 text-xs font-semibold hover:border-[var(--color-brand-orange)]"
+                      >
+                        {p.googlePlaceIdConfirmed ? 'Update Place ID' : 'Confirm Place ID'}
+                      </button>
+                      {p.googlePlaceId && (
+                        <span className="text-[11px] font-semibold text-[var(--color-ink-muted)]">
+                          {p.googlePlaceIdConfirmed ? 'Confirmed' : 'Pending confirmation'}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">

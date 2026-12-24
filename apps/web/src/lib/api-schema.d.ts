@@ -708,6 +708,22 @@ export interface paths {
         patch: operations["AdminController_confirmStarClass"];
         trace?: never;
     };
+    "/api/v1/admin/properties/{id}/google-place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["AdminController_confirmGooglePlace"];
+        trace?: never;
+    };
     "/api/v1/admin/dashboard": {
         parameters: {
             query?: never;
@@ -1748,6 +1764,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/properties/{slugOrId}/google-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReviewsController_getGoogleReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/owner/reviews/{id}/reply": {
         parameters: {
             query?: never;
@@ -1762,6 +1794,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["ReviewsController_ownerReply"];
+        trace?: never;
+    };
+    "/api/v1/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReviewsController_listForAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/reviews/{id}/visibility": {
@@ -1953,6 +2001,7 @@ export interface components {
         VerifyDocumentDto: Record<string, never>;
         VerifyPropertyDto: Record<string, never>;
         ConfirmStarClassDto: Record<string, never>;
+        ConfirmGooglePlaceDto: Record<string, never>;
         AdminManualBookingDto: Record<string, never>;
         AdminRefundDto: Record<string, never>;
         AdminMarkPayoutPaidDto: Record<string, never>;
@@ -2959,6 +3008,29 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ConfirmStarClassDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_confirmGooglePlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmGooglePlaceDto"];
             };
         };
         responses: {
@@ -4419,6 +4491,25 @@ export interface operations {
             };
         };
     };
+    ReviewsController_getGoogleReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slugOrId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ReviewsController_ownerReply: {
         parameters: {
             query?: never;
@@ -4433,6 +4524,23 @@ export interface operations {
                 "application/json": components["schemas"]["OwnerReplyReviewDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReviewsController_listForAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

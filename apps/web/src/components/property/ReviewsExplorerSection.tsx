@@ -1,6 +1,7 @@
 'use client';
 
 import type { PropertyReviewsResponse, ReviewSubScores } from '@letgethome/types';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { fetchPropertyReviews, type PropertyDetailResponse } from '../../lib/api-client';
 
@@ -84,7 +85,16 @@ export function ReviewsExplorerSection({ property, initialReviews }: ReviewsExpl
     return (
       <section id="reviews" className="scroll-mt-36 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
         <h2 className="text-lg font-bold text-[var(--color-ink)]">Guest reviews</h2>
-        <p className="mt-2 text-sm text-[var(--color-ink-muted)]">No guest reviews yet for this stay.</p>
+        <p className="mt-2 text-sm font-semibold text-[var(--color-ink)]">No reviews yet</p>
+        <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
+          Verified guests can share a star rating and review from My Bookings once their stay is completed.
+        </p>
+        <Link
+          href="/bookings"
+          className="mt-3 inline-flex min-h-[38px] items-center rounded-lg border border-[var(--color-card-border)] bg-white px-3.5 text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-brand-orange)]"
+        >
+          Go to My Bookings
+        </Link>
       </section>
     );
   }

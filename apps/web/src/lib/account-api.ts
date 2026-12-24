@@ -101,7 +101,17 @@ export function cancelBooking(
 }
 
 export function submitBookingReview(
-  payload: { bookingId: string; rating: number; comment?: string },
+  payload: {
+    bookingId: string;
+    rating: number;
+    guestType?: 'solo' | 'couple' | 'family' | 'group' | 'business';
+    cleanliness?: number;
+    location?: number;
+    value?: number;
+    facilities?: number;
+    service?: number;
+    comment?: string;
+  },
   accessToken: string,
 ) {
   return apiFetch<ReviewItem>('/reviews', {

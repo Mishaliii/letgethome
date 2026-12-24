@@ -135,6 +135,8 @@ export interface OwnerPropertySummary {
   checkoutTime: string | null;
   starClass: number | null;
   starClassConfirmed: boolean;
+  googlePlaceId?: string | null;
+  googlePlaceIdConfirmed?: boolean;
   bedrooms: number;
   bathrooms: number;
   areaSqft: number;
