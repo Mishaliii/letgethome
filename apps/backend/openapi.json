@@ -63,6 +63,78 @@
         ]
       }
     },
+    "/api/v1/auth/admin/login/start": {
+      "post": {
+        "operationId": "AuthController_adminLoginStart",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginStartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/admin/login/resend": {
+      "post": {
+        "operationId": "AuthController_adminLoginResend",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginResendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/admin/login/verify": {
+      "post": {
+        "operationId": "AuthController_adminLoginVerify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginVerifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/otp/status": {
       "get": {
         "operationId": "AuthController_getOtpStatus",
@@ -3244,6 +3316,18 @@
         "properties": {}
       },
       "LoginPasswordDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminLoginStartDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminLoginResendDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminLoginVerifyDto": {
         "type": "object",
         "properties": {}
       },

@@ -6,6 +6,7 @@ import { signupWithPassword, verifyAuthOtp } from '../../lib/auth-api';
 import { useAuth } from '../../lib/auth-store';
 import { OtpResendButton, useOtpCountdown } from './OtpResendButton';
 import { PasswordField } from './PasswordField';
+import { formatOtpSentMessage } from './otp-message.util';
 
 export function SignupForm({
   email,
@@ -64,7 +65,7 @@ export function SignupForm({
         email,
         res.retryAfterSeconds ?? 60,
         res.demoCode ?? null,
-        `Verification code sent to ${email} (expires in ${res.expiresInMinutes} mins).`,
+        formatOtpSentMessage(email, res),
       );
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) onCooldownChange(err.retryAfterSeconds);

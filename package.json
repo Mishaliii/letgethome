@@ -13,6 +13,7 @@
     "db:generate": "pnpm --filter @letgethome/backend db:generate",
     "db:migrate": "pnpm --filter @letgethome/backend db:migrate",
     "db:seed": "pnpm --filter @letgethome/backend db:seed",
+    "admin:create": "pnpm --filter @letgethome/backend admin:create",
     "db:clean-test-jobs": "node scripts/clean-test-jobs.mjs",
     "test:dev-origin": "pnpm --filter @letgethome/web exec playwright test --project=dev-origin"
   }

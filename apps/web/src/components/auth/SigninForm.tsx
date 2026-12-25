@@ -6,6 +6,7 @@ import { loginWithPassword, requestAuthOtp, verifyAuthOtp } from '../../lib/auth
 import { useAuth } from '../../lib/auth-store';
 import { OtpResendButton, useOtpCountdown } from './OtpResendButton';
 import { PasswordField } from './PasswordField';
+import { formatOtpSentMessage } from './otp-message.util';
 
 export function SigninForm({
   email,
@@ -72,7 +73,7 @@ export function SigninForm({
         email,
         res.retryAfterSeconds ?? 60,
         res.demoCode ?? null,
-        `Verification code sent to ${email} (expires in ${res.expiresInMinutes} mins).`,
+        formatOtpSentMessage(email, res),
       );
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) onCooldownChange(err.retryAfterSeconds);
@@ -171,8 +172,7 @@ export function SigninForm({
             {cooldown > 0 ? `Resend in ${cooldown}s` : 'Send OTP'}
           </button>
         ) : (
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-[var(--color-ink-muted)]">Code sent to {email}</span>
+          <div className="flex items-center justify-end gap-2">
             <OtpResendButton secondsRemaining={cooldown} busy={busy} onResend={() => void handleRequestOtp()} />
           </div>
         )}

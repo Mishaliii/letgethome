@@ -6,6 +6,7 @@ import { loginWithPassword, requestAuthOtp, verifyAuthOtp } from '../../lib/auth
 import { useAuth } from '../../lib/auth-store';
 import { OtpResendButton, useOtpCountdown } from './OtpResendButton';
 import { PasswordField } from './PasswordField';
+import { formatOtpSentMessage } from './otp-message.util';
 
 export function PortalAuthForm({
   role,
@@ -61,7 +62,7 @@ export function PortalAuthForm({
       setOtpSent(true);
       setCooldown(res.retryAfterSeconds ?? 60);
       setDemoCode(res.demoCode ?? null);
-      setStatusMsg(`OTP sent to ${email}.`);
+      setStatusMsg(formatOtpSentMessage(email, res));
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) setCooldown(err.retryAfterSeconds);
       setError(err instanceof Error ? err.message : 'Unable to send OTP.');

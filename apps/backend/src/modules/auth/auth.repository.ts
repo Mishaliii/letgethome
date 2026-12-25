@@ -156,7 +156,12 @@ export class AuthRepository {
     return this.prisma.client.$transaction(async (tx) => {
       const user = await tx.user.update({
         where: { id: userId },
-        data: { passwordHash, passwordChangedAt: now, emailVerifiedAt: now },
+        data: {
+          passwordHash,
+          passwordChangedAt: now,
+          mustChangePassword: false,
+          emailVerifiedAt: now,
+        },
         include: { ownerProfile: true },
       });
       await tx.refreshToken.updateMany({

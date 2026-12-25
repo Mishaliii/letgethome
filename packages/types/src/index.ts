@@ -82,6 +82,8 @@ export interface HealthResponse {
   database: 'up' | 'down';
 }
 
+export type MailerProviderKind = 'resend' | 'smtp' | 'console';
+
 export interface OtpRequestDto {
   email: string;
 }
@@ -92,6 +94,7 @@ export interface OtpRequestResponse {
   retryAfterSeconds: number;
   cooldownSeconds: number;
   nextResendAt: string;
+  mailerProvider?: MailerProviderKind;
   demoCode?: string;
 }
 
@@ -100,6 +103,7 @@ export interface OtpStatusResponse {
   retryAfterSeconds: number;
   cooldownSeconds: number;
   nextResendAt: string | null;
+  mailerProvider?: MailerProviderKind;
 }
 
 export interface OtpVerifyDto {
@@ -143,6 +147,24 @@ export interface ChangePasswordDto {
   confirmPassword: string;
 }
 
+export interface AdminLoginStartDto {
+  email: string;
+  password: string;
+}
+
+export interface AdminLoginStartResponse extends OtpRequestResponse {
+  challengeToken: string;
+}
+
+export interface AdminLoginResendDto {
+  challengeToken: string;
+}
+
+export interface AdminLoginVerifyDto {
+  challengeToken: string;
+  code: string;
+}
+
 export interface UserProfileResponse {
   id: string;
   email: string;
@@ -153,6 +175,7 @@ export interface UserProfileResponse {
   ownerStatus?: OwnerStatus;
   hasPassword?: boolean;
   needsPasswordSetup?: boolean;
+  mustChangePassword?: boolean;
   emailVerified?: boolean;
 }
 

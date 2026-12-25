@@ -2,7 +2,7 @@
 
 import { Lock, ScrollText } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchPropertyNote, savePropertyNote, type PropertyDetailResponse } from '../../lib/api-client';
 import { useAuth } from '../../lib/auth-store';
 
@@ -22,8 +22,10 @@ export function PoliciesAndNoteSection({ property }: PoliciesAndNoteSectionProps
   const [note, setNote] = useState('');
   const [noteStatus, setNoteStatus] = useState<'idle' | 'loading' | 'saving' | 'saved' | 'error'>('idle');
   const [noteError, setNoteError] = useState('');
+  const editedRef = useRef(false);
 
   useEffect(() => {
+    editedRef.current = false;
     if (!accessToken) {
       setNote('');
       setNoteStatus('idle');
@@ -33,7 +35,7 @@ export function PoliciesAndNoteSection({ property }: PoliciesAndNoteSectionProps
     setNoteStatus('loading');
     fetchPropertyNote(property.id, accessToken)
       .then((res) => {
-        if (active) {
+        if (active && !editedRef.current) {
           setNote(res.note);
           setNoteStatus('idle');
         }
@@ -147,6 +149,7 @@ export function PoliciesAndNoteSection({ property }: PoliciesAndNoteSectionProps
               maxLength={500}
               value={note}
               onChange={(e) => {
+                editedRef.current = true;
                 setNote(e.target.value);
                 if (noteStatus === 'saved') setNoteStatus('idle');
               }}

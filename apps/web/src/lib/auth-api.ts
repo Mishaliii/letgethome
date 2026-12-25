@@ -1,4 +1,8 @@
 import type {
+  AdminLoginResendDto,
+  AdminLoginStartDto,
+  AdminLoginStartResponse,
+  AdminLoginVerifyDto,
   AuthResponse,
   ChangePasswordDto,
   LoginPasswordDto,
@@ -74,6 +78,27 @@ export function changeAccountPassword(dto: ChangePasswordDto, accessToken: strin
   return apiFetch<{ success: true }>('/auth/password/change', {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(dto),
+  });
+}
+
+export function adminLoginStart(dto: AdminLoginStartDto) {
+  return apiFetch<AdminLoginStartResponse>('/auth/admin/login/start', {
+    method: 'POST',
+    body: JSON.stringify(dto),
+  });
+}
+
+export function adminLoginResend(dto: AdminLoginResendDto) {
+  return apiFetch<OtpRequestResponse>('/auth/admin/login/resend', {
+    method: 'POST',
+    body: JSON.stringify(dto),
+  });
+}
+
+export function adminLoginVerify(dto: AdminLoginVerifyDto) {
+  return apiFetch<AuthResponse>('/auth/admin/login/verify', {
+    method: 'POST',
     body: JSON.stringify(dto),
   });
 }
