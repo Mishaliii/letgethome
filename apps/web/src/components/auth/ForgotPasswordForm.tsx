@@ -5,6 +5,7 @@ import { ApiError } from '../../lib/api-client';
 import { fetchOtpStatus, forgotPasswordRequest, resetPasswordWithOtp } from '../../lib/auth-api';
 import { OtpResendButton, useOtpCountdown } from './OtpResendButton';
 import { PasswordField } from './PasswordField';
+import { formatOtpSentMessage } from './otp-message.util';
 
 export function ForgotPasswordForm({
   initialEmail = '',
@@ -45,7 +46,7 @@ export function ForgotPasswordForm({
       setCodeSent(true);
       setCooldown(res.retryAfterSeconds ?? 60);
       setDemoCode(res.demoCode ?? null);
-      setStatusMsg(res.message);
+      setStatusMsg(res.mailerProvider === 'console' ? formatOtpSentMessage(email, res) : res.message);
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) {
         setCooldown(err.retryAfterSeconds);

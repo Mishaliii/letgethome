@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useAuth } from '../../lib/auth-store';
+import { ForceChangePasswordForm } from '../auth/ForceChangePasswordForm';
 import { PortalAuthForm } from '../auth/PortalAuthForm';
 
 const ADMIN_TABS = [
@@ -81,6 +82,10 @@ export function AdminShell({
             otpSubmitLabel="Verify & Open Admin Panel"
             passwordSubmitLabel="Sign in to Admin Panel"
           />
+        </div>
+      ) : user.mustChangePassword ? (
+        <div className="mx-auto max-w-md rounded-2xl border border-[var(--color-card-border)] bg-white p-6 sm:p-8">
+          <ForceChangePasswordForm />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">

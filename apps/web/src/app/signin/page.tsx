@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { AdminLoginForm } from '../../components/auth/AdminLoginForm';
+import { ForceChangePasswordForm } from '../../components/auth/ForceChangePasswordForm';
 import { ForgotPasswordForm } from '../../components/auth/ForgotPasswordForm';
 import { SetPasswordPrompt } from '../../components/auth/SetPasswordPrompt';
+import { SignInRoleSwitch, type SignInRoleChoice } from '../../components/auth/SignInRoleSwitch';
 import { SigninForm } from '../../components/auth/SigninForm';
 import { SignupForm } from '../../components/auth/SignupForm';
 import { fetchOtpStatus } from '../../lib/auth-api';
@@ -19,6 +22,7 @@ function SignInContent() {
   const initialMode = sp.get('mode') === 'signup' || sp.get('ref') ? 'signup' : 'signin';
 
   const { user, clearSession } = useAuth();
+  const [signInAs, setSignInAs] = useState<SignInRoleChoice>('GUEST');
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(initialMode);
   const [signinMethod, setSigninMethod] = useState<'password' | 'otp'>('password');
   const [email, setEmail] = useState('');
@@ -81,7 +85,19 @@ function SignInContent() {
   return (
     <section className="lgh-container py-12 sm:py-16">
       <div className="mx-auto max-w-md rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-6 sm:p-8">
-        {mode !== 'forgot' && (
+        {!user && (
+          <SignInRoleSwitch
+            value={signInAs}
+            onChange={(roleKey) => {
+              setSignInAs(roleKey);
+              setError('');
+              setStatusMsg('');
+              handleClearOtp();
+            }}
+          />
+        )}
+
+        {!user && signInAs === 'GUEST' && mode !== 'forgot' && (
           <div className="flex gap-2 rounded-lg bg-white p-1" role="tablist" aria-label="Authentication mode">
             <button
               type="button"
@@ -122,13 +138,21 @@ function SignInContent() {
             <p className="text-sm text-green-700">
               Signed in as <strong>{user.name}</strong> ({user.email})
             </p>
-            {user.needsPasswordSetup && <SetPasswordPrompt />}
+            {user.mustChangePassword && (
+              <ForceChangePasswordForm
+                onComplete={(msg) => {
+                  setSignInAs('ADMIN');
+                  setStatusMsg(msg);
+                }}
+              />
+            )}
+            {!user.mustChangePassword && user.needsPasswordSetup && <SetPasswordPrompt />}
             <div className="flex flex-wrap gap-3">
               <Link
-                href={redirectTarget}
+                href={user.role === 'ADMIN' ? '/admin' : redirectTarget}
                 className="inline-flex min-h-[42px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 text-sm font-semibold text-white"
               >
-                Go to account
+                {user.role === 'ADMIN' ? 'Go to Admin Panel' : 'Go to account'}
               </Link>
               <Link
                 href="/bookings"
@@ -150,6 +174,39 @@ function SignInContent() {
                 Sign out
               </button>
             </div>
+          </div>
+        ) : signInAs === 'OWNER' ? (
+          <div className="space-y-4">
+            <h1 className="text-2xl font-extrabold text-[var(--color-ink)]">Partner / Owner sign in</h1>
+            <p className="text-sm text-[var(--color-ink-muted)]">
+              Manage your stays, room rates, calendar availability, and payouts in the Owner Panel.
+            </p>
+            <Link
+              href="/owner"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[var(--color-brand-orange)] px-5 text-sm font-bold text-white"
+            >
+              Go to Owner Panel
+            </Link>
+          </div>
+        ) : signInAs === 'ADMIN' ? (
+          <div className="space-y-4">
+            <div>
+              <h1 className="text-2xl font-extrabold text-[var(--color-ink)]">Admin sign in</h1>
+              <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
+                Two-step verification: enter your admin password, then verify with your 6-digit email OTP.
+              </p>
+            </div>
+            <AdminLoginForm
+              onSignedIn={handleSignedIn}
+              onStatus={setStatusMsg}
+              onError={setError}
+            />
+            {statusMsg && <p className="text-xs font-medium text-[var(--color-ink)]">{statusMsg}</p>}
+            {error && (
+              <p className="text-xs font-medium text-red-600" role="alert">
+                {error}
+              </p>
+            )}
           </div>
         ) : mode === 'forgot' ? (
           <div className="mt-2">

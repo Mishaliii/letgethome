@@ -25,7 +25,7 @@ import {
 } from './auth-token.util.js';
 import { AuthRepository } from './auth.repository.js';
 import type { VerifyOtpDto } from './dto/auth.dto.js';
-import { MAILER_PROVIDER, type MailerProvider } from './mailer.interface.js';
+import { MAILER_PROVIDER, resolveActiveMailerKind, type MailerProvider } from './mailer.interface.js';
 
 export const OTP_EXPIRY_MINUTES = 10;
 export const OTP_COOLDOWN_SECONDS = 60;
@@ -61,9 +61,16 @@ export class AuthService {
 
   async getOtpStatus(rawEmail: string): Promise<OtpStatusResponse> {
     const email = rawEmail.trim().toLowerCase();
+    const mailerProvider = resolveActiveMailerKind();
     const latest = await this.authRepo.findLatestOtpByEmail(email);
     if (!latest) {
-      return { email, retryAfterSeconds: 0, cooldownSeconds: OTP_COOLDOWN_SECONDS, nextResendAt: null };
+      return {
+        email,
+        retryAfterSeconds: 0,
+        cooldownSeconds: OTP_COOLDOWN_SECONDS,
+        nextResendAt: null,
+        mailerProvider,
+      };
     }
 
     const nextResendMs = latest.createdAt.getTime() + OTP_COOLDOWN_SECONDS * 1000;
@@ -75,6 +82,7 @@ export class AuthService {
       retryAfterSeconds,
       cooldownSeconds: OTP_COOLDOWN_SECONDS,
       nextResendAt: retryAfterSeconds > 0 ? new Date(nextResendMs).toISOString() : null,
+      mailerProvider,
     };
   }
 
@@ -140,6 +148,7 @@ export class AuthService {
       retryAfterSeconds: OTP_COOLDOWN_SECONDS,
       cooldownSeconds: OTP_COOLDOWN_SECONDS,
       nextResendAt: new Date(Date.now() + OTP_COOLDOWN_SECONDS * 1000).toISOString(),
+      mailerProvider: resolveActiveMailerKind(),
       ...(isDemo ? { demoCode: code } : {}),
     };
   }

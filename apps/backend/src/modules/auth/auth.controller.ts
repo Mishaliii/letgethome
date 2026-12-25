@@ -15,11 +15,15 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { UserRole } from '@letgethome/types';
+import { AdminAuthService } from './admin-auth.service.js';
 import { AuthPasswordService } from './auth-password.service.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser, type AuthenticatedUser } from './decorators/current-user.decorator.js';
 import { Roles } from './decorators/roles.decorator.js';
 import {
+  AdminLoginResendDto,
+  AdminLoginStartDto,
+  AdminLoginVerifyDto,
   ChangePasswordDto,
   ForgotPasswordDto,
   LoginPasswordDto,
@@ -102,6 +106,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly authPasswordService: AuthPasswordService,
+    private readonly adminAuthService: AdminAuthService,
   ) {}
 
   @Post('signup')
@@ -114,6 +119,30 @@ export class AuthController {
   @HttpCode(200)
   async login(@Body() dto: LoginPasswordDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const { auth, refreshToken } = await this.authPasswordService.loginWithPassword(dto, getClientIp(req));
+    setRefreshCookie(res, refreshToken);
+    return auth;
+  }
+
+  @Post('admin/login/start')
+  @HttpCode(200)
+  adminLoginStart(@Body() dto: AdminLoginStartDto, @Req() req: Request) {
+    return this.adminAuthService.startLogin(dto, getClientIp(req));
+  }
+
+  @Post('admin/login/resend')
+  @HttpCode(200)
+  adminLoginResend(@Body() dto: AdminLoginResendDto, @Req() req: Request) {
+    return this.adminAuthService.resendOtp(dto.challengeToken, getClientIp(req));
+  }
+
+  @Post('admin/login/verify')
+  @HttpCode(200)
+  async adminLoginVerify(
+    @Body() dto: AdminLoginVerifyDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { auth, refreshToken } = await this.adminAuthService.verifyLogin(dto, getClientIp(req));
     setRefreshCookie(res, refreshToken);
     return auth;
   }

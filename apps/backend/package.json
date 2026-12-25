@@ -11,6 +11,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "admin:create": "tsc && node dist/scripts/create-admin.js",
     "openapi:export": "tsc && node dist/scripts/export-openapi.js",
     "demo:smoke": "tsc && node dist/scripts/demo-smoke.js",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"

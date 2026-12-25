@@ -23,7 +23,7 @@ import type {
   SetPasswordDto,
   SignupDto,
 } from './dto/auth.dto.js';
-import { MAILER_PROVIDER, type MailerProvider } from './mailer.interface.js';
+import { MAILER_PROVIDER, resolveActiveMailerKind, type MailerProvider } from './mailer.interface.js';
 import {
   hashPassword,
   validatePasswordPolicy,
@@ -77,6 +77,7 @@ export class AuthPasswordService {
         retryAfterSeconds: OTP_COOLDOWN_SECONDS,
         cooldownSeconds: OTP_COOLDOWN_SECONDS,
         nextResendAt: marker.nextResendAt,
+        mailerProvider: resolveActiveMailerKind(),
       };
     }
 
@@ -143,6 +144,7 @@ export class AuthPasswordService {
         retryAfterSeconds: OTP_COOLDOWN_SECONDS,
         cooldownSeconds: OTP_COOLDOWN_SECONDS,
         nextResendAt: marker.nextResendAt,
+        mailerProvider: resolveActiveMailerKind(),
       };
     }
 

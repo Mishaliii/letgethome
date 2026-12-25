@@ -79,7 +79,9 @@ describe('AuthModule v2 (Password, Cooldown, Lockout, No-Enumeration, Security)'
 
   it('selects ConsoleMailerProvider without SMTP_HOST and SmtpMailerProvider when SMTP_HOST is set', async () => {
     const origHost = process.env.SMTP_HOST;
+    const origResend = process.env.RESEND_API_KEY;
     try {
+      delete process.env.RESEND_API_KEY;
       delete process.env.SMTP_HOST;
       const m1 = await Test.createTestingModule({ imports: [AuthModule, AppModule] }).compile();
       expect(m1.get(MAILER_PROVIDER)).toBeInstanceOf(ConsoleMailerProvider);
@@ -90,6 +92,8 @@ describe('AuthModule v2 (Password, Cooldown, Lockout, No-Enumeration, Security)'
       expect(m2.get(MAILER_PROVIDER)).toBeInstanceOf(SmtpMailerProvider);
       await m2.close();
     } finally {
+      if (origResend === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = origResend;
       if (origHost === undefined) delete process.env.SMTP_HOST;
       else process.env.SMTP_HOST = origHost;
     }

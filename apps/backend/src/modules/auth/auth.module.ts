@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module, type OnModuleInit } from '@nestjs/common';
+import { AdminAuthService } from './admin-auth.service.js';
 import { AuthLockoutService } from './auth-lockout.service.js';
 import { AuthPasswordService } from './auth-password.service.js';
 import { AuthSecurityRepository } from './auth-security.repository.js';
@@ -9,7 +10,8 @@ import { ConsoleMailerProvider } from './console-mailer.service.js';
 import { ApprovedOwnerGuard } from './guards/approved-owner.guard.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
-import { MAILER_PROVIDER } from './mailer.interface.js';
+import { MAILER_PROVIDER, resolveActiveMailerKind } from './mailer.interface.js';
+import { ResendMailerProvider } from './resend-mailer.service.js';
 import { SmtpMailerProvider } from './smtp-mailer.service.js';
 
 @Module({
@@ -20,6 +22,7 @@ import { SmtpMailerProvider } from './smtp-mailer.service.js';
     AuthLockoutService,
     AuthService,
     AuthPasswordService,
+    AdminAuthService,
     JwtAuthGuard,
     RolesGuard,
     ApprovedOwnerGuard,
@@ -27,7 +30,11 @@ import { SmtpMailerProvider } from './smtp-mailer.service.js';
     {
       provide: MAILER_PROVIDER,
       useFactory: (consoleMailer: ConsoleMailerProvider) => {
-        if (process.env.SMTP_HOST?.trim()) {
+        const kind = resolveActiveMailerKind();
+        if (kind === 'resend') {
+          return new ResendMailerProvider();
+        }
+        if (kind === 'smtp') {
           return new SmtpMailerProvider();
         }
         return consoleMailer;
@@ -38,6 +45,7 @@ import { SmtpMailerProvider } from './smtp-mailer.service.js';
   exports: [
     AuthService,
     AuthPasswordService,
+    AdminAuthService,
     AuthRepository,
     JwtAuthGuard,
     RolesGuard,
@@ -45,4 +53,10 @@ import { SmtpMailerProvider } from './smtp-mailer.service.js';
     MAILER_PROVIDER,
   ],
 })
-export class AuthModule {}
+export class AuthModule implements OnModuleInit {
+  private readonly logger = new Logger(AuthModule.name);
+
+  onModuleInit(): void {
+    this.logger.log(`Active mail provider: ${resolveActiveMailerKind()}`);
+  }
+}

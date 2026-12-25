@@ -139,3 +139,32 @@ export class ChangePasswordDto {
   @MaxLength(128)
   confirmPassword!: string;
 }
+
+export class AdminLoginStartDto {
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  password!: string;
+}
+
+export class AdminLoginResendDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(1024)
+  challengeToken!: string;
+}
+
+export class AdminLoginVerifyDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(1024)
+  challengeToken!: string;
+
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'OTP code must be 6 digits' })
+  code!: string;
+}
