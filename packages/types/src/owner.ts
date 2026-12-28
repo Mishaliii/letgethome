@@ -37,6 +37,66 @@ export interface OwnerPropertyFaq {
   sortOrder: number;
 }
 
+export type OwnerJourneyStage =
+  | 'AWAITING_APPROVAL'
+  | 'COMPLETE_PROFILE_KYC'
+  | 'READY_TO_ADD_PROPERTY'
+  | 'PROPERTY_IN_REVIEW'
+  | 'LIVE'
+  | 'REJECTED'
+  | 'SUSPENDED';
+
+export interface OwnerChecklistItem {
+  id: string;
+  label: string;
+  done: boolean;
+  href: string;
+  ctaLabel: string;
+}
+
+export interface OwnerNotificationItem {
+  id: string;
+  kind: 'ACCOUNT' | 'DOCUMENT' | 'PROPERTY' | 'BOOKING' | 'REVIEW';
+  title: string;
+  detail: string;
+  createdAt: string;
+  href: string;
+}
+
+export interface OwnerOverviewMetrics {
+  todayCheckIns: number;
+  todayCheckOuts: number;
+  upcomingBookings: number;
+  monthGrossPaise: number;
+  monthNetEarningsPaise: number;
+  occupancyPercent: number;
+  pendingActionsCount: number;
+  activePropertiesCount: number;
+  pendingPropertiesCount: number;
+  rejectedPropertiesCount: number;
+}
+
+export interface OwnerOverviewResponse {
+  stage: OwnerJourneyStage;
+  ownerStatus: OwnerStatus;
+  rejectionReason: string | null;
+  profileComplete: boolean;
+  kycSubmitted: boolean;
+  kycVerified: boolean;
+  checklist: OwnerChecklistItem[];
+  metrics: OwnerOverviewMetrics;
+  upcomingList: OwnerBookingItem[];
+  pendingActions: Array<{ id: string; label: string; href: string }>;
+  notifications: OwnerNotificationItem[];
+}
+
+export interface OwnerBankDetails {
+  accountHolder?: string;
+  ifsc?: string;
+  accountLast4?: string;
+  maskedAccount?: string;
+}
+
 export interface OwnerProfileDetailResponse {
   id: string;
   userId: string;
@@ -46,7 +106,7 @@ export interface OwnerProfileDetailResponse {
   businessName: string;
   status: OwnerStatus;
   rejectionReason: string | null;
-  bankAccountJson: Record<string, string> | null;
+  bankAccountJson: OwnerBankDetails | null;
   approvedAt: string | null;
 }
 
@@ -98,8 +158,20 @@ export interface OwnerPayoutItem {
   createdAt: string;
 }
 
+export interface OwnerEarningsBreakdown {
+  grossPaise: number;
+  commissionPaise: number;
+  gstPaise: number;
+  netPaise: number;
+  pendingPayoutPaise: number;
+  paidPayoutPaise: number;
+  commissionBps: number;
+  gstRateBps: number;
+}
+
 export interface OwnerLedgerResponse {
   netBalancePaise: number;
+  summary: OwnerEarningsBreakdown;
   entries: OwnerLedgerEntryItem[];
   payouts: OwnerPayoutItem[];
 }

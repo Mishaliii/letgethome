@@ -1,17 +1,31 @@
-import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { UserRole } from '@letgethome/types';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { ApprovedOwnerGuard } from '../auth/guards/approved-owner.guard.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
-import { CreateOwnerDocumentDto, OwnersService, UpdateOwnerProfileDto } from './owners.service.js';
+import { OwnerOverviewService } from './owner-overview.service.js';
+import {
+  CreateOwnerDocumentDto,
+  ListOwnerBookingsQueryDto,
+  OwnersService,
+  UpdateOwnerProfileDto,
+} from './owners.service.js';
 
 @Controller('owner')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER)
 export class OwnersController {
-  constructor(private readonly service: OwnersService) {}
+  constructor(
+    private readonly service: OwnersService,
+    private readonly overviewService: OwnerOverviewService,
+  ) {}
+
+  @Get('overview')
+  getOverview(@CurrentUser() user: AuthenticatedUser) {
+    return this.overviewService.getOverview(user.userId);
+  }
 
   @Get('profile')
   getProfile(@CurrentUser() user: AuthenticatedUser) {
@@ -35,8 +49,8 @@ export class OwnersController {
 
   @Get('bookings')
   @UseGuards(ApprovedOwnerGuard)
-  listBookings(@CurrentUser() user: AuthenticatedUser) {
-    return this.service.listBookings(user.userId);
+  listBookings(@CurrentUser() user: AuthenticatedUser, @Query() query: ListOwnerBookingsQueryDto) {
+    return this.service.listBookings(user.userId, query);
   }
 
   @Get('ledger')

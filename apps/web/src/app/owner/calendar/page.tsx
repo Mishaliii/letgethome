@@ -86,26 +86,34 @@ export default function OwnerCalendarPage() {
       <div className="space-y-6">
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</div>}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="cal-room" className="text-xs font-bold uppercase text-[var(--color-ink-muted)]">Room</label>
-          <select
-            id="cal-room"
-            value={selectedRoom?.id ?? ''}
-            onChange={(e) => setRoomId(e.target.value)}
-            className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-          >
-            {allRooms.map((r) => (
-              <option key={r.id} value={r.id}>{r.propertyName} — {r.name}</option>
-            ))}
-          </select>
-        </div>
+        {allRooms.length === 0 ? (
+          <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-6 text-sm text-[var(--color-ink-muted)]">
+            No rooms available to block yet. Create a property and room first.
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              <label htmlFor="cal-room" className="text-xs font-bold uppercase text-[var(--color-ink-muted)]">Room</label>
+              <select
+                id="cal-room"
+                value={selectedRoom?.id ?? ''}
+                onChange={(e) => setRoomId(e.target.value)}
+                className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+              >
+                {allRooms.map((r) => (
+                  <option key={r.id} value={r.id}>{r.propertyName} — {r.name}</option>
+                ))}
+              </select>
+            </div>
 
-        <form onSubmit={handleAddBlock} className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5 sm:grid-cols-4">
-          <input type="datetime-local" required value={startAt} onChange={(e) => setStartAt(e.target.value)} aria-label="Block start" className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
-          <input type="datetime-local" required value={endAt} onChange={(e) => setEndAt(e.target.value)} aria-label="Block end" className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
-          <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (e.g. Painting)" aria-label="Block reason" className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
-          <button type="submit" className="min-h-[42px] rounded-lg bg-[var(--color-brand-orange)] text-sm font-semibold text-white">Add block-out</button>
-        </form>
+            <form onSubmit={handleAddBlock} className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5 sm:grid-cols-4">
+              <input type="datetime-local" required value={startAt} onChange={(e) => setStartAt(e.target.value)} aria-label="Block start" className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
+              <input type="datetime-local" required value={endAt} onChange={(e) => setEndAt(e.target.value)} aria-label="Block end" className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
+              <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (e.g. Painting)" aria-label="Block reason" className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
+              <button type="submit" className="min-h-[42px] rounded-lg bg-[var(--color-brand-orange)] text-sm font-semibold text-white">Add block-out</button>
+            </form>
+          </>
+        )}
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-5">

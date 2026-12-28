@@ -15,10 +15,12 @@ export default function OwnerProfilePage() {
   const [accountNo, setAccountNo] = useState('');
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const loadProfile = useCallback(async () => {
     if (!accessToken || user?.role !== 'OWNER') return;
+    setLoading(true);
     try {
       const p = await fetchOwnerProfile(accessToken);
       setName(p.name);
@@ -26,9 +28,11 @@ export default function OwnerProfilePage() {
       setBusinessName(p.businessName);
       setAccountHolder(p.bankAccountJson?.accountHolder ?? '');
       setIfsc(p.bankAccountJson?.ifsc ?? '');
-      setAccountNo(p.bankAccountJson?.accountLast4 ?? p.bankAccountJson?.accountNumber ?? '');
+      setAccountNo(p.bankAccountJson?.maskedAccount ?? (p.bankAccountJson?.accountLast4 ? `••••••${p.bankAccountJson.accountLast4}` : ''));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load owner profile.');
+    } finally {
+      setLoading(false);
     }
   }, [accessToken, user?.role]);
 
@@ -64,6 +68,7 @@ export default function OwnerProfilePage() {
         },
         accessToken,
       );
+      setAccountNo(updated.bankAccountJson?.maskedAccount ?? (updated.bankAccountJson?.accountLast4 ? `••••••${updated.bankAccountJson.accountLast4}` : ''));
       updateUser({ ...user, name: updated.name, phone: updated.phone });
       setMsg('Partner profile saved.');
     } catch (err) {
@@ -82,6 +87,10 @@ export default function OwnerProfilePage() {
       <form noValidate onSubmit={handleSave} className="space-y-4 rounded-xl border border-[var(--color-card-border)] bg-white p-6">
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</div>}
         {msg && <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{msg}</div>}
+        {loading ? (
+          <p className="text-sm text-[var(--color-ink-muted)]">Loading partner profile...</p>
+        ) : (
+          <>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -155,14 +164,14 @@ export default function OwnerProfilePage() {
           </div>
           <div>
             <label htmlFor="owner-bank-account" className="mb-1 block text-xs font-semibold text-[var(--color-ink-muted)]">
-              Account number
+              Account number (masked on reload)
             </label>
             <input
               id="owner-bank-account"
               type="text"
               value={accountNo}
               onChange={(e) => setAccountNo(e.target.value)}
-              placeholder="Account number"
+              placeholder="Enter account number"
               className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] px-3 text-sm"
             />
           </div>
@@ -171,6 +180,8 @@ export default function OwnerProfilePage() {
         <button type="submit" disabled={saving} className="min-h-[44px] rounded-lg bg-[var(--color-brand-orange)] px-6 text-sm font-semibold text-white disabled:opacity-60">
           {saving ? 'Saving...' : 'Save owner profile'}
         </button>
+          </>
+        )}
       </form>
     </OwnerShell>
   );
