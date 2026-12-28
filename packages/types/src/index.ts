@@ -159,6 +159,11 @@ export interface BookingResponse {
   holdExpiresAt: string | null;
 }
 
+export interface PaymentConfigResponse {
+  provider: 'MOCK' | 'RAZORPAY';
+  demoPaymentsEnabled: boolean;
+}
+
 export interface PaymentOrderResponse {
   paymentId: string;
   bookingId: string;

@@ -29,6 +29,11 @@ export class CreatePaymentOrderDto {
 export class PaymentsController {
   constructor(private readonly service: PaymentsService) {}
 
+  @Get('config')
+  getConfig() {
+    return this.service.getConfig();
+  }
+
   @Post('orders')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.GUEST)

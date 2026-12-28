@@ -5,6 +5,7 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
+import { assertSafePaymentStartup } from './modules/payments/payment-mode.util.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
@@ -12,6 +13,14 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 async function bootstrap(): Promise<void> {
   if (process.env.DEMO_MODE === 'true' && process.env.NODE_ENV === 'production') {
     console.error('[api] FATAL: DEMO_MODE=true is forbidden when NODE_ENV=production');
+    process.exit(1);
+  }
+
+  let paymentConfig: ReturnType<typeof assertSafePaymentStartup>;
+  try {
+    paymentConfig = assertSafePaymentStartup();
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
 
@@ -48,6 +57,9 @@ async function bootstrap(): Promise<void> {
 
   console.log(
     `[api] Ready on http://127.0.0.1:${port} in ${totalMs}ms (dominant: ${phases[0].name} ${phases[0].ms}ms; others: ${phases[1].name} ${phases[1].ms}ms, ${phases[2].name} ${phases[2].ms}ms)`,
+  );
+  console.log(
+    `[api] Payments: provider=${paymentConfig.provider}, demoPayments=${paymentConfig.demoPaymentsEnabled ? 'enabled' : 'disabled'}`,
   );
 }
 

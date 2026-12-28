@@ -4,6 +4,7 @@ import type {
   BookingResponse,
   CatalogMetaResponse,
   GoogleReviewsResponse,
+  PaymentConfigResponse,
   PaymentOrderResponse,
   PropertyAvailabilityResponse,
   PropertyDetailBundleResponse,
@@ -195,6 +196,10 @@ export function createBookingHold(
     },
     body: JSON.stringify(dto),
   });
+}
+
+export function fetchPaymentConfig() {
+  return apiFetch<PaymentConfigResponse>('/payments/config');
 }
 
 export function createPaymentOrder(bookingId: string, accessToken: string) {

@@ -1,8 +1,9 @@
 'use client';
 
-import type { CancelBookingResponse, CancelPreviewResponse } from '@letgethome/types';
+import type { CancelBookingResponse, CancelPreviewResponse, PaymentConfigResponse } from '@letgethome/types';
 import Link from 'next/link';
 import { use, useCallback, useEffect, useState } from 'react';
+import { fetchPaymentConfig } from '../../../lib/api-client';
 import { AccountShell } from '../../../components/account/AccountShell';
 import { BookingInvoiceButton } from '../../../components/account/BookingInvoiceButton';
 import { BookingReviewBox } from '../../../components/account/BookingReviewBox';
@@ -23,6 +24,7 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
   const { accessToken, user } = useAuth();
   const [booking, setBooking] = useState<GuestBookingItem | null>(null);
   const [preview, setPreview] = useState<CancelPreviewResponse | null>(null);
+  const [paymentConfig, setPaymentConfig] = useState<PaymentConfigResponse | null>(null);
   const [refundTo, setRefundTo] = useState<'ORIGINAL' | 'WALLET'>('ORIGINAL');
   const [cancelResult, setCancelResult] = useState<CancelBookingResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,6 +56,7 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
 
   useEffect(() => {
     void loadDetail();
+    fetchPaymentConfig().then(setPaymentConfig).catch(() => {});
   }, [loadDetail]);
 
   async function handleCancel() {
@@ -94,6 +97,11 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
           </div>
         ) : booking ? (
           <div className="space-y-5">
+            {paymentConfig?.demoPaymentsEnabled && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900" role="status">
+                Test payment, no real money
+              </div>
+            )}
             <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
