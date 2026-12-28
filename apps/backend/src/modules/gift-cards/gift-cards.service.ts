@@ -3,6 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import crypto from 'node:crypto';
 import type { GiftCardResponse, GiftCardStatus } from '@letgethome/types';
 import { MAILER_PROVIDER, type MailerProvider } from '../auth/mailer.interface.js';
+import { isDemoPaymentsAllowed } from '../payments/payment-mode.util.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/payment-provider.interface.js';
 import { GiftCardsRepository } from './gift-cards.repository.js';
 
@@ -39,15 +40,17 @@ export class GiftCardsService {
       status: card.status as GiftCardStatus,
       expiresAt: card.expiresAt.toISOString(),
       providerOrderId,
-      ...(this.paymentProvider.providerName === 'MOCK'
+      ...(isDemoPaymentsAllowed(this.paymentProvider.providerName)
         ? { mockSuccessUrl: `/api/v1/gift-cards/${card.id}/mock-activate` }
         : {}),
     };
   }
 
   async mockActivate(id: string) {
-    if (process.env.NODE_ENV === 'production' || this.paymentProvider.providerName !== 'MOCK') {
-      throw new BadRequestException('Mock activation is disabled in production or non-MOCK mode');
+    if (!isDemoPaymentsAllowed(this.paymentProvider.providerName)) {
+      throw new BadRequestException(
+        'Mock activation is disabled unless DEMO_PAYMENTS=true in MOCK mode without Razorpay keys',
+      );
     }
     const card = await this.repo.findById(id);
     if (!card) throw new NotFoundException('Gift card not found');

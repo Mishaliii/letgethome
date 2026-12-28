@@ -2106,6 +2106,20 @@
         ]
       }
     },
+    "/api/v1/payments/config": {
+      "get": {
+        "operationId": "PaymentsController_getConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
     "/api/v1/payments/orders": {
       "post": {
         "operationId": "PaymentsController_createOrder",

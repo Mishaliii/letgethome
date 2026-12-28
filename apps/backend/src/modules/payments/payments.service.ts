@@ -8,8 +8,9 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import crypto from 'node:crypto';
-import type { PaymentOrderResponse } from '@letgethome/types';
+import type { PaymentConfigResponse, PaymentOrderResponse } from '@letgethome/types';
 import type { BookingCancelledEvent, BookingConfirmedEvent } from '../ledger/ledger.service.js';
+import { isDemoPaymentsAllowed } from './payment-mode.util.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.interface.js';
 import { PaymentsRepository } from './payments.repository.js';
 
@@ -20,6 +21,13 @@ export class PaymentsService {
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
     private readonly events: EventEmitter2,
   ) {}
+
+  getConfig(): PaymentConfigResponse {
+    return {
+      provider: this.provider.providerName,
+      demoPaymentsEnabled: isDemoPaymentsAllowed(this.provider.providerName),
+    };
+  }
 
   async createOrder(guestId: string, bookingId: string): Promise<PaymentOrderResponse> {
     const booking = await this.repo.findBookingForOrder(bookingId);
@@ -50,15 +58,17 @@ export class PaymentsService {
       providerOrderId,
       amountPaise: payment.amountPaise,
       currency: 'INR',
-      ...(payment.provider === 'MOCK'
+      ...(isDemoPaymentsAllowed(this.provider.providerName)
         ? { mockSuccessUrl: `/api/v1/payments/mock/success/${providerOrderId}` }
         : {}),
     };
   }
 
   async completeMockPayment(providerOrderId: string) {
-    if (process.env.NODE_ENV === 'production' || this.provider.providerName !== 'MOCK') {
-      throw new BadRequestException('Mock payment endpoint is disabled in production or non-MOCK mode');
+    if (!isDemoPaymentsAllowed(this.provider.providerName)) {
+      throw new BadRequestException(
+        'Mock payment endpoint is disabled unless DEMO_PAYMENTS=true in MOCK mode without Razorpay keys',
+      );
     }
     const payment = await this.repo.findPaymentByOrderId(providerOrderId);
     if (!payment || !payment.booking) throw new NotFoundException('Payment order not found');

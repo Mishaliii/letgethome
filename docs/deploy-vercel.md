@@ -38,10 +38,11 @@ This repository deploys a single Vercel project using [vercel.json](../vercel.js
 | `NEXT_PUBLIC_API_URL` | Same-origin proxy path via `vercel.json` | **Required** | `/api/v1` |
 | `BACKEND_INTERNAL_URL` | Auto-injected on Vercel by `vercel.json` Service Binding (`services.web -> api`) | Optional | Defaults to `http://127.0.0.1:4000` locally; set manually only for two-project Plan B |
 | `NEXT_PUBLIC_SHOW_TODO` | Feature flag (`false` for public guests) | Optional | `false` |
-| `PAYMENT_PROVIDER` | Choice (`MOCK` or `RAZORPAY`) | **Required** | Use `RAZORPAY` for real/test payments (`MOCK` blocked in prod) |
-| `RAZORPAY_KEY_ID` | Razorpay Dashboard -> API Keys | Optional (req. for Razorpay) | `rzp_test_...` or `rzp_live_...` |
-| `RAZORPAY_KEY_SECRET` | Razorpay Dashboard -> API Keys | Optional (req. for Razorpay) | Secret key |
-| `RAZORPAY_WEBHOOK_SECRET` | Razorpay Dashboard -> Webhooks | Optional (req. for Razorpay) | Webhook signing secret |
+| `PAYMENT_PROVIDER` | Choice (`MOCK` or `RAZORPAY`) | **Required** | `MOCK` for mock/demo mode; `RAZORPAY` for Razorpay test or live mode |
+| `DEMO_PAYMENTS` | Demo payment opt-in (`true` or `false`) | Optional | Defaults to `false`; set `true` **only** on a hosted demo with `PAYMENT_PROVIDER=MOCK` and empty Razorpay keys (server refuses startup if `true` alongside Razorpay keys) |
+| `RAZORPAY_KEY_ID` | Razorpay Dashboard -> API Keys | Optional (req. for Razorpay) | `rzp_test_...` (test mode) or `rzp_live_...` |
+| `RAZORPAY_KEY_SECRET` | Razorpay Dashboard -> API Keys | Optional (req. for Razorpay) | Secret key (kept server-side only) |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay Dashboard -> Webhooks | Optional (req. for Razorpay) | Webhook signing secret for `/api/v1/payments/webhook` |
 | `STORAGE_PROVIDER` | Choice (`S3` on Vercel; local disk is ephemeral) | **Required** | `S3` |
 | `S3_ENDPOINT` | Supabase -> Storage -> S3 Connection | Optional (req. for `S3`) | `https://<ref>.supabase.co/storage/v1/s3` |
 | `S3_REGION` | Supabase -> Storage -> S3 Connection | Optional (req. for `S3`) | e.g. `ap-south-1` |
@@ -63,3 +64,18 @@ This repository deploys a single Vercel project using [vercel.json](../vercel.js
 | `GEMINI_API_KEY` | Google AI Studio | Optional | Leave blank to keep `MockChatProvider` |
 | `GEMINI_MODEL` | Google Gemini model ID | Optional | `gemini-3.5-flash-lite` |
 | `GOOGLE_PLACES_API_KEY` | Google Cloud Console -> Places API (New) | Optional | Leave blank for Level A Google link-only mode |
+
+---
+
+## 3. Switching Between Demo Payments and Razorpay Test Mode
+
+- **Hosted Demo Mode (`DEMO_PAYMENTS=true`):**
+  1. Set `PAYMENT_PROVIDER=MOCK` and `DEMO_PAYMENTS=true`.
+  2. Leave `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` empty (backend startup refuses to boot if `DEMO_PAYMENTS=true` is combined with Razorpay keys).
+  3. Checkout and booking confirmation display the `"Test payment, no real money"` banner and confirm holds via `GET /api/v1/payments/mock/success/:orderId`.
+
+- **Razorpay Test Mode (`PAYMENT_PROVIDER=RAZORPAY`):**
+  1. Set `PAYMENT_PROVIDER=RAZORPAY` and remove/set `DEMO_PAYMENTS=false`.
+  2. Add your test keys from **Razorpay Dashboard -> Account & Settings -> API Keys (Test Mode)**: `RAZORPAY_KEY_ID="rzp_test_..."` and `RAZORPAY_KEY_SECRET="..."`.
+  3. Create a webhook pointing to `https://<your-domain>/api/v1/payments/webhook` (subscribe to `payment.captured`), and set `RAZORPAY_WEBHOOK_SECRET` to the webhook secret.
+  4. Redeploy. Note: the backend creates Razorpay INR orders and verifies webhook signatures (`x-razorpay-signature` via HMAC SHA-256 on raw request bodies); wire Razorpay's browser Checkout modal script in `CheckoutClient.tsx` before turning off `DEMO_PAYMENTS=true` for interactive browser checkouts.
