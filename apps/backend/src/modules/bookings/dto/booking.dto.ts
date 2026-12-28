@@ -20,9 +20,9 @@ export class QuoteRequestBodyDto {
   @IsEnum(RatePlanType) type!: RatePlanType;
   @IsOptional() @IsDateString() startAt?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(24) hours?: number;
-  @IsOptional() @IsString() checkInDate?: string;
-  @IsOptional() @IsString() checkOutDate?: string;
-  @IsOptional() @IsString() couponCode?: string;
+  @IsOptional() @IsString() @MaxLength(20) checkInDate?: string;
+  @IsOptional() @IsString() @MaxLength(20) checkOutDate?: string;
+  @IsOptional() @IsString() @MaxLength(40) couponCode?: string;
   @IsOptional() @IsBoolean() useWallet?: boolean;
 }
 

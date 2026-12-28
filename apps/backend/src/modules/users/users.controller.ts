@@ -1,6 +1,7 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import type { OwnerStatus, UserProfileResponse, UserRole } from '@letgethome/types';
+import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { AuthRepository } from '../auth/auth.repository.js';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
@@ -55,8 +56,8 @@ export class UsersController {
     @CurrentUser() current: AuthenticatedUser,
     @Body() dto: UpdateMyProfileDto,
   ): Promise<UserProfileResponse> {
-    const name = dto.name?.trim();
-    const phone = dto.phone === undefined ? undefined : dto.phone.trim() || null;
+    const name = dto.name === undefined ? undefined : sanitizePlainText(dto.name).slice(0, 80);
+    const phone = dto.phone === undefined ? undefined : sanitizePlainText(dto.phone).slice(0, 20) || null;
     if (name === undefined && phone === undefined) {
       throw new BadRequestException('Provide name or phone to update');
     }

@@ -431,18 +431,33 @@
         ]
       }
     },
-    "/api/v1/files/local/{folder}/{filename}": {
+    "/api/v1/files/local/docs/{filename}": {
       "get": {
-        "operationId": "FilesController_serveLocal",
+        "operationId": "FilesController_servePrivateDoc",
         "parameters": [
           {
-            "name": "folder",
+            "name": "filename",
             "required": true,
             "in": "path",
             "schema": {
               "type": "string"
             }
-          },
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/v1/files/local/stays/{filename}": {
+      "get": {
+        "operationId": "FilesController_serveStayPhoto",
+        "parameters": [
           {
             "name": "filename",
             "required": true,

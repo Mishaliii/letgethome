@@ -108,8 +108,19 @@ function setRefreshCookie(res: Response, token: string): void {
 }
 
 function clearRefreshCookies(res: Response): void {
-  res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
-  res.clearCookie(SESSION_HINT_COOKIE_NAME, { path: '/' });
+  const secure = process.env.NODE_ENV === 'production';
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure,
+    path: '/api/v1/auth',
+  });
+  res.clearCookie(SESSION_HINT_COOKIE_NAME, {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure,
+    path: '/',
+  });
 }
 
 function getClientIp(req: Request): string {

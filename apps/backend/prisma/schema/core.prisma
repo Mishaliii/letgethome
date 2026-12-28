@@ -316,3 +316,13 @@ model Document {
   property   Property?      @relation(fields: [propertyId], references: [id])
   @@map("documents")
 }
+
+model RateLimitHit {
+  id        String   @id @default(uuid()) @db.Uuid
+  bucket    String
+  scopeKey  String   @map("scope_key")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([bucket, scopeKey, createdAt])
+  @@map("rate_limit_hits")
+}

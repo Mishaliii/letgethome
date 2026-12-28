@@ -134,7 +134,12 @@ describe('S14: Owner Panel Endpoints & Pending Approval Guard', () => {
     expect(revRes.status).toBe(200);
 
     if (uploadedKeys[0]) {
-      const serveRes = await request(app.getHttpServer()).get(`/api/v1/files/local/${uploadedKeys[0]}`);
+      const unauthServe = await request(app.getHttpServer()).get(`/api/v1/files/local/${uploadedKeys[0]}`);
+      expect(unauthServe.status).toBe(401);
+
+      const serveRes = await request(app.getHttpServer())
+        .get(`/api/v1/files/local/${uploadedKeys[0]}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
       expect(serveRes.status).toBe(200);
     }
   });

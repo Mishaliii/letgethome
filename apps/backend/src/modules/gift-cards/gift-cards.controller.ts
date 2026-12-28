@@ -1,6 +1,7 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 import { Type } from 'class-transformer';
-import { IsEmail, IsInt, IsString, Min, MinLength } from 'class-validator';
+import { IsEmail, IsInt, IsString, MaxLength, Min, MinLength } from 'class-validator';
 import { UserRole } from '@letgethome/types';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -14,7 +15,7 @@ export class PurchaseGiftCardDto {
 }
 
 export class RedeemGiftCardDto {
-  @IsString() @MinLength(4) code!: string;
+  @IsString() @MinLength(4) @MaxLength(40) code!: string;
 }
 
 @Controller()
@@ -38,8 +39,9 @@ export class GiftCardsController {
   @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.GUEST)
-  redeem(@CurrentUser() user: AuthenticatedUser, @Body() dto: RedeemGiftCardDto) {
-    return this.service.redeem(user.userId, dto.code);
+  redeem(@CurrentUser() user: AuthenticatedUser, @Body() dto: RedeemGiftCardDto, @Req() req: Request) {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    return this.service.redeem(user.userId, dto.code, ip);
   }
 
   @Get('gift-cards/me')

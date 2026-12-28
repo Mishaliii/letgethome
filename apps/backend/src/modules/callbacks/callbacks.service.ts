@@ -12,11 +12,13 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import type { AdminCallbacksResponse, CallbackItem, CallbackStatusType, CreateCallbackResponse } from '@letgethome/types';
+import { DbRateLimitService } from '../../common/db-rate-limit.service.js';
+import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { CallbacksRepository } from './callbacks.repository.js';
 
-const CALLBACK_WINDOW_MINUTES = 15;
-const CALLBACK_MAX_PER_PHONE = 3;
-const CALLBACK_MAX_PER_IP = 10;
+const CALLBACK_WINDOW_SECONDS = 15 * 60;
+const CALLBACK_MAX_PER_PHONE = 3; // TODO-confirm
+const CALLBACK_MAX_PER_IP = 10; // TODO-confirm
 
 enum CallbackSourceInput {
   HOME_FORM = 'HOME_FORM',
@@ -53,42 +55,36 @@ export class UpdateCallbackDto {
 
 @Injectable()
 export class CallbacksService {
-  private readonly ipHits = new Map<string, number[]>();
-
   constructor(
     private readonly repo: CallbacksRepository,
     private readonly events: EventEmitter2,
+    private readonly rateLimit: DbRateLimitService,
   ) {}
 
-  private checkIpRateLimit(ip: string, nowMs: number): void {
-    const cutoff = nowMs - CALLBACK_WINDOW_MINUTES * 60_000;
-    const recent = (this.ipHits.get(ip) ?? []).filter((ts) => ts >= cutoff);
-    if (recent.length >= CALLBACK_MAX_PER_IP) {
-      throw new HttpException('Too many callback requests from this IP', HttpStatus.TOO_MANY_REQUESTS);
-    }
-    recent.push(nowMs);
-    this.ipHits.set(ip, recent);
-  }
-
   async create(dto: CreateCallbackDto, requestIp = 'unknown'): Promise<CreateCallbackResponse> {
-    const nowMs = Date.now();
-    this.checkIpRateLimit(requestIp, nowMs);
+    await this.rateLimit.consume(
+      'callbacks_ip',
+      requestIp,
+      CALLBACK_MAX_PER_IP,
+      CALLBACK_WINDOW_SECONDS,
+      'Too many callback requests from this IP',
+    );
 
-    const phone = dto.phone.trim();
+    const phone = sanitizePlainText(dto.phone).slice(0, 20);
     const recentPhoneCount = await this.repo.countRecentByPhone(
       phone,
-      new Date(nowMs - CALLBACK_WINDOW_MINUTES * 60_000),
+      new Date(Date.now() - CALLBACK_WINDOW_SECONDS * 1000),
     );
     if (recentPhoneCount >= CALLBACK_MAX_PER_PHONE) {
       throw new HttpException('Too many callback requests for this phone number', HttpStatus.TOO_MANY_REQUESTS);
     }
 
     const row = await this.repo.create({
-      name: dto.name.trim(),
+      name: sanitizePlainText(dto.name).slice(0, 80),
       phone,
-      preferredTime: dto.preferredTime?.trim() || null,
-      city: dto.city?.trim() || null,
-      topic: dto.topic?.trim() || null,
+      preferredTime: dto.preferredTime ? sanitizePlainText(dto.preferredTime).slice(0, 80) || null : null,
+      city: dto.city ? sanitizePlainText(dto.city).slice(0, 60) || null : null,
+      topic: dto.topic ? sanitizePlainText(dto.topic).slice(0, 200) || null : null,
       source: dto.source ?? 'HOME_FORM',
     });
 
@@ -141,7 +137,9 @@ export class CallbacksService {
     if (!existing) throw new NotFoundException('Callback request not found');
     const updated = await this.repo.update(id, {
       ...(dto.status !== undefined ? { status: dto.status } : {}),
-      ...(dto.notes !== undefined ? { notes: dto.notes.trim() || null } : {}),
+      ...(dto.notes !== undefined
+        ? { notes: sanitizePlainText(dto.notes).slice(0, 500) || null }
+        : {}),
     });
     return {
       id: updated.id,

@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import crypto from 'node:crypto';
 import type { GiftCardResponse, GiftCardStatus } from '@letgethome/types';
+import { DbRateLimitService } from '../../common/db-rate-limit.service.js';
 import { MAILER_PROVIDER, type MailerProvider } from '../auth/mailer.interface.js';
 import { isDemoPaymentsAllowed } from '../payments/payment-mode.util.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/payment-provider.interface.js';
@@ -14,6 +15,7 @@ export class GiftCardsService {
     @Inject(PAYMENT_PROVIDER) private readonly paymentProvider: PaymentProvider,
     @Inject(MAILER_PROVIDER) private readonly mailer: MailerProvider,
     private readonly events: EventEmitter2,
+    private readonly rateLimit: DbRateLimitService,
   ) {}
 
   async purchase(purchaserId: string, amountPaise: number, recipientEmail: string): Promise<GiftCardResponse> {
@@ -81,7 +83,9 @@ export class GiftCardsService {
     return { id: activated.id, status: activated.status, code: activated.code };
   }
 
-  redeem(userId: string, code: string) {
+  async redeem(userId: string, code: string, requestIp = 'unknown') {
+    await this.rateLimit.consume('giftcard_redeem_user', userId, 10, 900, 'Too many gift card redemption attempts');
+    await this.rateLimit.consume('giftcard_redeem_ip', requestIp, 20, 900, 'Too many gift card redemption attempts from this IP');
     return this.repo.redeemAtomic(code.trim().toUpperCase(), userId);
   }
 
