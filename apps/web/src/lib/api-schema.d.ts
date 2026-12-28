@@ -324,14 +324,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files/local/{folder}/{filename}": {
+    "/api/v1/files/local/docs/{filename}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["FilesController_serveLocal"];
+        get: operations["FilesController_servePrivateDoc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/local/stays/{filename}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FilesController_serveStayPhoto"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2553,12 +2569,30 @@ export interface operations {
             };
         };
     };
-    FilesController_serveLocal: {
+    FilesController_servePrivateDoc: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                folder: string;
+                filename: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FilesController_serveStayPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 filename: string;
             };
             cookie?: never;

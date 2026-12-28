@@ -16,6 +16,7 @@ import {
   verifyAdminDocument,
 } from '../../../lib/admin-api';
 import { useAuth } from '../../../lib/auth-store';
+import { openProtectedFile } from '../../../lib/protected-file';
 
 export default function AdminApprovalsPage() {
   const { accessToken, user } = useAuth();
@@ -114,6 +115,20 @@ export default function AdminApprovalsPage() {
                   {o.documents.map((doc) => (
                     <div key={doc.id} className="flex items-center gap-2 rounded-lg bg-[var(--color-cream-page)] px-2.5 py-1.5">
                       <span>{doc.docType} ({doc.status})</span>
+                      {doc.storageKey.startsWith('docs/') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!accessToken) return;
+                            void openProtectedFile(`/api/v1/files/local/${doc.storageKey}`, accessToken).catch((err) =>
+                              setError(err instanceof Error ? err.message : 'Unable to open document.'),
+                            );
+                          }}
+                          className="font-bold text-[var(--color-brand-orange)] underline"
+                        >
+                          View
+                        </button>
+                      )}
                       {doc.status === 'PENDING' && (
                         <>
                           <button

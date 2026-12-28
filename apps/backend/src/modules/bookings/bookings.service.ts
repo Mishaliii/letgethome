@@ -18,6 +18,8 @@ import type {
   UserRole,
 } from '@letgethome/types';
 import { computeAvailabilityWindow } from '../availability/availability.helpers.js';
+import { DbRateLimitService } from '../../common/db-rate-limit.service.js';
+import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { evaluateCoupon } from '../coupons/coupons.helpers.js';
 import { JOB_QUEUE, type JobQueue } from '../jobs/job-queue.interface.js';
 import type { BookingCompletedEvent } from '../rewards/rewards.module.js';
@@ -32,6 +34,7 @@ export class BookingsService implements OnModuleInit {
     private readonly repo: BookingsRepository,
     private readonly events: EventEmitter2,
     @Inject(JOB_QUEUE) private readonly jobQueue: JobQueue,
+    private readonly rateLimit: DbRateLimitService,
   ) {}
 
   onModuleInit(): void {
@@ -115,7 +118,13 @@ export class BookingsService implements OnModuleInit {
     };
   }
 
-  async getQuote(dto: QuoteRequestBodyDto, guestId?: string): Promise<QuoteResponse> {
+  async getQuote(dto: QuoteRequestBodyDto, guestId?: string, requestIp = 'unknown'): Promise<QuoteResponse> {
+    if (dto.couponCode?.trim()) {
+      await this.rateLimit.consume('coupon_quote_ip', requestIp, 20, 600, 'Too many coupon checks from this IP');
+      if (guestId) {
+        await this.rateLimit.consume('coupon_quote_user', guestId, 15, 600, 'Too many coupon checks');
+      }
+    }
     const calc = await this.calculateQuoteInternal(dto, guestId);
     return {
       roomId: dto.roomId,
@@ -280,6 +289,10 @@ export class BookingsService implements OnModuleInit {
     if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') {
       throw new BadRequestException('Guest ID can only be recorded after booking confirmation');
     }
-    return this.repo.updateGuestId(bookingId, guestIdType, guestIdNumber);
+    return this.repo.updateGuestId(
+      bookingId,
+      sanitizePlainText(guestIdType).slice(0, 40),
+      sanitizePlainText(guestIdNumber).slice(0, 60),
+    );
   }
 }

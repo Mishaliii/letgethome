@@ -27,6 +27,23 @@ const backendOrigin =
   process.env.BACKEND_INTERNAL_URL ||
   (process.env.VERCEL !== '1' ? 'http://127.0.0.1:4000' : '');
 
+const isProd = process.env.NODE_ENV === 'production';
+const isVercelProd = isProd && process.env.VERCEL === '1';
+
+const cspDirectives = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://images.unsplash.com https://images.pexels.com",
+  "font-src 'self' data:",
+  `connect-src 'self'${isProd ? '' : ' http://127.0.0.1:4000 http://localhost:4000 ws: wss:'}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  ...(isVercelProd ? ['upgrade-insecure-requests'] : []),
+].join('; ');
+
 const nextConfig: NextConfig = {
   allowedDevOrigins,
   images: {
@@ -37,10 +54,14 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: [
+          { key: 'Content-Security-Policy', value: cspDirectives },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
+          ...(isProd
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
+            : []),
         ],
       },
       {

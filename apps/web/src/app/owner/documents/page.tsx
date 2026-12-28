@@ -11,6 +11,7 @@ import {
   fetchOwnerProperties,
   uploadOwnerFile,
 } from '../../../lib/owner-api';
+import { openProtectedFile } from '../../../lib/protected-file';
 
 const SHOW_TODO = process.env.NEXT_PUBLIC_SHOW_TODO === 'true';
 
@@ -121,9 +122,18 @@ export default function OwnerDocumentsPage() {
                 <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-divider)] px-4 py-3 text-sm">
                   <div>
                     <p className="font-bold">{d.docType}{d.propertyName ? ` · ${d.propertyName}` : ''}</p>
-                    <a href={d.url} target="_blank" rel="noreferrer" className="text-xs text-[var(--color-brand-orange)] underline">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!accessToken) return;
+                        void openProtectedFile(d.url, accessToken).catch((err) =>
+                          setError(err instanceof Error ? err.message : 'Unable to open document.'),
+                        );
+                      }}
+                      className="text-xs text-[var(--color-brand-orange)] underline"
+                    >
                       View file
-                    </a>
+                    </button>
                   </div>
                   <span className="rounded-full bg-[var(--color-cream-chip)] px-3 py-1 text-xs font-bold">{d.status}</span>
                 </div>

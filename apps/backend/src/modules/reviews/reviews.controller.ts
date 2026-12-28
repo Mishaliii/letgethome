@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 import { UserRole } from '@letgethome/types';
 import { PublicCache } from '../../common/public-cache.interceptor.js';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
@@ -25,8 +26,13 @@ export class ReviewsController {
   @Post('reviews')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.GUEST)
-  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateReviewDto) {
-    return this.service.create(user.userId, dto);
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateReviewDto,
+    @Req() req: Request,
+  ) {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    return this.service.create(user.userId, dto, ip);
   }
 
   @Get('properties/:slugOrId/reviews')

@@ -26,7 +26,8 @@ export class BookingsController {
         guestId = undefined;
       }
     }
-    return this.service.getQuote(dto, guestId);
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    return this.service.getQuote(dto, guestId, ip);
   }
 
   @Post()

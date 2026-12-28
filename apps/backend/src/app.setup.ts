@@ -1,6 +1,7 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { GlobalHttpExceptionFilter } from './common/http-exception.filter.js';
 import { getAllowedOrigins } from './modules/auth/auth.controller.js';
 
 export function configureApp(app: INestApplication): void {
@@ -31,6 +32,7 @@ export function configureApp(app: INestApplication): void {
   });
   app.setGlobalPrefix('api/v1');
   app.use(cookieParser());
+  app.useGlobalFilters(new GlobalHttpExceptionFilter());
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

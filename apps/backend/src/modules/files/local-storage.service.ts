@@ -2,14 +2,11 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { detectMagicFileType } from './file-magic.util.js';
 import type { StorageProvider, UploadFileInput } from './storage.interface.js';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_MIME: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-};
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 @Injectable()
 export class LocalStorageProvider implements StorageProvider {
@@ -18,24 +15,30 @@ export class LocalStorageProvider implements StorageProvider {
   }
 
   async upload(input: UploadFileInput): Promise<{ storageKey: string; url: string }> {
-    const safeFolder = input.folder.replace(/[^a-zA-Z0-9_-]/g, '');
-    const ext =
-      ALLOWED_IMAGE_MIME[input.mimeType] ??
-      (safeFolder === 'docs' && input.mimeType === 'application/pdf' ? '.pdf' : undefined);
-    if (!ext) {
-      throw new BadRequestException(
-        safeFolder === 'docs'
-          ? 'Only JPEG, PNG, WebP, and PDF files are allowed'
-          : 'Only JPEG, PNG, and WebP images are allowed',
-      );
-    }
+    const safeFolder = input.folder === 'docs' ? 'docs' : 'stays';
     if (input.buffer.length === 0 || input.buffer.length > MAX_FILE_BYTES) {
       throw new BadRequestException('File size must be between 1 byte and 5 MB');
     }
 
-    const fileName = `${crypto.randomUUID()}${ext}`;
-    const storageKey = safeFolder ? `${safeFolder}/${fileName}` : fileName;
-    const targetPath = path.join(this.getBaseDir(), storageKey);
+    const detected = detectMagicFileType(input.buffer);
+    const isAllowed =
+      detected !== null &&
+      (ALLOWED_IMAGE_MIMES.has(detected.mime) || (safeFolder === 'docs' && detected.mime === 'application/pdf'));
+    if (!isAllowed || (input.mimeType && input.mimeType !== detected.mime)) {
+      throw new BadRequestException(
+        safeFolder === 'docs'
+          ? 'Only valid JPEG, PNG, WebP, or PDF files matching their content are allowed'
+          : 'Only valid JPEG, PNG, or WebP images matching their content are allowed',
+      );
+    }
+
+    const baseDir = this.getBaseDir();
+    const fileName = `${crypto.randomUUID()}${detected.ext}`;
+    const storageKey = `${safeFolder}/${fileName}`;
+    const targetPath = path.resolve(baseDir, storageKey);
+    if (!targetPath.startsWith(baseDir + path.sep)) {
+      throw new BadRequestException('Invalid storage path');
+    }
 
     await fs.mkdir(path.dirname(targetPath), { recursive: true });
     await fs.writeFile(targetPath, input.buffer);

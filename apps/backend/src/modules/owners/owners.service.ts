@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -27,6 +28,7 @@ import type {
   PayoutStatus,
   RatePlanType,
 } from '@letgethome/types';
+import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 
@@ -40,7 +42,11 @@ export class UpdateOwnerProfileDto {
 export class CreateOwnerDocumentDto {
   @IsOptional() @IsUUID() propertyId?: string;
   @IsString() @MinLength(2) @MaxLength(60) docType!: string;
-  @IsString() @MinLength(3) @MaxLength(300) storageKey!: string;
+  @IsString()
+  @MinLength(7)
+  @MaxLength(300)
+  @Matches(/^docs\/[a-zA-Z0-9._-]+$/, { message: 'storageKey must reference a file in docs/' })
+  storageKey!: string;
 }
 
 @Injectable()
@@ -92,8 +98,8 @@ export class OwnersService {
           await tx.user.update({
             where: { id: userId },
             data: {
-              ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-              ...(dto.phone !== undefined ? { phone: dto.phone.trim() || null } : {}),
+              ...(dto.name !== undefined ? { name: sanitizePlainText(dto.name).slice(0, 80) } : {}),
+              ...(dto.phone !== undefined ? { phone: sanitizePlainText(dto.phone).slice(0, 20) || null } : {}),
             },
           });
         }
@@ -101,7 +107,9 @@ export class OwnersService {
           await tx.ownerProfile.update({
             where: { id: owner.id },
             data: {
-              ...(dto.businessName !== undefined ? { businessName: dto.businessName.trim() } : {}),
+              ...(dto.businessName !== undefined
+                ? { businessName: sanitizePlainText(dto.businessName).slice(0, 120) }
+                : {}),
               ...(dto.bankAccountJson !== undefined ? { bankAccountJson: dto.bankAccountJson } : {}),
             },
           });
@@ -150,7 +158,7 @@ export class OwnersService {
       data: {
         ownerId: owner.id,
         propertyId: dto.propertyId ?? null,
-        docType: dto.docType.trim(),
+        docType: sanitizePlainText(dto.docType).slice(0, 60),
         storageKey: dto.storageKey.trim(),
       },
       include: { property: { select: { name: true } } },

@@ -19,6 +19,7 @@ import {
   MinLength,
 } from 'class-validator';
 import type { AdminReviewItem, PropertyReviewsResponse, ReviewItem } from '@letgethome/types';
+import { DbRateLimitService } from '../../common/db-rate-limit.service.js';
 import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ReviewsRepository } from './reviews.repository.js';
@@ -59,6 +60,7 @@ export class ReviewsService {
   constructor(
     private readonly repo: ReviewsRepository,
     private readonly audit: AuditService,
+    private readonly rateLimit: DbRateLimitService,
   ) {}
 
   private toDto(row: {
@@ -120,7 +122,21 @@ export class ReviewsService {
     };
   }
 
-  async create(guestId: string, dto: CreateReviewDto): Promise<ReviewItem> {
+  async create(guestId: string, dto: CreateReviewDto, requestIp = 'unknown'): Promise<ReviewItem> {
+    await this.rateLimit.consume(
+      'reviews_user',
+      guestId,
+      5,
+      3600,
+      'Too many review submissions; please try again later',
+    );
+    await this.rateLimit.consume(
+      'reviews_ip',
+      requestIp,
+      15,
+      3600,
+      'Too many review submissions from this IP',
+    );
     const booking = await this.repo.findBookingForReview(dto.bookingId);
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.guestId !== guestId) {
