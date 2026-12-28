@@ -22,7 +22,15 @@ export function ChatWidget() {
   const pathname = usePathname() || '/';
   const { accessToken } = useAuth();
   const { openCallbackModal, lastChatReply, modalOpen } = useSupport();
-  const dockLeft = pathname.startsWith('/stays') || pathname.startsWith('/checkout');
+  const compactLauncher =
+    pathname.startsWith('/stays') ||
+    pathname.startsWith('/checkout') ||
+    pathname.startsWith('/account') ||
+    pathname.startsWith('/bookings') ||
+    pathname.startsWith('/wallet') ||
+    pathname.startsWith('/rewards') ||
+    pathname.startsWith('/wishlist') ||
+    pathname.startsWith('/gift-cards');
 
   const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -131,17 +139,20 @@ export function ChatWidget() {
   }
 
   return (
-    <div className={`fixed bottom-4 z-40 ${dockLeft ? 'left-4' : 'right-4 sm:bottom-5 sm:right-5'}`}>
+    <div className="fixed bottom-4 right-4 z-40 sm:bottom-5 sm:right-5">
       {!open ? (
         <button
           ref={triggerRef}
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Chat with us"
-          className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--color-brand-orange)] px-5 text-sm font-bold text-white shadow-lg hover:opacity-95"
+          title="Chat with us"
+          className={`lgh-interactive inline-flex items-center justify-center rounded-full bg-[var(--color-brand-orange)] font-bold text-white shadow-lg hover:opacity-95 ${
+            compactLauncher ? 'h-12 w-12' : 'min-h-[48px] gap-2 px-5 text-sm'
+          }`}
         >
           <MessageCircle className="h-5 w-5" aria-hidden="true" />
-          <span>Chat with us</span>
+          {!compactLauncher && <span>Chat with us</span>}
         </button>
       ) : (
         <div

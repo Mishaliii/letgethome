@@ -3,6 +3,8 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Footer } from '../components/layout/Footer';
 import { Header } from '../components/layout/Header';
+import { RouteSmoothProvider } from '../components/layout/RouteSmoothProvider';
+import { ToastProvider } from '../components/shared/ToastProvider';
 import { CallbackModal } from '../components/support/CallbackModal';
 import { ChatWidget } from '../components/support/ChatWidget';
 import { SupportProvider } from '../components/support/SupportContext';
@@ -16,8 +18,14 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Let Get Home — Hourly & Daily Stays',
-  description: 'Book verified rooms and stays by the hour or by the day.',
+  title: {
+    default: 'Let Get Home — Hourly & Daily Stays in Kerala',
+    template: '%s | Let Get Home',
+  },
+  description: 'Book verified rooms, homestays, villas, and hotels in Kerala by the hour or by the day.',
+  icons: {
+    icon: '/icon.png',
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -25,13 +33,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={jakarta.variable}>
       <body className="min-h-screen bg-white text-[var(--color-ink)] antialiased">
         <AuthProvider>
-          <SupportProvider>
-            <Header />
-            {children}
-            <Footer />
-            <ChatWidget />
-            <CallbackModal />
-          </SupportProvider>
+          <ToastProvider>
+            <SupportProvider>
+              <Header />
+              <RouteSmoothProvider>{children}</RouteSmoothProvider>
+              <Footer />
+              <ChatWidget />
+              <CallbackModal />
+            </SupportProvider>
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

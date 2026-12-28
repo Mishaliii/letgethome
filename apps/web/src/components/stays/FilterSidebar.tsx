@@ -1,7 +1,7 @@
 'use client';
 
 import type { CatalogMetaResponse } from '@letgethome/types';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface FilterSidebarProps {
@@ -14,6 +14,7 @@ interface FilterSidebarProps {
   maxPriceRupees: string;
   selectedAmenities: string[];
   amenityCatalog?: CatalogMetaResponse['amenities'];
+  sticky?: boolean;
   onChange: (patch: {
     propertyType?: string;
     verifiedOnly?: boolean;
@@ -53,6 +54,7 @@ export function FilterSidebar({
   maxPriceRupees,
   selectedAmenities,
   amenityCatalog,
+  sticky = true,
   onChange,
   onClearAll,
 }: FilterSidebarProps) {
@@ -85,7 +87,12 @@ export function FilterSidebar({
   }
 
   return (
-    <aside className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5">
+    <aside
+      data-testid={sticky ? 'stays-filter-sidebar' : 'stays-filter-drawer-body'}
+      className={`rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5 ${
+        sticky ? 'lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto overscroll-y-contain' : ''
+      }`}
+    >
       <div className="flex items-center justify-between border-b border-[var(--color-divider)] pb-3">
         <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--color-ink)]">Filters</h2>
         <button
@@ -217,10 +224,13 @@ export function FilterSidebar({
                     className="flex w-full items-center justify-between text-left text-xs font-bold text-[var(--color-ink)]"
                   >
                     <span>{category}</span>
-                    {isOpen ? <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
                   </button>
-                  {isOpen && (
-                    <div className="mt-2 space-y-1">
+                  <div className="lgh-accordion-panel" data-open={isOpen ? 'true' : 'false'}>
+                    <div className="lgh-accordion-inner space-y-1 pt-2">
                       {items.map((a) => (
                         <label key={a.code} className="flex min-h-[32px] cursor-pointer items-center gap-2 text-xs text-[var(--color-ink)]">
                           <input
@@ -233,7 +243,7 @@ export function FilterSidebar({
                         </label>
                       ))}
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}

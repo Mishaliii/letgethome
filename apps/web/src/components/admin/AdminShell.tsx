@@ -83,7 +83,7 @@ export function AdminShell({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-          <aside className="lg:col-span-1">
+          <aside className="lg:sticky lg:top-20 lg:col-span-1 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto overscroll-y-contain">
             <nav aria-label="Admin navigation" className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
               {ADMIN_TABS.map((t) => {
                 const Icon = t.icon;
@@ -92,7 +92,7 @@ export function AdminShell({
                   <Link
                     key={t.href}
                     href={t.href}
-                    className={`flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-xl border px-3.5 text-sm font-semibold ${
+                    className={`lgh-interactive flex min-h-[42px] shrink-0 items-center gap-2.5 rounded-xl border px-3.5 text-sm font-semibold ${
                       active
                         ? 'border-[var(--color-brand-orange)] bg-[var(--color-cream-page)] text-[var(--color-brand-orange)]'
                         : 'border-[var(--color-card-border)] bg-white text-[var(--color-ink)] hover:bg-[var(--color-cream-page)]'

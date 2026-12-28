@@ -3,6 +3,7 @@
 import type { SearchStayItem } from '@letgethome/types';
 import { Bath, BedDouble, MapPin, Maximize2, PhoneCall, Star, Users } from 'lucide-react';
 import Link from 'next/link';
+import { useStayPrefetch } from '../../lib/use-stay-prefetch';
 import { DemoImage } from '../shared/DemoImage';
 import { SaveStayButton } from '../shared/SaveStayButton';
 import { useSupport } from '../support/SupportContext';
@@ -11,9 +12,10 @@ interface StayResultCardProps {
   stay: SearchStayItem;
   mode: 'HOURLY' | 'DAILY';
   queryString: string;
+  prefetchOnView?: boolean;
 }
 
-export function StayResultCard({ stay, mode, queryString }: StayResultCardProps) {
+export function StayResultCard({ stay, mode, queryString, prefetchOnView = false }: StayResultCardProps) {
   const { openCallbackModal } = useSupport();
   const hasHourly = stay.minHourlyPaise !== null;
   const hasDaily = stay.minDailyPaise !== null;
@@ -22,11 +24,16 @@ export function StayResultCard({ stay, mode, queryString }: StayResultCardProps)
   const pricePaise = showHourly ? (stay.minHourlyPaise ?? 0) : (stay.minDailyPaise ?? stay.minHourlyPaise ?? 0);
   const unitLabel = showHourly ? '/ 3 hrs' : '/ night';
   const detailHref = queryString ? `/stays/${stay.id}?${queryString}` : `/stays/${stay.id}`;
+  const { cardRef, triggerPrefetch, recordClick } = useStayPrefetch(detailHref, prefetchOnView);
   const visibleAmenities = (stay.topAmenities ?? []).slice(0, 4);
   const extraAmenities = Math.max(0, (stay.amenitiesCount ?? visibleAmenities.length) - visibleAmenities.length);
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white shadow-xs transition-shadow hover:shadow-md sm:flex-row">
+    <article
+      ref={cardRef}
+      onMouseEnter={triggerPrefetch}
+      className="lgh-interactive flex flex-col overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white shadow-xs hover:shadow-md sm:flex-row"
+    >
       <div className="relative h-52 w-full shrink-0 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8] sm:h-auto sm:w-64">
         <DemoImage
           src={stay.coverPhotoUrl}
@@ -149,7 +156,10 @@ export function StayResultCard({ stay, mode, queryString }: StayResultCardProps)
             <Link
               href={detailHref}
               prefetch={false}
+              onMouseEnter={triggerPrefetch}
+              onFocus={triggerPrefetch}
               onClick={() => {
+                recordClick();
                 try {
                   if (typeof window !== 'undefined') {
                     sessionStorage.setItem(
@@ -161,7 +171,7 @@ export function StayResultCard({ stay, mode, queryString }: StayResultCardProps)
                   // Ignore storage errors
                 }
               }}
-              className="inline-flex min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-5 text-sm font-semibold text-white hover:opacity-95"
+              className="lgh-interactive inline-flex min-h-[44px] items-center rounded-lg bg-[var(--color-brand-orange)] px-5 text-sm font-semibold text-white hover:opacity-95"
             >
               Book now
             </Link>

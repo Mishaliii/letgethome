@@ -64,10 +64,10 @@ export function FeaturedStays({
           No stays matched your filter. Try clearing the search or picking another city.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="lgh-fade-in grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visibleStays.map((stay, idx) => (
             <div key={stay.id} className={idx === 2 ? 'hidden sm:block' : ''}>
-              <CompactStayCard stay={stay} />
+              <CompactStayCard stay={stay} prefetchOnView={idx < 3} />
             </div>
           ))}
         </div>

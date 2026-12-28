@@ -79,11 +79,12 @@ test('UI polish: Back restores filters & scroll, checkout back, sign-in redirect
     await page.goto('/stays?type=HOURLY');
     await expect(page.getByRole('link', { name: 'Book now' }).first()).toBeVisible({ timeout: 15_000 });
 
-    // Chat launcher must not overlap Book now or Footer callback button
+    // Chat launcher stays bottom-right icon-only on /stays and must not overlap Book now or Footer callback button
     const chatBtn = page.getByRole('button', { name: 'Chat with us' });
     const bookBtn = page.getByRole('link', { name: 'Book now' }).first();
     const chatBox = await chatBtn.boundingBox();
     const bookBox = await bookBtn.boundingBox();
+    expect(chatBox && chatBox.width <= 60 && chatBox.x > 1200).toBe(true);
     expect(chatBox && bookBox && boxesOverlap(chatBox, bookBox)).toBe(false);
 
     await page.locator('footer').scrollIntoViewIfNeeded();

@@ -102,10 +102,10 @@ export function PopularRewardsSection({
             No stays found for this category yet. Try another tab or browse Featured stays.
           </div>
         ) : (
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="lgh-fade-in mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {popularStays.map((item, idx) => (
               <div key={item.id} className={idx === 2 ? 'hidden sm:block' : ''}>
-                <CompactStayCard stay={item} />
+                <CompactStayCard stay={item} prefetchOnView={idx < 2} />
               </div>
             ))}
           </div>

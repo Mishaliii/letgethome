@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
+  title: 'Owner Panel',
+  description: 'Manage your properties, rooms, rates, and bookings on Let Get Home.',
   robots: { index: false, follow: false },
 };
 

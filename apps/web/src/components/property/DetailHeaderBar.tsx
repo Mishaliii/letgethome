@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { PropertyDetailResponse } from '../../lib/api-client';
 import { SaveStayButton } from '../shared/SaveStayButton';
+import { useToast } from '../shared/ToastProvider';
 import { useSupport } from '../support/SupportContext';
 
 interface DetailHeaderBarProps {
@@ -14,6 +15,7 @@ interface DetailHeaderBarProps {
 
 export function DetailHeaderBar({ property }: DetailHeaderBarProps) {
   const sp = useSearchParams();
+  const toast = useToast();
   const { openCallbackModal } = useSupport();
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -34,6 +36,7 @@ export function DetailHeaderBar({ property }: DetailHeaderBarProps) {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
+      toast?.showToast('Stay link copied to clipboard', 'success');
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
