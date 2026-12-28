@@ -23,9 +23,7 @@ export const metadata: Metadata = {
     template: '%s | Let Get Home',
   },
   description: 'Book verified rooms, homestays, villas, and hotels in Kerala by the hour or by the day.',
-  icons: {
-    icon: '/icon.png',
-  },
+  manifest: '/manifest.webmanifest',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

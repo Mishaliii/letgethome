@@ -1,7 +1,7 @@
 'use client';
 
-import { Check } from 'lucide-react';
 import type { PropertyDetailResponse } from '../../lib/api-client';
+import { AmenityIcon } from '../shared/AmenityIcon';
 
 interface FullAmenitiesSectionProps {
   property: PropertyDetailResponse;
@@ -20,7 +20,7 @@ export function FullAmenitiesSection({ property }: FullAmenitiesSectionProps) {
             <ul className="mt-2.5 space-y-1.5">
               {group.items.map((item) => (
                 <li key={item.code} className="flex items-center gap-2 text-xs text-[var(--color-ink-muted)]">
-                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                  <AmenityIcon code={item.code} icon={item.icon} label={item.label} className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-orange)]" />
                   <span>{item.label}</span>
                 </li>
               ))}
