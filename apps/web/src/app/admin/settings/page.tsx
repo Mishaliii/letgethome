@@ -154,7 +154,7 @@ export default function AdminSettingsPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void runAction('Amenity added.', () => createAdminAmenity({ code: amCode, label: amLabel, icon: 'check', category: amCategory }, accessToken!));
+              void runAction('Amenity added.', () => createAdminAmenity({ code: amCode, label: amLabel, icon: 'amenity', category: amCategory }, accessToken!));
               setAmCode('');
               setAmLabel('');
             }}

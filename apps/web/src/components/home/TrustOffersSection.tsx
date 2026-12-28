@@ -1,6 +1,15 @@
-import { Check, Tag } from 'lucide-react';
+import { CalendarX, Clock, Headset, Lock, ShieldCheck, Tag, Zap, type LucideIcon } from 'lucide-react';
 import { TRUST_STRIP_ITEMS } from '../../config/home-placeholders';
 import type { ActiveCouponItem } from '../../lib/api-client';
+
+const TRUST_ICONS: Record<(typeof TRUST_STRIP_ITEMS)[number]['id'], LucideIcon> = {
+  'hourly-daily': Clock,
+  verified: ShieldCheck,
+  instant: Zap,
+  secure: Lock,
+  cancellation: CalendarX,
+  support: Headset,
+};
 
 interface TrustOffersProps {
   coupons: ActiveCouponItem[];
@@ -15,14 +24,17 @@ export function TrustOffersSection({ coupons, couponsLoading, couponsError }: Tr
     <>
       <section id="trust" className="lgh-container py-8">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {TRUST_STRIP_ITEMS.map((item) => (
-            <div key={item.id} className="flex flex-col items-center text-center">
-              <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-cream-chip)] text-[var(--color-brand-orange)]">
-                <Check className="h-5 w-5" aria-hidden="true" />
+          {TRUST_STRIP_ITEMS.map((item) => {
+            const Icon = TRUST_ICONS[item.id];
+            return (
+              <div key={item.id} className="flex flex-col items-center text-center" data-trust-item={item.id}>
+                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-cream-chip)] text-[var(--color-brand-orange)]">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <p className="text-xs font-medium text-[var(--color-ink)] sm:text-sm">{item.label}</p>
               </div>
-              <p className="text-xs font-medium text-[var(--color-ink)] sm:text-sm">{item.label}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

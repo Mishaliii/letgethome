@@ -1,8 +1,9 @@
 'use client';
 
-import { Bath, BedDouble, Check, Maximize2, Users, X } from 'lucide-react';
+import { Bath, BedDouble, Maximize2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { PropertyDetailResponse } from '../../lib/api-client';
+import { AmenityIcon } from '../shared/AmenityIcon';
 import { CompactStayCard } from '../shared/CompactStayCard';
 import { FullAmenitiesSection } from './FullAmenitiesSection';
 
@@ -48,7 +49,7 @@ export function SpacesAndFacilitiesSection({ property, mode }: SpacesAndFaciliti
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {topAmenities.map((a) => (
                 <div key={a.amenity.id} className="flex items-center gap-2 rounded-lg bg-[var(--color-cream-page)] px-3 py-2 text-xs font-medium text-[var(--color-ink)]">
-                  <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                  <AmenityIcon code={a.amenity.code} icon={a.amenity.icon} label={a.amenity.label} className="h-4 w-4 shrink-0 text-[var(--color-brand-orange)]" />
                   <span>{a.amenity.label}</span>
                 </div>
               ))}
@@ -84,7 +85,7 @@ export function SpacesAndFacilitiesSection({ property, mode }: SpacesAndFaciliti
                     <ul className="mt-2 space-y-1.5">
                       {group.items.map((item) => (
                         <li key={item.code} className="flex items-center gap-2 text-xs text-[var(--color-ink-muted)]">
-                          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                          <AmenityIcon code={item.code} icon={item.icon} label={item.label} className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand-orange)]" />
                           <span>{item.label}</span>
                         </li>
                       ))}
