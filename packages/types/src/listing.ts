@@ -168,3 +168,9 @@ export interface PropertyDetailResponse {
   rooms: PropertyDetailRoom[];
   reviewSummary?: ReviewSummary;
 }
+
+export interface PropertyDetailBundleResponse {
+  property: PropertyDetailResponse;
+  reviews: import('./social.js').PropertyReviewsResponse;
+  similar: PropertySummaryResponse[];
+}

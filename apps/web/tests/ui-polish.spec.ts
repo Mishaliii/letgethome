@@ -29,7 +29,7 @@ test('UI polish: View more links, card caps, offers skeleton, hero today date, a
   });
 
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?ssr=0');
 
   await expect(page.getByLabel('Loading active coupons')).toBeVisible();
   await expect(page.getByText(/No active coupon codes at the moment/i)).toBeVisible({ timeout: 10_000 });
@@ -154,19 +154,28 @@ test('UI polish: Back restores filters & scroll, checkout back, sign-in redirect
 
     // Gallery renders 1, 3, and 5 photo layouts with zero blank grey slots
     for (const targetCount of [1, 3, 5] as const) {
-      await page.unroute('**/api/v1/properties/LGH-KOC-001');
-      await page.route('**/api/v1/properties/LGH-KOC-001', async (route) => {
+      await page.unroute('**/api/v1/properties/LGH-KOC-001/bundle');
+      await page.route('**/api/v1/properties/LGH-KOC-001/bundle', async (route) => {
         const resp = await route.fetch();
-        const json = (await resp.json()) as { photos: Array<{ id: string; url: string; caption?: string | null }> };
-        const base = json.photos[0] ?? { id: 'p0', url: '/demo/stay-lgh-koc-001-1.webp', caption: 'Room' };
+        const json = (await resp.json()) as {
+          property: { photos: Array<{ id: string; url: string; caption?: string | null }> };
+        };
+        const base = json.property.photos[0] ?? {
+          id: 'p0',
+          url: '/demo/stay-lgh-koc-001-1.webp',
+          caption: 'Room',
+        };
         const photos = Array.from({ length: targetCount }, (_, idx) => ({
-          ...(json.photos[idx] ?? base),
+          ...(json.property.photos[idx] ?? base),
           id: `mock-photo-${idx}`,
         }));
-        await route.fulfill({ response: resp, json: { ...json, photos } });
+        await route.fulfill({
+          response: resp,
+          json: { ...json, property: { ...json.property, photos } },
+        });
       });
 
-      await page.goto('/stays/LGH-KOC-001');
+      await page.goto('/stays/LGH-KOC-001?ssr=0');
       const gallery = page.getByTestId('photo-gallery');
       await expect(gallery).toHaveAttribute('data-photo-count', String(targetCount), { timeout: 15_000 });
       await expect(gallery.locator('button[aria-label^="Open photo "]')).toHaveCount(targetCount);

@@ -16,12 +16,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function hasSessionHintCookie(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.cookie.split(';').some((part) => part.trim() === 'lgh_session=1');
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfileResponse | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
+    if (!hasSessionHintCookie()) {
+      setAuthReady(true);
+      return;
+    }
     let active = true;
     refreshAuthSession()
       .then((res) => {

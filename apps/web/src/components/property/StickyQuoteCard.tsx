@@ -265,7 +265,12 @@ export function StickyQuoteCard({
         </div>
       </div>
 
-      <QuoteBreakdownBox quote={quote} quoteLoading={quoteLoading} quoteError={quoteError} />
+      <QuoteBreakdownBox
+        quote={quote}
+        quoteLoading={quoteLoading}
+        quoteError={quoteError}
+        initialTariffPaise={matchingPlan?.pricePaise ?? null}
+      />
 
       <button
         type="button"

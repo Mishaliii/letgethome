@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsc && node --watch dist/main.js",
-    "build": "tsc",
+    "build": "tsc && node scripts/bundle.mjs",
     "typecheck": "tsc --noEmit",
     "start": "node dist/main.js",
     "db:generate": "prisma generate",
@@ -52,6 +52,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.11.10",
     "@types/supertest": "^7.2.1",
+    "esbuild": "0.28.2",
     "jest": "^30.0.0",
     "prisma": "^7.0.0",
     "supertest": "^7.3.2",

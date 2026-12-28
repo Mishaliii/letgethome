@@ -1,12 +1,10 @@
 'use client';
 
-import type { PropertyReviewsResponse, PropertySummaryResponse } from '@letgethome/types';
+import type { PropertyDetailBundleResponse, PropertyReviewsResponse, PropertySummaryResponse } from '@letgethome/types';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  fetchPropertyDetail,
-  fetchPropertyReviews,
-  fetchSimilarStays,
+  fetchPropertyBundle,
   type PropertyDetailResponse,
 } from '../../lib/api-client';
 import { CompactStayCard } from '../shared/CompactStayCard';
@@ -28,46 +26,53 @@ import { ThingsToDoSection } from './ThingsToDoSection';
 
 const ACCORDION_IDS = new Set(['facilities', 'about', 'faq', 'things-to-do', 'location', 'policies']);
 
-export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
+export function PropertyDetailClient({
+  propertyId,
+  initialBundle,
+}: {
+  propertyId: string;
+  initialBundle?: PropertyDetailBundleResponse | null;
+}) {
   const sp = useSearchParams();
-  const [property, setProperty] = useState<PropertyDetailResponse | null>(null);
-  const [reviews, setReviews] = useState<PropertyReviewsResponse | null>(null);
-  const [similar, setSimilar] = useState<PropertySummaryResponse[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [property, setProperty] = useState<PropertyDetailResponse | null>(initialBundle?.property ?? null);
+  const [reviews, setReviews] = useState<PropertyReviewsResponse | null>(initialBundle?.reviews ?? null);
+  const [similar, setSimilar] = useState<PropertySummaryResponse[]>(initialBundle?.similar ?? []);
+  const [loading, setLoading] = useState(!initialBundle);
   const [error, setError] = useState('');
 
-  const [selectedRoomId, setSelectedRoomId] = useState('');
-  const [selectedRatePlanId, setSelectedRatePlanId] = useState('');
-  const [selectedMode, setSelectedMode] = useState<'HOURLY' | 'DAILY'>(
-    sp.get('type') === 'DAILY' ? 'DAILY' : 'HOURLY',
+  const initFirstRoom = initialBundle?.property.rooms[0];
+  const initType = sp.get('type') === 'DAILY' ? 'DAILY' : 'HOURLY';
+  const initPlan =
+    initFirstRoom?.ratePlans.find((rp) => rp.type === initType) ?? initFirstRoom?.ratePlans[0];
+
+  const [selectedRoomId, setSelectedRoomId] = useState(initFirstRoom?.id ?? '');
+  const [selectedRatePlanId, setSelectedRatePlanId] = useState(initPlan?.id ?? '');
+  const [selectedMode, setSelectedMode] = useState<'HOURLY' | 'DAILY'>(initPlan?.type ?? initType);
+  const [selectedHours, setSelectedHours] = useState<number>(
+    initPlan?.slotHours ?? (Number(sp.get('hours') ?? 3) || 3),
   );
-  const [selectedHours, setSelectedHours] = useState<number>(Number(sp.get('hours') ?? 3) || 3);
   const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(['facilities', 'about']));
 
   const loadProperty = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const prop = await fetchPropertyDetail(propertyId);
-      setProperty(prop);
-      const firstRoom = prop.rooms[0];
+      const bundle = await fetchPropertyBundle(propertyId);
+      setProperty(bundle.property);
+      setReviews(bundle.reviews);
+      setSimilar(bundle.similar);
+      const firstRoom = bundle.property.rooms[0];
       if (firstRoom) {
         const initMode = sp.get('type') === 'DAILY' ? 'DAILY' : 'HOURLY';
-        const initPlan =
+        const firstPlan =
           firstRoom.ratePlans.find((rp) => rp.type === initMode) ?? firstRoom.ratePlans[0];
         setSelectedRoomId(firstRoom.id);
-        setSelectedRatePlanId(initPlan?.id ?? '');
-        if (initPlan) {
-          setSelectedMode(initPlan.type);
-          setSelectedHours(initPlan.slotHours ?? 3);
+        setSelectedRatePlanId(firstPlan?.id ?? '');
+        if (firstPlan) {
+          setSelectedMode(firstPlan.type);
+          setSelectedHours(firstPlan.slotHours ?? 3);
         }
       }
-      const [revRes, simRes] = await Promise.allSettled([
-        fetchPropertyReviews(propertyId, { limit: 4 }),
-        fetchSimilarStays(propertyId),
-      ]);
-      if (revRes.status === 'fulfilled') setReviews(revRes.value);
-      if (simRes.status === 'fulfilled') setSimilar(simRes.value);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load property details.');
     } finally {
@@ -76,8 +81,11 @@ export function PropertyDetailClient({ propertyId }: { propertyId: string }) {
   }, [propertyId, sp]);
 
   useEffect(() => {
+    if (initialBundle && initialBundle.property.id === property?.id) {
+      return;
+    }
     void loadProperty();
-  }, [loadProperty]);
+  }, [initialBundle, loadProperty, property?.id]);
 
   function handleSelectRatePlan(roomId: string, ratePlanId: string, type: 'HOURLY' | 'DAILY', hours: number) {
     setSelectedRoomId(roomId);

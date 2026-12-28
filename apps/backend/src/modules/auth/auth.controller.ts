@@ -38,6 +38,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 
 const REFRESH_COOKIE_NAME = 'refresh_token';
+const SESSION_HINT_COOKIE_NAME = 'lgh_session';
 const REFRESH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function getAllowedOrigins(): Set<string> {
@@ -88,13 +89,27 @@ function assertCsrfOrigin(req: Request): void {
 }
 
 function setRefreshCookie(res: Response, token: string): void {
+  const secure = process.env.NODE_ENV === 'production';
   res.cookie(REFRESH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure,
     path: '/api/v1/auth',
     maxAge: REFRESH_MAX_AGE_MS,
   });
+  // Hint cookie contains zero user data and is never trusted for authorization
+  res.cookie(SESSION_HINT_COOKIE_NAME, '1', {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure,
+    path: '/',
+    maxAge: REFRESH_MAX_AGE_MS,
+  });
+}
+
+function clearRefreshCookies(res: Response): void {
+  res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
+  res.clearCookie(SESSION_HINT_COOKIE_NAME, { path: '/' });
 }
 
 function getClientIp(req: Request): string {
@@ -203,7 +218,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authPasswordService.changePassword(user.userId, dto);
-    res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
+    clearRefreshCookies(res);
     return result;
   }
 
@@ -212,9 +227,14 @@ export class AuthController {
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     assertCsrfOrigin(req);
     const cookieToken = (req.cookies as Record<string, string | undefined> | undefined)?.[REFRESH_COOKIE_NAME];
-    const { auth, refreshToken } = await this.authService.refresh(cookieToken);
-    setRefreshCookie(res, refreshToken);
-    return auth;
+    try {
+      const { auth, refreshToken } = await this.authService.refresh(cookieToken);
+      setRefreshCookie(res, refreshToken);
+      return auth;
+    } catch (err) {
+      clearRefreshCookies(res);
+      throw err;
+    }
   }
 
   @Post('logout')
@@ -223,7 +243,7 @@ export class AuthController {
     assertCsrfOrigin(req);
     const cookieToken = (req.cookies as Record<string, string | undefined> | undefined)?.[REFRESH_COOKIE_NAME];
     const result = await this.authService.logout(cookieToken);
-    res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
+    clearRefreshCookies(res);
     return result;
   }
 

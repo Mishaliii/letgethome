@@ -6,6 +6,7 @@ import type {
   GoogleReviewsResponse,
   PaymentOrderResponse,
   PropertyAvailabilityResponse,
+  PropertyDetailBundleResponse,
   PropertyDetailResponse,
   PropertyDetailRoom,
   PropertyNoteResponse,
@@ -118,6 +119,10 @@ export function fetchSearchStays(params: Record<string, string | number | boolea
 
 export function fetchPropertyDetail(slugOrId: string) {
   return apiFetch<PropertyDetailResponse>(`/properties/${encodeURIComponent(slugOrId)}`);
+}
+
+export function fetchPropertyBundle(slugOrId: string) {
+  return apiFetch<PropertyDetailBundleResponse>(`/properties/${encodeURIComponent(slugOrId)}/bundle`);
 }
 
 export function fetchPropertyAvailability(
