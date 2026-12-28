@@ -24,7 +24,7 @@ body {
   background-color: #ffffff;
   color: #2b2b2b;
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .lgh-container {
@@ -39,5 +39,111 @@ body {
   .lgh-container {
     padding-left: 44px;
     padding-right: 44px;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-orange);
+  outline-offset: 2px;
+}
+
+@keyframes lghPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lghFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lghToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.lgh-page-enter {
+  animation: lghPageEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lgh-fade-in {
+  animation: lghFadeIn 180ms ease-out both;
+}
+
+.lgh-toast-in {
+  animation: lghToastSlideIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lgh-interactive {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 150ms ease;
+}
+
+.lgh-interactive:active {
+  transform: scale(0.99);
+}
+
+.lgh-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    visibility 210ms;
+}
+
+.lgh-accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.lgh-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@supports (view-transition-name: root) {
+  ::view-transition-old(root) {
+    animation: 150ms ease-out both lghFadeOut;
+  }
+  ::view-transition-new(root) {
+    animation: 190ms cubic-bezier(0.22, 1, 0.36, 1) both lghPageEnter;
+  }
+}
+
+@keyframes lghFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

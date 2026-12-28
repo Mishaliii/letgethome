@@ -5,9 +5,15 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { fetchCatalogMeta, fetchSearchStays } from '../../lib/api-client';
+import { FilterDrawer } from './FilterDrawer';
 import { FilterSidebar } from './FilterSidebar';
 import { NearbyAndRecentStays } from './NearbyAndRecentStays';
-import { buildStaysFilterChips, restoreStaysScrollPosition } from './stays-filter-chips';
+import {
+  buildStaysFilterChips,
+  parseStaysSearchParams,
+  restoreStaysScrollPosition,
+  toSearchUrlPatch,
+} from './stays-filter-chips';
 import { StayResultCard } from './StayResultCard';
 import { StaysPagination } from './StaysPagination';
 import { StaysSearchBar } from './StaysSearchBar';
@@ -18,27 +24,12 @@ export function StaysSearchClient() {
   const router = useRouter();
   const sp = useSearchParams();
 
-  const q = sp.get('q') ?? sp.get('city') ?? '';
-  const type = (sp.get('type') === 'DAILY' ? 'DAILY' : 'HOURLY') as 'HOURLY' | 'DAILY';
-  const date = sp.get('date') ?? '';
-  const startTime = sp.get('startTime') ?? '14:00';
-  const hours = Number(sp.get('hours') ?? 3) || 3;
-  const checkIn = sp.get('checkIn') ?? '';
-  const checkOut = sp.get('checkOut') ?? '';
-  const guests = Number(sp.get('guests') ?? 2) || 2;
-  const propertyType = sp.get('propertyType') ?? '';
-  const verifiedOnly = sp.get('verifiedOnly') === 'true';
-  const starClass = sp.get('starClass') ?? '';
-  const minRating = sp.get('minRating') ?? '';
-  const minBedrooms = sp.get('minBedrooms') ?? '';
-  const minPricePaise = sp.get('minPricePaise') ?? '';
-  const maxPricePaise = sp.get('maxPricePaise') ?? '';
-  const amenitiesStr = sp.get('amenities') ?? '';
-  const selectedAmenities = amenitiesStr ? amenitiesStr.split(',').filter(Boolean) : [];
-  const sort = sp.get('sort') ?? (sp.get('lat') ? 'nearest' : 'featured');
-  const page = Math.max(1, Number(sp.get('page') ?? 1) || 1);
-  const lat = sp.get('lat') ? Number(sp.get('lat')) : undefined;
-  const lng = sp.get('lng') ? Number(sp.get('lng')) : undefined;
+  const {
+    q, type, date, startTime, hours, checkIn, checkOut, guests,
+    propertyType, verifiedOnly, starClass, minRating, minBedrooms,
+    minPricePaise, maxPricePaise, amenitiesStr, selectedAmenities,
+    sort, page, lat, lng,
+  } = parseStaysSearchParams(sp);
 
   const [draftQ, setDraftQ] = useState(q);
   const [stays, setStays] = useState<SearchStayItem[]>([]);
@@ -157,6 +148,18 @@ export function StaysSearchClient() {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentQs = sp.toString();
+  const sharedSidebarProps = {
+    propertyType,
+    verifiedOnly,
+    starClass,
+    minRating,
+    minBedrooms,
+    minPriceRupees: minPricePaise ? String(Math.round(Number(minPricePaise) / 100)) : '',
+    maxPriceRupees: maxPricePaise ? String(Math.round(Number(maxPricePaise) / 100)) : '',
+    selectedAmenities,
+    amenityCatalog,
+    onChange: (patch: Parameters<typeof toSearchUrlPatch>[0]) => updateUrl(toSearchUrlPatch(patch)),
+  };
 
   return (
     <div className="lgh-container py-6">
@@ -177,43 +180,30 @@ export function StaysSearchClient() {
       <div className="mt-4 lg:hidden">
         <button
           type="button"
-          onClick={() => setMobileFiltersOpen((prev) => !prev)}
+          onClick={() => setMobileFiltersOpen(true)}
           aria-expanded={mobileFiltersOpen}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[var(--color-input-border)] bg-white px-4 text-sm font-semibold text-[var(--color-ink)]"
+          className="lgh-interactive inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[var(--color-input-border)] bg-white px-4 text-sm font-semibold text-[var(--color-ink)]"
         >
           <SlidersHorizontal className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
-          <span>{mobileFiltersOpen ? 'Hide filters' : 'Filters'}</span>
+          <span>Filters</span>
         </button>
       </div>
 
+      <FilterDrawer open={mobileFiltersOpen} onClose={() => setMobileFiltersOpen(false)} totalCount={total}>
+        <FilterSidebar
+          {...sharedSidebarProps}
+          sticky={false}
+          onClearAll={() => {
+            setMobileFiltersOpen(false);
+            router.replace(`/stays?type=${type}`);
+          }}
+        />
+      </FilterDrawer>
+
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div className={`${mobileFiltersOpen ? 'block' : 'hidden'} lg:col-span-1 lg:block`}>
+        <div className="hidden lg:col-span-1 lg:block lg:self-start">
           <FilterSidebar
-            propertyType={propertyType}
-            verifiedOnly={verifiedOnly}
-            starClass={starClass}
-            minRating={minRating}
-            minBedrooms={minBedrooms}
-            minPriceRupees={minPricePaise ? String(Math.round(Number(minPricePaise) / 100)) : ''}
-            maxPriceRupees={maxPricePaise ? String(Math.round(Number(maxPricePaise) / 100)) : ''}
-            selectedAmenities={selectedAmenities}
-            amenityCatalog={amenityCatalog}
-            onChange={(patch) =>
-              updateUrl({
-                ...(patch.propertyType !== undefined ? { propertyType: patch.propertyType || undefined } : {}),
-                ...(patch.verifiedOnly !== undefined ? { verifiedOnly: patch.verifiedOnly } : {}),
-                ...(patch.starClass !== undefined ? { starClass: patch.starClass || undefined } : {}),
-                ...(patch.minRating !== undefined ? { minRating: patch.minRating || undefined } : {}),
-                ...(patch.minBedrooms !== undefined ? { minBedrooms: patch.minBedrooms || undefined } : {}),
-                ...(patch.minPriceRupees !== undefined
-                  ? { minPricePaise: patch.minPriceRupees ? Number(patch.minPriceRupees) * 100 : undefined }
-                  : {}),
-                ...(patch.maxPriceRupees !== undefined
-                  ? { maxPricePaise: patch.maxPriceRupees ? Number(patch.maxPriceRupees) * 100 : undefined }
-                  : {}),
-                ...(patch.amenities !== undefined ? { amenities: patch.amenities.join(',') || undefined } : {}),
-              })
-            }
+            {...sharedSidebarProps}
             onClearAll={() => router.replace(`/stays?type=${type}`)}
           />
         </div>
@@ -272,11 +262,38 @@ export function StaysSearchClient() {
                 </button>
               </div>
             ) : stays.length === 0 ? (
-              <div className="rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-8 text-center text-sm text-[var(--color-ink-muted)]">
-                No stays matched those filters. Try clearing a filter chip or switching Hourly/Daily.
+              <div className="lgh-fade-in rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-8 text-center">
+                <p className="text-sm font-medium text-[var(--color-ink)]">No stays matched those filters.</p>
+                <p className="mt-1 text-xs text-[var(--color-ink-muted)]">Try clearing filters or switching Hourly / Daily mode.</p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => router.replace(`/stays?type=${type}`)}
+                    className="lgh-interactive min-h-[40px] rounded-lg bg-[var(--color-brand-orange)] px-4 text-xs font-semibold text-white"
+                  >
+                    Clear all filters
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateUrl({ type: type === 'HOURLY' ? 'DAILY' : 'HOURLY' })}
+                    className="lgh-interactive min-h-[40px] rounded-lg border border-[var(--color-input-border)] bg-white px-4 text-xs font-semibold text-[var(--color-ink)]"
+                  >
+                    Switch to {type === 'HOURLY' ? 'Daily' : 'Hourly'} stays
+                  </button>
+                </div>
               </div>
             ) : (
-              stays.map((stay) => <StayResultCard key={stay.id} stay={stay} mode={type} queryString={currentQs} />)
+              <div className="lgh-fade-in space-y-4">
+                {stays.map((stay, idx) => (
+                  <StayResultCard
+                    key={stay.id}
+                    stay={stay}
+                    mode={type}
+                    queryString={currentQs}
+                    prefetchOnView={idx < 3}
+                  />
+                ))}
+              </div>
             )}
           </div>
 

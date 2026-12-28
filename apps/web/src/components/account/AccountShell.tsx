@@ -46,7 +46,10 @@ export function AccountShell({ title, subtitle, allowPublic = false, children }:
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr]">
-        <aside aria-label="Account sections">
+        <aside
+          aria-label="Account sections"
+          className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto overscroll-y-contain"
+        >
           <nav className="flex flex-row gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
             {ACCOUNT_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -55,7 +58,7 @@ export function AccountShell({ title, subtitle, allowPublic = false, children }:
                 <Link
                   key={tab.href}
                   href={tab.href}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-lg border px-3.5 text-sm font-semibold transition-colors ${
+                  className={`lgh-interactive inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-lg border px-3.5 text-sm font-semibold transition-colors ${
                     active
                       ? 'border-[var(--color-brand-orange)] bg-[var(--color-cream-chip)] text-[var(--color-brand-orange)]'
                       : 'border-[var(--color-card-border)] bg-white text-[var(--color-ink)] hover:bg-[var(--color-cream-page)]'

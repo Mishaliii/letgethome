@@ -33,10 +33,10 @@ export function CityStaysSection({ stays, loading }: CityStaysSectionProps) {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="lgh-fade-in grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {cityStays.map((stay, idx) => (
                 <div key={stay.id} className={idx === 2 ? 'hidden sm:block' : ''}>
-                  <CompactStayCard stay={stay} />
+                  <CompactStayCard stay={stay} prefetchOnView={idx < 2} />
                 </div>
               ))}
             </div>

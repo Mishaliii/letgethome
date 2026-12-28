@@ -1,14 +1,20 @@
+'use client';
+
 import type { PropertySummaryResponse } from '@letgethome/types';
 import { Bath, BedDouble, MapPin, Maximize2, Star, Users } from 'lucide-react';
 import Link from 'next/link';
+import { useStayPrefetch } from '../../lib/use-stay-prefetch';
 import { DemoImage } from './DemoImage';
 
 interface CompactStayCardProps {
   stay: PropertySummaryResponse & { distanceKm?: number | null };
   href?: string;
+  prefetchOnView?: boolean;
 }
 
-export function CompactStayCard({ stay, href }: CompactStayCardProps) {
+export function CompactStayCard({ stay, href, prefetchOnView = false }: CompactStayCardProps) {
+  const detailHref = href ?? `/stays/${stay.id}`;
+  const { cardRef, triggerPrefetch, recordClick } = useStayPrefetch(detailHref, prefetchOnView);
   const hasHourly = stay.minHourlyPaise !== null;
   const hasDaily = stay.minDailyPaise !== null;
   const badgeLabel = hasHourly && hasDaily ? 'Hourly + Daily' : hasHourly ? 'Hourly' : 'Daily';
@@ -17,7 +23,11 @@ export function CompactStayCard({ stay, href }: CompactStayCardProps) {
     : `₹${Math.round((stay.minDailyPaise ?? 0) / 100)} / night`;
 
   return (
-    <article className="overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white shadow-xs transition-shadow hover:shadow-md">
+    <article
+      ref={cardRef}
+      onMouseEnter={triggerPrefetch}
+      className="lgh-interactive overflow-hidden rounded-[10px] border border-[var(--color-card-border)] bg-white shadow-xs hover:shadow-md"
+    >
       <div className="relative h-48 bg-gradient-to-br from-[#EFE6D8] to-[#D6C3A8]">
         <DemoImage
           src={stay.coverPhotoUrl}
@@ -91,9 +101,12 @@ export function CompactStayCard({ stay, href }: CompactStayCardProps) {
             )}
           </div>
           <Link
-            href={href ?? `/stays/${stay.id}`}
+            href={detailHref}
             prefetch={false}
-            className="inline-flex min-h-[36px] items-center text-sm font-semibold text-[var(--color-brand-orange)] hover:underline"
+            onMouseEnter={triggerPrefetch}
+            onFocus={triggerPrefetch}
+            onClick={recordClick}
+            className="lgh-interactive inline-flex min-h-[36px] items-center text-sm font-semibold text-[var(--color-brand-orange)] hover:underline"
           >
             View stay
           </Link>

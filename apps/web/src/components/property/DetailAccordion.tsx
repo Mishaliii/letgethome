@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface DetailAccordionProps {
@@ -40,18 +40,19 @@ export function DetailAccordion({
           <h2 className="text-xl font-bold text-[var(--color-ink)]">{title}</h2>
           {subtitle && <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">{subtitle}</p>}
         </div>
-        {open ? (
-          <ChevronUp className="h-5 w-5 shrink-0 text-[var(--color-brand-orange)]" aria-hidden="true" />
-        ) : (
-          <ChevronDown className="h-5 w-5 shrink-0 text-[var(--color-ink-muted)]" aria-hidden="true" />
-        )}
+        <ChevronDown
+          className={`h-5 w-5 shrink-0 transition-transform duration-200 ${
+            open ? 'rotate-180 text-[var(--color-brand-orange)]' : 'text-[var(--color-ink-muted)]'
+          }`}
+          aria-hidden="true"
+        />
       </button>
 
-      {open && (
-        <div id={`${id}-panel`} className="border-t border-[var(--color-divider)] px-5 pb-5 pt-4">
-          {children}
+      <div id={`${id}-panel`} className="lgh-accordion-panel" data-open={open ? 'true' : 'false'}>
+        <div className="lgh-accordion-inner">
+          <div className="border-t border-[var(--color-divider)] px-5 pb-5 pt-4">{children}</div>
         </div>
-      )}
+      </div>
     </section>
   );
 }

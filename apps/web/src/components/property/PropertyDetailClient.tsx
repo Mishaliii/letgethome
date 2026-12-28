@@ -7,6 +7,7 @@ import {
   fetchPropertyBundle,
   type PropertyDetailResponse,
 } from '../../lib/api-client';
+import { consumeStayNavTiming } from '../../lib/use-stay-prefetch';
 import { CompactStayCard } from '../shared/CompactStayCard';
 import { DetailAccordion } from './DetailAccordion';
 import { DetailHeaderBar } from './DetailHeaderBar';
@@ -87,6 +88,15 @@ export function PropertyDetailClient({
     void loadProperty();
   }, [initialBundle, loadProperty, property?.id]);
 
+  useEffect(() => {
+    if (!loading && property) {
+      const ms = consumeStayNavTiming();
+      if (ms !== null && typeof window !== 'undefined') {
+        (window as unknown as { __lghLastClickToContentMs?: number }).__lghLastClickToContentMs = ms;
+      }
+    }
+  }, [loading, property]);
+
   function handleSelectRatePlan(roomId: string, ratePlanId: string, type: 'HOURLY' | 'DAILY', hours: number) {
     setSelectedRoomId(roomId);
     setSelectedRatePlanId(ratePlanId);
@@ -114,7 +124,19 @@ export function PropertyDetailClient({
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-[var(--color-ink-muted)] sm:px-6">Loading stay details...</div>;
+    return (
+      <div className="mx-auto max-w-[1200px] space-y-6 px-4 py-8 sm:px-6">
+        <div className="h-5 w-48 animate-pulse rounded bg-[var(--color-cream-page)]" />
+        <div className="h-[340px] w-full animate-pulse rounded-2xl bg-[var(--color-cream-page)]" />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <div className="h-12 w-3/4 animate-pulse rounded-xl bg-[var(--color-cream-page)]" />
+            <div className="h-44 animate-pulse rounded-2xl bg-[var(--color-cream-page)]" />
+          </div>
+          <div className="h-[460px] animate-pulse rounded-2xl bg-[var(--color-cream-page)]" />
+        </div>
+      </div>
+    );
   }
 
   if (error || !property) {
@@ -138,7 +160,7 @@ export function PropertyDetailClient({
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-8 px-4 py-6 sm:px-6">
+    <div className="lgh-fade-in mx-auto max-w-[1200px] space-y-8 px-4 py-6 sm:px-6">
       <DetailHeaderBar property={property} />
       <PhotoGallery photos={property.photos} propertyName={property.name} />
       <DetailStickyTabs onSelectTab={handleOpenSection} />

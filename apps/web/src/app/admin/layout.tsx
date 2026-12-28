@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
+  title: 'Admin Panel',
+  description: 'Operations administration for Let Get Home.',
   robots: { index: false, follow: false },
 };
 
