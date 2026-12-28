@@ -3,7 +3,12 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
+    "prepare:vercel": "pnpm --filter @letgethome/types build && pnpm --filter @letgethome/backend db:generate",
+    "postinstall": "pnpm prepare:vercel",
     "dev": "node scripts/dev.mjs",
     "dev:watch": "node scripts/dev.mjs --watch",
     "typecheck": "pnpm -r typecheck",
