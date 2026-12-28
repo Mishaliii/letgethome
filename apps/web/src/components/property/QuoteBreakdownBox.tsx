@@ -4,15 +4,25 @@ export function QuoteBreakdownBox({
   quote,
   quoteLoading,
   quoteError,
+  initialTariffPaise,
 }: {
   quote: QuoteResponse | null;
   quoteLoading: boolean;
   quoteError: string;
+  initialTariffPaise?: number | null;
 }) {
   return (
-    <div className="mt-3 rounded-xl bg-[var(--color-cream-page)] p-3 text-xs">
-      {quoteLoading ? (
-        <p className="text-[var(--color-ink-muted)]">Calculating server quote...</p>
+    <div className="mt-3 min-h-[112px] rounded-xl bg-[var(--color-cream-page)] p-3 text-xs">
+      {quoteLoading && !quote ? (
+        <div className="space-y-2">
+          {typeof initialTariffPaise === 'number' && initialTariffPaise > 0 && (
+            <div className="flex justify-between font-semibold text-[var(--color-ink)]">
+              <span className="text-[var(--color-ink-muted)]">Starting room tariff</span>
+              <span>₹{(initialTariffPaise / 100).toFixed(2)}</span>
+            </div>
+          )}
+          <p className="text-[var(--color-ink-muted)]">Calculating live GST &amp; final total...</p>
+        </div>
       ) : quoteError ? (
         <p className="text-red-600">{quoteError}</p>
       ) : quote ? (

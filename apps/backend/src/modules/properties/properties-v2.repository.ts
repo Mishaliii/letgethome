@@ -142,4 +142,40 @@ export class PropertiesV2Repository {
       return tx.roomAmenity.findMany({ where: { roomId }, include: { amenity: true } });
     });
   }
+
+  async findBundleExtras(propertyId: string, cityId: string) {
+    const [reviewRows, totalReviews, similarCandidates] = await Promise.all([
+      this.prisma.client.review.findMany({
+        where: { propertyId, isHidden: false },
+        orderBy: { createdAt: 'desc' },
+        take: 4,
+        include: {
+          guest: { select: { name: true } },
+          booking: {
+            select: {
+              bookingType: true,
+              startAt: true,
+              endAt: true,
+              room: { select: { roomType: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.client.review.count({ where: { propertyId, isHidden: false } }),
+      this.prisma.client.property.findMany({
+        where: { cityId, status: 'ACTIVE', id: { not: propertyId } },
+        take: 16,
+        include: {
+          city: true,
+          area: true,
+          photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1 },
+          amenities: { include: { amenity: true }, orderBy: { amenity: { sortOrder: 'asc' } } },
+          rooms: { where: { isActive: true }, include: { ratePlans: { where: { isActive: true } } } },
+          reviews: { where: { isHidden: false }, select: { rating: true } },
+        },
+      }),
+    ]);
+
+    return { reviewRows, totalReviews, similarCandidates };
+  }
 }

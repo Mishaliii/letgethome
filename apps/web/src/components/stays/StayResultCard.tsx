@@ -148,6 +148,7 @@ export function StayResultCard({ stay, mode, queryString }: StayResultCardProps)
             </button>
             <Link
               href={detailHref}
+              prefetch={false}
               onClick={() => {
                 try {
                   if (typeof window !== 'undefined') {

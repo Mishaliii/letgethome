@@ -128,7 +128,7 @@ test('Home page auto-retries when backend starts late and hides TODO-confirm lab
     await route.continue();
   });
 
-  await page.goto('/');
+  await page.goto('/?ssr=0');
   await expect(page.getByText('Marina Residency Suite').first()).toBeVisible({ timeout: 20_000 });
   expect(calls).toBeGreaterThanOrEqual(3);
   await expect(page.getByText(/TODO-confirm/i)).toHaveCount(0);

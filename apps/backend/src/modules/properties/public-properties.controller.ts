@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { PublicCache } from '../../common/public-cache.interceptor.js';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { PropertiesService } from './properties.service.js';
@@ -12,6 +13,7 @@ export class PublicPropertiesController {
   ) {}
 
   @Get('properties')
+  @PublicCache()
   listProperties(
     @Query('city') city?: string,
     @Query('page') page?: string,
@@ -35,16 +37,25 @@ export class PublicPropertiesController {
   }
 
   @Get('properties/meta')
+  @PublicCache()
   getMeta() {
     return this.service.getCatalogMeta();
   }
 
+  @Get('properties/:slugOrId/bundle')
+  @PublicCache()
+  getPropertyBundle(@Param('slugOrId') slugOrId: string) {
+    return this.service.getPublicPropertyBundle(slugOrId);
+  }
+
   @Get('properties/:slugOrId')
+  @PublicCache()
   getProperty(@Param('slugOrId') slugOrId: string) {
     return this.service.getPublicProperty(slugOrId);
   }
 
   @Get('collections')
+  @PublicCache()
   listCollections() {
     return this.service.listPublicCollections();
   }

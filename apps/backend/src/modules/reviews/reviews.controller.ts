@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { UserRole } from '@letgethome/types';
+import { PublicCache } from '../../common/public-cache.interceptor.js';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { ApprovedOwnerGuard } from '../auth/guards/approved-owner.guard.js';
@@ -29,11 +30,13 @@ export class ReviewsController {
   }
 
   @Get('properties/:slugOrId/reviews')
+  @PublicCache()
   listPublic(@Param('slugOrId') slugOrId: string, @Query() query: QueryReviewsDto) {
     return this.service.listPublicForProperty(slugOrId, query);
   }
 
   @Get('properties/:slugOrId/google-reviews')
+  @PublicCache()
   getGoogleReviews(@Param('slugOrId') slugOrId: string) {
     return this.googleReviews.getForProperty(slugOrId);
   }

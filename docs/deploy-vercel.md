@@ -7,8 +7,8 @@ This repository deploys a single Vercel project using [vercel.json](../vercel.js
 ## 1. Dashboard Setup Checklist
 
 1. **Import repository:** In Vercel Dashboard, select **Add New -> Project** and import the repository from GitHub with Root Directory left as `.` (repository root).
-2. **Verify Build & Services:** Confirm Vercel detects [vercel.json](../vercel.json) (`web` on Next.js, `api` on NestJS). Keep **Install Command** and **Build Command** at their defaults so Vercel shares one root `pnpm install` (which automatically runs `postinstall` -> `pnpm prepare:vercel` to compile `@letgethome/types` and run `prisma generate` before the two parallel builds start).
-3. **Pin Node.js Version to `22.x`:** In **Project Settings -> Build & Deployment -> Node.js Version**, select **`22.x`** (matching `.nvmrc` and `package.json#engines`).
+2. **Verify Build & Services:** Confirm Vercel detects [vercel.json](../vercel.json) (`web` on Next.js, `api` on NestJS, `"fluid": true`, `"regions": ["bom1"]`, and Service Binding for `BACKEND_INTERNAL_URL`). Keep **Install Command** and **Build Command** at their defaults so Vercel shares one root `pnpm install` (which automatically runs `postinstall` -> `pnpm prepare:vercel` to compile `@letgethome/types` and run `prisma generate` before the two parallel builds start).
+3. **Pin Node.js Version & Function Tier:** In **Project Settings -> Build & Deployment -> Node.js Version**, select **`22.x`** (matching `.nvmrc` and `package.json#engines`). Under **Project Settings -> Functions**, confirm **Fluid Compute** is enabled and choose your desired Function CPU/Memory preset (Vercel disallows `memory` inside `vercel.json` when Fluid Compute is enabled).
 4. **Set Environment Variables:** Add all required variables (and any optional integrations) from Section 2 to **Production** (and **Preview** if using preview deployments).
 5. **Run database migrations & initial admin setup:** From a trusted local terminal or CI job with your production `DIRECT_URL`, `DATABASE_URL`, `ADMIN_EMAIL`, and `ADMIN_INITIAL_PASSWORD`:
    - `pnpm db:migrate`
@@ -17,8 +17,8 @@ This repository deploys a single Vercel project using [vercel.json](../vercel.js
 6. **Configure Custom Domain & CORS:** Attach your custom domain under **Settings -> Domains**, then set `CORS_ORIGIN` to the exact HTTPS origin(s) (no trailing slash).
 7. **Redeploy:** Trigger **Deployments -> Redeploy** (with build cache cleared if env vars changed) so `NEXT_PUBLIC_*` and backend env vars take effect.
 8. **Run Production Smoke Checks:**
-   - `GET https://<your-domain>/api/v1/health` -> returns `{ "status": "ok", "database": "up" }`.
-   - Load `/` and `/stays` -> stays load cleanly with zero console errors.
+   - `GET https://<your-domain>/api/v1/health` -> returns `{ "status": "ok", "database": "skipped" }` (light runtime check with no DB call) and `GET https://<your-domain>/api/v1/health/db` -> returns `{ "status": "ok", "database": "up" }`.
+   - Load `/` and `/stays` -> stays render immediately in server HTML (`Server-Timing` + `Cache-Control: public, s-maxage=60, stale-while-revalidate=300` on public API calls, zero `/auth/refresh` call for signed-out visitors).
    - Open `/signin` -> test Guest, Owner link, and Admin two-step sign-in; rotate initial admin password immediately when prompted.
    - Trigger `POST https://<your-domain>/api/v1/jobs/run` with header `x-cron-secret: <CRON_SECRET>` -> returns `200`.
 
@@ -31,12 +31,12 @@ This repository deploys a single Vercel project using [vercel.json](../vercel.js
 | `DATABASE_URL` | Supabase -> Connect -> Transaction pooler (`6543`) | **Required** | `postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require` |
 | `DIRECT_URL` | Supabase -> Connect -> Session/Direct (`5432`) | **Required** | `postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require` |
 | `JWT_SECRET` | Generated random 32+ byte secret (`openssl rand -hex 32`) | **Required** | Keep secret; rotate carefully |
-| `CRON_SECRET` | Generated random 32+ byte secret (`openssl rand -hex 32`) | **Required** | Used by Vercel Cron / external pinger for `POST /api/v1/jobs/run` |
+| `CRON_SECRET` | Generated random 32+ byte secret (`openssl rand -hex 32`) | **Required** | Protects `POST /api/v1/jobs/run` scheduled worker route |
 | `CORS_ORIGIN` | Your Vercel / custom domain URL(s) | **Required** | `https://letgethome.com,https://www.letgethome.com` |
 | `NODE_ENV` | Vercel sets automatically (`production`) | **Required** | Leave `production` in Vercel Production |
 | `DEMO_MODE` | Manual toggle (`false` in production) | **Required** | Must be `false`; backend refuses to boot if `true` in production |
 | `NEXT_PUBLIC_API_URL` | Same-origin proxy path via `vercel.json` | **Required** | `/api/v1` |
-| `BACKEND_INTERNAL_URL` | Not needed on single-project `vercel.json`; Plan B only | Optional | Leave blank in single-project `vercel.json` mode |
+| `BACKEND_INTERNAL_URL` | Auto-injected on Vercel by `vercel.json` Service Binding (`services.web -> api`) | Optional | Defaults to `http://127.0.0.1:4000` locally; set manually only for two-project Plan B |
 | `NEXT_PUBLIC_SHOW_TODO` | Feature flag (`false` for public guests) | Optional | `false` |
 | `PAYMENT_PROVIDER` | Choice (`MOCK` or `RAZORPAY`) | **Required** | Use `RAZORPAY` for real/test payments (`MOCK` blocked in prod) |
 | `RAZORPAY_KEY_ID` | Razorpay Dashboard -> API Keys | Optional (req. for Razorpay) | `rzp_test_...` or `rzp_live_...` |

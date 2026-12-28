@@ -1,6 +1,8 @@
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import type { HealthResponse } from '@letgethome/types';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { TimingInterceptor } from './common/timing.interceptor.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -33,7 +35,12 @@ export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  async getHealth(): Promise<HealthResponse> {
+  getHealth(): HealthResponse {
+    return { status: 'ok', service: 'letgethome-backend', database: 'skipped' };
+  }
+
+  @Get('db')
+  async getDatabaseHealth(): Promise<HealthResponse> {
     try {
       await this.prisma.ping();
       return { status: 'ok', service: 'letgethome-backend', database: 'up' };
@@ -77,5 +84,11 @@ export class HealthController {
     CollectionsModule,
   ],
   controllers: [HealthController],
+  providers: [
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TimingInterceptor,
+    },
+  ],
 })
 export class AppModule {}

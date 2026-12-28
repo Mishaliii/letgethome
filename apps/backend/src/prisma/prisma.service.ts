@@ -1,10 +1,11 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { PrismaClient } from '../generated/prisma/client.js';
+import { recordDbQueryTime } from './prisma-timing.context.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
@@ -17,7 +18,12 @@ function createExtendedClient(pool: pg.Pool) {
     name: 'letgethome-query-timing',
     query: {
       async $allOperations({ args, query }) {
-        return query(args);
+        const t0 = performance.now();
+        try {
+          return await query(args);
+        } finally {
+          recordDbQueryTime(performance.now() - t0);
+        }
       },
     },
   });
@@ -26,7 +32,7 @@ function createExtendedClient(pool: pg.Pool) {
 export type ExtendedPrismaClient = ReturnType<typeof createExtendedClient>;
 
 @Injectable()
-export class PrismaService implements OnModuleInit, OnModuleDestroy {
+export class PrismaService implements OnModuleDestroy {
   private readonly pool: pg.Pool;
   public readonly client: ExtendedPrismaClient;
 
@@ -35,17 +41,23 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     if (!connectionString) {
       throw new Error('DATABASE_URL environment variable is required');
     }
-    this.pool = new pg.Pool({ connectionString });
+    this.pool = new pg.Pool({
+      connectionString,
+      max: 5,
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 8_000,
+    });
     this.client = createExtendedClient(this.pool);
   }
 
-  async onModuleInit(): Promise<void> {
-    await this.client.$connect();
-  }
-
   async ping(): Promise<boolean> {
-    await this.pool.query('SELECT 1');
-    return true;
+    const t0 = performance.now();
+    try {
+      await this.pool.query('SELECT 1');
+      return true;
+    } finally {
+      recordDbQueryTime(performance.now() - t0);
+    }
   }
 
   async onModuleDestroy(): Promise<void> {

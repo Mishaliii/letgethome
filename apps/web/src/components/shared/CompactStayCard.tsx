@@ -92,6 +92,7 @@ export function CompactStayCard({ stay, href }: CompactStayCardProps) {
           </div>
           <Link
             href={href ?? `/stays/${stay.id}`}
+            prefetch={false}
             className="inline-flex min-h-[36px] items-center text-sm font-semibold text-[var(--color-brand-orange)] hover:underline"
           >
             View stay

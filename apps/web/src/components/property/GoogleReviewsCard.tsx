@@ -2,13 +2,39 @@
 
 import type { GoogleReviewsResponse } from '@letgethome/types';
 import { ExternalLink, Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchGoogleReviews } from '../../lib/api-client';
 
 export function GoogleReviewsCard({ propertyId }: { propertyId: string }) {
   const [data, setData] = useState<GoogleReviewsResponse | null>(null);
+  const [shouldFetch, setShouldFetch] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (shouldFetch) return;
+    const node = sentinelRef.current;
+    let observer: IntersectionObserver | null = null;
+    if (node && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            setShouldFetch(true);
+            observer?.disconnect();
+          }
+        },
+        { rootMargin: '400px' },
+      );
+      observer.observe(node);
+    }
+    const timer = setTimeout(() => setShouldFetch(true), 250);
+    return () => {
+      clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [shouldFetch]);
+
+  useEffect(() => {
+    if (!shouldFetch) return;
     let active = true;
     fetchGoogleReviews(propertyId)
       .then((res) => {
@@ -20,10 +46,10 @@ export function GoogleReviewsCard({ propertyId }: { propertyId: string }) {
     return () => {
       active = false;
     };
-  }, [propertyId]);
+  }, [propertyId, shouldFetch]);
 
   if (!data || !data.enabled) {
-    return null;
+    return <div ref={sentinelRef} aria-hidden="true" />;
   }
 
   const mapsHref =

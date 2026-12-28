@@ -118,6 +118,7 @@ export function BookingReviewBox({
         },
         accessToken,
       );
+      await fetch('/revalidate-stay', { method: 'POST' }).catch(() => {});
       onSubmitted({ id: created.id, rating: created.rating, comment: created.comment });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit review.');

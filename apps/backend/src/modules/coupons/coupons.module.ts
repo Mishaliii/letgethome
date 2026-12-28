@@ -12,6 +12,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { RatePlanType, UserRole, type CouponValidationResponse } from '@letgethome/types';
+import { PublicCache } from '../../common/public-cache.interceptor.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
@@ -96,6 +97,7 @@ export class CouponsController {
   constructor(private readonly service: CouponsService) {}
 
   @Get('coupons/active')
+  @PublicCache()
   getActive() {
     return this.service.findActive();
   }

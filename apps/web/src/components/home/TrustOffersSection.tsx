@@ -56,7 +56,7 @@ export function TrustOffersSection({ coupons, couponsLoading, couponsError }: Tr
               return (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between rounded-xl border border-dashed border-[var(--color-offer-border)] bg-[var(--color-offer-fill)] p-4"
+                  className="flex min-h-[80px] items-center justify-between rounded-xl border border-dashed border-[var(--color-offer-border)] bg-[var(--color-offer-fill)] p-4"
                 >
                   <div>
                     <div className="flex items-center gap-2">

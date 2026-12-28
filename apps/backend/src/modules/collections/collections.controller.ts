@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { UserRole } from '@letgethome/types';
+import { PublicCache } from '../../common/public-cache.interceptor.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -15,11 +16,13 @@ export class CollectionsController {
   constructor(private readonly service: CollectionsService) {}
 
   @Get('collections/:slug')
+  @PublicCache()
   getPublicBySlug(@Param('slug') slug: string) {
     return this.service.getPublicBySlug(slug);
   }
 
   @Get('properties/:slugOrId/similar')
+  @PublicCache()
   getSimilar(@Param('slugOrId') slugOrId: string) {
     return this.service.getSimilarStays(slugOrId);
   }

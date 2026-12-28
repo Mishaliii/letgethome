@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import crypto from 'node:crypto';
-import type { PaginatedResponse, PropertySummaryResponse } from '@letgethome/types';
+import type { PaginatedResponse, PropertyDetailBundleResponse, PropertySummaryResponse } from '@letgethome/types';
 import { AuditService } from '../audit/audit.service.js';
 import type {
   AttachPhotoDto,
@@ -16,6 +16,7 @@ import type {
   UpdatePropertyDto,
   UpdateRoomDto,
 } from './dto/property.dto.js';
+import { assemblePropertyBundle } from './property-bundle.helper.js';
 import { formatPublicPropertyDetail } from './property-detail.mapper.js';
 import { summarizeProperty } from './property-summary.mapper.js';
 import { PropertiesRepository } from './properties.repository.js';
@@ -262,6 +263,20 @@ export class PropertiesService {
     ]);
     const otherOwnerProperties = siblingRows.map(summarizeProperty);
     return formatPublicPropertyDetail(property, ownerReviewCount, otherOwnerProperties);
+  }
+
+  async getPublicPropertyBundle(slugOrId: string): Promise<PropertyDetailBundleResponse> {
+    const property = await this.repo.findPublicProperty(slugOrId);
+    if (!property) {
+      throw new NotFoundException('Property not found');
+    }
+    const [ownerReviewCount, siblingRows, extras] = await Promise.all([
+      this.repo.countOwnerVisibleReviews(property.ownerId),
+      this.repo.findOtherOwnerProperties(property.ownerId, property.id),
+      this.v2Repo.findBundleExtras(property.id, property.cityId),
+    ]);
+
+    return assemblePropertyBundle(property, ownerReviewCount, siblingRows, extras);
   }
 
   listPublicCollections() {
