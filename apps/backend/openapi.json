@@ -2606,6 +2606,20 @@
         ]
       }
     },
+    "/api/v1/owner/overview": {
+      "get": {
+        "operationId": "OwnersController_getOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Owners"
+        ]
+      }
+    },
     "/api/v1/owner/profile": {
       "get": {
         "operationId": "OwnersController_getProfile",

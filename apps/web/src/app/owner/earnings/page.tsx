@@ -70,6 +70,11 @@ export default function OwnerEarningsPage() {
             <p className="mt-1 text-3xl font-extrabold text-[var(--color-ink)]">
               {formatInr(ledger?.netBalancePaise ?? 0)}
             </p>
+            {ledger?.summary && (
+              <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
+                Platform commission: {(ledger.summary.commissionBps / 100).toFixed(1)}% · Booking GST: {(ledger.summary.gstRateBps / 100).toFixed(1)}%
+              </p>
+            )}
             {SHOW_TODO && (
               <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">
                 TODO-confirm: Minimum payout threshold &amp; TDS invoice rules pending lead sign-off.
@@ -86,6 +91,35 @@ export default function OwnerEarningsPage() {
             <span>Download CSV statement</span>
           </button>
         </div>
+
+        {ledger?.summary && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-3.5">
+              <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">Gross bookings</p>
+              <p className="mt-1 text-base font-extrabold text-[var(--color-ink)]">{formatInr(ledger.summary.grossPaise)}</p>
+            </div>
+            <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-3.5">
+              <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">Commission</p>
+              <p className="mt-1 text-base font-extrabold text-red-700">-{formatInr(ledger.summary.commissionPaise)}</p>
+            </div>
+            <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-3.5">
+              <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">Booking GST</p>
+              <p className="mt-1 text-base font-extrabold text-[var(--color-ink)]">{formatInr(ledger.summary.gstPaise)}</p>
+            </div>
+            <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-3.5">
+              <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">Net earned</p>
+              <p className="mt-1 text-base font-extrabold text-emerald-700">{formatInr(ledger.summary.netPaise)}</p>
+            </div>
+            <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-3.5">
+              <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">Pending payout</p>
+              <p className="mt-1 text-base font-extrabold text-[var(--color-brand-orange)]">{formatInr(ledger.summary.pendingPayoutPaise)}</p>
+            </div>
+            <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-3.5">
+              <p className="text-[11px] font-semibold text-[var(--color-ink-muted)]">Paid out</p>
+              <p className="mt-1 text-base font-extrabold text-[var(--color-ink)]">{formatInr(ledger.summary.paidPayoutPaise)}</p>
+            </div>
+          </div>
+        )}
 
         <div className="overflow-x-auto rounded-xl border border-[var(--color-card-border)] bg-white">
           <div className="border-b border-[var(--color-divider)] px-5 py-3.5">

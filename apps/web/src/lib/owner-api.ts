@@ -17,6 +17,7 @@ export {
   deleteRoomBlock,
   fetchOwnerBookings,
   fetchOwnerLedger,
+  fetchOwnerOverview,
   fetchOwnerReviews,
   replyOwnerReview,
 } from './owner-ops-api';

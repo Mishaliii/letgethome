@@ -7,23 +7,14 @@ import {
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
-  IsObject,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Matches,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
-import type {
   BookingStatus,
   DocumentStatus,
   LedgerEntryType,
-  OwnerBookingItem,
-  OwnerDocumentItem,
-  OwnerLedgerResponse,
-  OwnerProfileDetailResponse,
-  OwnerReviewItem,
+  type OwnerBookingItem,
+  type OwnerDocumentItem,
+  type OwnerLedgerResponse,
+  type OwnerProfileDetailResponse,
+  type OwnerReviewItem,
   OwnerStatus,
   PayoutStatus,
   RatePlanType,
@@ -31,29 +22,26 @@ import type {
 import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import {
+  CreateOwnerDocumentDto,
+  ListOwnerBookingsQueryDto,
+  UpdateOwnerProfileDto,
+} from './owner.dto.js';
+import {
+  maskBankAccount,
+  maskEmailAddress,
+  normalizeBankAccountForSave,
+} from './owner-overview.helper.js';
+import { OwnerOverviewService } from './owner-overview.service.js';
 
-export class UpdateOwnerProfileDto {
-  @IsOptional() @IsString() @MinLength(2) @MaxLength(80) name?: string;
-  @IsOptional() @IsString() @MaxLength(20) phone?: string;
-  @IsOptional() @IsString() @MinLength(2) @MaxLength(120) businessName?: string;
-  @IsOptional() @IsObject() bankAccountJson?: Record<string, string>;
-}
-
-export class CreateOwnerDocumentDto {
-  @IsOptional() @IsUUID() propertyId?: string;
-  @IsString() @MinLength(2) @MaxLength(60) docType!: string;
-  @IsString()
-  @MinLength(7)
-  @MaxLength(300)
-  @Matches(/^docs\/[a-zA-Z0-9._-]+$/, { message: 'storageKey must reference a file in docs/' })
-  storageKey!: string;
-}
+export { CreateOwnerDocumentDto, ListOwnerBookingsQueryDto, UpdateOwnerProfileDto };
 
 @Injectable()
 export class OwnersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly overviewService: OwnerOverviewService,
   ) {}
 
   private async requireOwnerProfile(userId: string) {
@@ -76,7 +64,7 @@ export class OwnersService {
       businessName: owner.businessName,
       status: owner.status as OwnerStatus,
       rejectionReason: owner.rejectionReason,
-      bankAccountJson: (owner.bankAccountJson as Record<string, string> | null) ?? null,
+      bankAccountJson: maskBankAccount(owner.bankAccountJson),
       approvedAt: owner.approvedAt ? owner.approvedAt.toISOString() : null,
     };
   }
@@ -110,7 +98,9 @@ export class OwnersService {
               ...(dto.businessName !== undefined
                 ? { businessName: sanitizePlainText(dto.businessName).slice(0, 120) }
                 : {}),
-              ...(dto.bankAccountJson !== undefined ? { bankAccountJson: dto.bankAccountJson } : {}),
+              ...(dto.bankAccountJson !== undefined
+                ? { bankAccountJson: normalizeBankAccountForSave(dto.bankAccountJson, owner.bankAccountJson) }
+                : {}),
             },
           });
         }
@@ -177,10 +167,25 @@ export class OwnersService {
     };
   }
 
-  async listBookings(userId: string): Promise<OwnerBookingItem[]> {
+  async listBookings(userId: string, query?: ListOwnerBookingsQueryDto): Promise<OwnerBookingItem[]> {
     const owner = await this.requireOwnerProfile(userId);
+    const search = query?.q?.trim();
+    const validStatuses = new Set(['HELD', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'EXPIRED']);
+    const statusFilter = query?.status && validStatuses.has(query.status) ? (query.status as BookingStatus) : undefined;
+
     const rows = await this.prisma.client.booking.findMany({
-      where: { room: { property: { ownerId: owner.id } } },
+      where: {
+        room: { property: { ownerId: owner.id, ...(query?.propertyId ? { id: query.propertyId } : {}) } },
+        ...(statusFilter ? { status: statusFilter } : {}),
+        ...(search
+          ? {
+              OR: [
+                { referenceCode: { contains: search, mode: 'insensitive' } },
+                { guest: { name: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {}),
+      },
       include: {
         guest: { select: { name: true, email: true } },
         room: { include: { property: { select: { id: true, name: true } } } },
@@ -198,7 +203,7 @@ export class OwnersService {
       totalAmountPaise: b.totalAmountPaise,
       commissionPaise: b.commissionPaise,
       guestName: b.guest.name,
-      guestEmail: b.guest.email,
+      guestEmail: maskEmailAddress(b.guest.email),
       propertyId: b.room.property.id,
       propertyName: b.room.property.name,
       roomName: b.room.name,
@@ -231,20 +236,18 @@ export class OwnersService {
       description: e.description,
       createdAt: e.createdAt.toISOString(),
     }));
+    const mappedPayouts = payouts.map((p) => ({
+      id: p.id,
+      totalPaise: Number(p.totalPaise),
+      status: p.status as PayoutStatus,
+      referenceNo: p.referenceNo,
+      paidAt: p.paidAt ? p.paidAt.toISOString() : null,
+      createdAt: p.createdAt.toISOString(),
+    }));
     const netBalancePaise = mappedEntries.reduce((sum, e) => sum + e.amountPaise, 0);
+    const summary = await this.overviewService.getEarningsSummary(owner.id, mappedPayouts);
 
-    return {
-      netBalancePaise,
-      entries: mappedEntries,
-      payouts: payouts.map((p) => ({
-        id: p.id,
-        totalPaise: Number(p.totalPaise),
-        status: p.status as PayoutStatus,
-        referenceNo: p.referenceNo,
-        paidAt: p.paidAt ? p.paidAt.toISOString() : null,
-        createdAt: p.createdAt.toISOString(),
-      })),
-    };
+    return { netBalancePaise, summary, entries: mappedEntries, payouts: mappedPayouts };
   }
 
   async listReviews(userId: string): Promise<OwnerReviewItem[]> {

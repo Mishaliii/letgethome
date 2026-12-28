@@ -86,24 +86,30 @@ export default function OwnerRoomsPage() {
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</div>}
         {msg && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{msg}</div>}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="room-prop-select" className="text-xs font-bold uppercase text-[var(--color-ink-muted)]">
-            Property
-          </label>
-          <select
-            id="room-prop-select"
-            value={currentProperty?.id ?? ''}
-            onChange={(e) => {
-              setSelectedPropId(e.target.value);
-              setEditingRoom(null);
-            }}
-            className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-          >
-            {properties.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </div>
+        {properties.length === 0 ? (
+          <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-6 text-sm text-[var(--color-ink-muted)]">
+            No properties yet. Add your first property under My properties before creating rooms and rate plans.
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <label htmlFor="room-prop-select" className="text-xs font-bold uppercase text-[var(--color-ink-muted)]">
+              Property
+            </label>
+            <select
+              id="room-prop-select"
+              value={currentProperty?.id ?? ''}
+              onChange={(e) => {
+                setSelectedPropId(e.target.value);
+                setEditingRoom(null);
+              }}
+              className="min-h-[42px] rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+            >
+              {properties.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {currentProperty && accessToken && meta && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

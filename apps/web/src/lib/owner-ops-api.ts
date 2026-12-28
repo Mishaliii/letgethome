@@ -1,12 +1,19 @@
 import type {
   OwnerBookingItem,
   OwnerLedgerResponse,
+  OwnerOverviewResponse,
   OwnerReviewItem,
 } from '@letgethome/types';
 import { apiFetch } from './api-client';
 
 function authHeaders(accessToken: string) {
   return { Authorization: `Bearer ${accessToken}` };
+}
+
+export function fetchOwnerOverview(accessToken: string) {
+  return apiFetch<OwnerOverviewResponse>('/owner/overview', {
+    headers: authHeaders(accessToken),
+  });
 }
 
 export function createRoomBlock(
@@ -28,8 +35,16 @@ export function deleteRoomBlock(blockId: string, accessToken: string) {
   });
 }
 
-export function fetchOwnerBookings(accessToken: string) {
-  return apiFetch<OwnerBookingItem[]>('/owner/bookings', {
+export function fetchOwnerBookings(
+  accessToken: string,
+  filters?: { status?: string; propertyId?: string; q?: string },
+) {
+  const qs = new URLSearchParams();
+  if (filters?.status) qs.set('status', filters.status);
+  if (filters?.propertyId) qs.set('propertyId', filters.propertyId);
+  if (filters?.q?.trim()) qs.set('q', filters.q.trim());
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return apiFetch<OwnerBookingItem[]>(`/owner/bookings${suffix}`, {
     headers: authHeaders(accessToken),
   });
 }

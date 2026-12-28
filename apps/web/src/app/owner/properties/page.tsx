@@ -129,8 +129,16 @@ export default function OwnerPropertiesPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-bold text-[var(--color-brand-orange)]">{p.referenceCode}</span>
-                        <span className="rounded-full bg-[var(--color-cream-chip)] px-2.5 py-0.5 text-xs font-bold">
-                          {p.status}
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            p.status === 'DRAFT' && p.rejectionReason
+                              ? 'bg-red-100 text-red-800'
+                              : p.status === 'ACTIVE'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-[var(--color-cream-chip)] text-[var(--color-ink)]'
+                          }`}
+                        >
+                          {p.status === 'DRAFT' && p.rejectionReason ? 'REJECTED' : p.status}
                         </span>
                       </div>
                       <h2 className="text-base font-bold text-[var(--color-ink)]">{p.name}</h2>
@@ -138,7 +146,9 @@ export default function OwnerPropertiesPage() {
                         {p.area?.name}, {p.city?.name} · {p.photos.length} photos · {p.rooms.length} rooms
                       </p>
                       {p.rejectionReason && (
-                        <p className="mt-1 text-xs font-medium text-red-700">Reason: {p.rejectionReason}</p>
+                        <p className="mt-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-800">
+                          Admin feedback: {p.rejectionReason}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -152,7 +162,7 @@ export default function OwnerPropertiesPage() {
                       }}
                       className="min-h-[40px] rounded-lg border border-[var(--color-input-border)] px-4 text-xs font-semibold text-[var(--color-ink)]"
                     >
-                      Edit
+                      {p.status === 'DRAFT' && p.rejectionReason ? 'Edit & fix' : 'Edit'}
                     </button>
                     {p.status === 'DRAFT' && (
                       <button
@@ -161,7 +171,11 @@ export default function OwnerPropertiesPage() {
                         onClick={() => void handleSubmitReview(p.id)}
                         className="min-h-[40px] rounded-lg bg-[var(--color-dark-panel)] px-4 text-xs font-semibold text-white disabled:opacity-60"
                       >
-                        {busyId === p.id ? 'Submitting...' : 'Submit for approval'}
+                        {busyId === p.id
+                          ? 'Submitting...'
+                          : p.rejectionReason
+                            ? 'Resubmit for approval'
+                            : 'Submit for approval'}
                       </button>
                     )}
                   </div>

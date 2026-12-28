@@ -18,7 +18,13 @@ export class ApprovedOwnerGuard implements CanActivate {
     }
 
     const profile = await this.authRepo.findUserProfileById(request.user.userId);
-    if (!profile?.ownerProfile || profile.ownerProfile.status !== 'APPROVED') {
+    if (!profile?.ownerProfile) {
+      throw new ForbiddenException('Owner access required');
+    }
+    if (profile.ownerProfile.status === 'SUSPENDED') {
+      throw new ForbiddenException('Owner account is suspended. Contact support.');
+    }
+    if (profile.ownerProfile.status !== 'APPROVED') {
       throw new ForbiddenException('Owner account is pending approval');
     }
     return true;
