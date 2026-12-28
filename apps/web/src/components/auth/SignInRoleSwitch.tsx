@@ -17,7 +17,7 @@ export function SignInRoleSwitch({
       <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-white p-1" role="group" aria-label="Sign in as">
         {(
           [
-            ['GUEST', 'Guest'],
+            ['GUEST', 'User'],
             ['OWNER', 'Owner'],
             ['ADMIN', 'Admin'],
           ] as const

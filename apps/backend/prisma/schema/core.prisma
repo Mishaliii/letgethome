@@ -60,6 +60,7 @@ model OtpCode {
 model PendingSignup {
   email        String   @id
   name         String
+  phone        String?
   passwordHash String   @map("password_hash")
   role         UserRole @default(GUEST)
   businessName String?  @map("business_name")

@@ -1,5 +1,6 @@
 'use client';
 
+import { UserRole, type AuthResponse } from '@letgethome/types';
 import { useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { loginWithPassword, requestAuthOtp, verifyAuthOtp } from '../../lib/auth-api';
@@ -9,6 +10,7 @@ import { PasswordField } from './PasswordField';
 import { formatOtpSentMessage } from './otp-message.util';
 
 export function SigninForm({
+  role = 'GUEST',
   email,
   onEmailChange,
   signinMethod,
@@ -21,9 +23,9 @@ export function SigninForm({
   onClearOtp,
   onForgotClick,
   onSignedIn,
-  onStatus,
   onError,
 }: {
+  role?: 'GUEST' | 'OWNER';
   email: string;
   onEmailChange: (v: string) => void;
   signinMethod: 'password' | 'otp';
@@ -35,8 +37,7 @@ export function SigninForm({
   onOtpSent: (email: string, retryAfter: number, demo: string | null, msg: string) => void;
   onClearOtp: () => void;
   onForgotClick: () => void;
-  onSignedIn: (email: string, needsPasswordSetup?: boolean) => void;
-  onStatus: (msg: string) => void;
+  onSignedIn: (auth: AuthResponse) => void;
   onError: (msg: string) => void;
 }) {
   const { setSession } = useAuth();
@@ -46,16 +47,38 @@ export function SigninForm({
 
   useOtpCountdown(cooldown, onCooldownChange);
 
+  const prefix = role === 'OWNER' ? 'owner-signin' : 'user-signin';
+
+  function validateEmail(raw: string): string | null {
+    const trimmed = raw.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      return 'Enter a valid email address.';
+    }
+    return null;
+  }
+
   async function handlePasswordSignIn(e: React.FormEvent) {
     e.preventDefault();
     onError('');
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      onError(emailErr);
+      return;
+    }
+    if (!password) {
+      onError('Enter your password.');
+      return;
+    }
     setBusy(true);
     try {
-      const auth = await loginWithPassword({ email, password });
+      const auth = await loginWithPassword({
+        email: email.trim(),
+        password,
+        expectedRole: role === 'OWNER' ? UserRole.OWNER : UserRole.GUEST,
+      });
       onClearOtp();
       setSession(auth);
-      onStatus(`Signed in as ${auth.user.email}.`);
-      onSignedIn(auth.user.email, auth.user.needsPasswordSetup);
+      onSignedIn(auth);
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Unable to sign in.');
     } finally {
@@ -66,14 +89,19 @@ export function SigninForm({
   async function handleRequestOtp(e?: React.FormEvent) {
     e?.preventDefault();
     onError('');
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      onError(emailErr);
+      return;
+    }
     setBusy(true);
     try {
-      const res = await requestAuthOtp(email);
+      const res = await requestAuthOtp(email.trim());
       onOtpSent(
-        email,
+        email.trim(),
         res.retryAfterSeconds ?? 60,
         res.demoCode ?? null,
-        formatOtpSentMessage(email, res),
+        formatOtpSentMessage(email.trim(), res),
       );
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) onCooldownChange(err.retryAfterSeconds);
@@ -86,13 +114,20 @@ export function SigninForm({
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
     onError('');
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      onError('Enter the 6-digit verification code.');
+      return;
+    }
     setBusy(true);
     try {
-      const auth = await verifyAuthOtp({ email, code: otpCode });
+      const auth = await verifyAuthOtp({
+        email: email.trim(),
+        code: otpCode.trim(),
+        role,
+      });
       onClearOtp();
       setSession(auth);
-      onStatus(`Signed in as ${auth.user.email}.`);
-      onSignedIn(auth.user.email, auth.user.needsPasswordSetup);
+      onSignedIn(auth);
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Invalid OTP code.');
     } finally {
@@ -102,24 +137,23 @@ export function SigninForm({
 
   if (signinMethod === 'password') {
     return (
-      <form onSubmit={handlePasswordSignIn} className="space-y-3">
+      <form noValidate onSubmit={handlePasswordSignIn} className="space-y-3">
         <div>
-          <label htmlFor="signin-email" className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
-            Email address
+          <label htmlFor={`${prefix}-email`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+            {role === 'OWNER' ? 'Owner email' : 'Email address'}
           </label>
           <input
-            id="signin-email"
+            id={`${prefix}-email`}
             type="email"
-            required
             autoComplete="email"
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={role === 'OWNER' ? 'partner@example.com' : 'you@example.com'}
             className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
           />
         </div>
         <PasswordField
-          id="signin-password"
+          id={`${prefix}-password`}
           label="Password"
           value={password}
           onChange={setPassword}
@@ -145,7 +179,7 @@ export function SigninForm({
           disabled={busy}
           className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white disabled:opacity-60"
         >
-          {busy ? 'Signing in...' : 'Sign in'}
+          {busy ? 'Signing in...' : role === 'OWNER' ? 'Sign in as Owner' : 'Sign in'}
         </button>
       </form>
     );
@@ -153,16 +187,21 @@ export function SigninForm({
 
   return (
     <div className="space-y-3">
-      <form onSubmit={handleRequestOtp} className="space-y-3">
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => onEmailChange(e.target.value)}
-          placeholder="you@example.com"
-          aria-label="Email address"
-          className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-        />
+      <form noValidate onSubmit={handleRequestOtp} className="space-y-3">
+        <div>
+          <label htmlFor={`${prefix}-otp-email`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+            {role === 'OWNER' ? 'Owner email' : 'Email address'}
+          </label>
+          <input
+            id={`${prefix}-otp-email`}
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => onEmailChange(e.target.value)}
+            placeholder={role === 'OWNER' ? 'partner@example.com' : 'you@example.com'}
+            className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+          />
+        </div>
         {!otpSent ? (
           <button
             type="submit"
@@ -185,24 +224,28 @@ export function SigninForm({
       )}
 
       {otpSent && (
-        <form onSubmit={handleVerifyOtp} className="space-y-3">
-          <input
-            type="text"
-            required
-            minLength={6}
-            maxLength={6}
-            value={otpCode}
-            onChange={(e) => setOtpCode(e.target.value)}
-            placeholder="6-digit OTP"
-            aria-label="6-digit OTP"
-            className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-          />
+        <form noValidate onSubmit={handleVerifyOtp} className="space-y-3">
+          <div>
+            <label htmlFor={`${prefix}-otp-code`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+              6-digit OTP
+            </label>
+            <input
+              id={`${prefix}-otp-code`}
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              placeholder="123456"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+            />
+          </div>
           <button
             type="submit"
             disabled={busy}
             className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white disabled:opacity-60"
           >
-            Verify &amp; Sign in
+            {busy ? 'Verifying...' : 'Verify & Sign in'}
           </button>
         </form>
       )}

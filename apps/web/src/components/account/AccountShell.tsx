@@ -24,7 +24,7 @@ interface AccountShellProps {
 
 export function AccountShell({ title, subtitle, allowPublic = false, children }: AccountShellProps) {
   const pathname = usePathname();
-  const { user, authReady, clearSession } = useAuth();
+  const { user, authReady, signOut } = useAuth();
 
   return (
     <section className="lgh-container py-8 sm:py-12">
@@ -36,7 +36,7 @@ export function AccountShell({ title, subtitle, allowPublic = false, children }:
         {user && (
           <button
             type="button"
-            onClick={clearSession}
+            onClick={() => void signOut()}
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[var(--color-input-border)] bg-white px-3.5 text-sm font-medium text-[var(--color-ink)] hover:border-[var(--color-brand-orange)]"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />

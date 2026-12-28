@@ -74,6 +74,18 @@ export function renderNotificationTemplate(
       const text = `Hello ${name}, your owner application was not approved. Reason: ${reason}`;
       return { subject: 'Owner Application Update', text, html: wrapHtml('Owner Application Update', text) };
     }
+    case 'OWNER_SIGNUP_ADMIN': {
+      const name = str(data.ownerName, 'Partner');
+      const businessName = str(data.businessName, 'Property Partner');
+      const email = str(data.email);
+      const phone = str(data.phone, 'Not provided');
+      const text = `New partner owner signup pending approval: ${businessName} (${name}, ${email}, ${phone}).`;
+      return {
+        subject: `[Admin] New Owner Approval Request: ${businessName}`,
+        text,
+        html: wrapHtml('New Owner Approval Request', text),
+      };
+    }
     case 'GIFT_CARD_RECEIVED': {
       const code = str(data.code);
       const amount = formatInr(data.amountPaise);

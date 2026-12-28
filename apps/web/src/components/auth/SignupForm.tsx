@@ -1,5 +1,6 @@
 'use client';
 
+import { UserRole, type AuthResponse } from '@letgethome/types';
 import { useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { signupWithPassword, verifyAuthOtp } from '../../lib/auth-api';
@@ -9,6 +10,7 @@ import { PasswordField } from './PasswordField';
 import { formatOtpSentMessage } from './otp-message.util';
 
 export function SignupForm({
+  role = 'GUEST',
   email,
   onEmailChange,
   initialReferralCode,
@@ -19,9 +21,9 @@ export function SignupForm({
   onOtpSent,
   onClearOtp,
   onSignedIn,
-  onStatus,
   onError,
 }: {
+  role?: 'GUEST' | 'OWNER';
   email: string;
   onEmailChange: (v: string) => void;
   initialReferralCode: string;
@@ -31,12 +33,13 @@ export function SignupForm({
   onCooldownChange: React.Dispatch<React.SetStateAction<number>>;
   onOtpSent: (email: string, retryAfter: number, demo: string | null, msg: string) => void;
   onClearOtp: () => void;
-  onSignedIn: (email: string, needsPasswordSetup?: boolean) => void;
-  onStatus: (msg: string) => void;
+  onSignedIn: (auth: AuthResponse) => void;
   onError: (msg: string) => void;
 }) {
   const { setSession } = useAuth();
   const [name, setName] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [referralCode, setReferralCode] = useState(initialReferralCode);
@@ -45,27 +48,55 @@ export function SignupForm({
 
   useOtpCountdown(cooldown, onCooldownChange);
 
+  const isOwner = role === 'OWNER';
+  const minPolicyLength = isOwner ? 12 : 10;
+  const prefix = isOwner ? 'owner-signup' : 'user-signup';
+
   async function handleSignup(e?: React.FormEvent) {
     e?.preventDefault();
     onError('');
+
+    if (name.trim().length < 2) {
+      onError('Enter your full name (at least 2 characters).');
+      return;
+    }
+    if (isOwner && businessName.trim().length < 2) {
+      onError('Enter your business or homestay name (at least 2 characters).');
+      return;
+    }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      onError('Enter a valid email address.');
+      return;
+    }
+    if (isOwner && !/^[+\d][\d\s()-]{6,19}$/.test(phone.trim())) {
+      onError('Enter a valid phone number.');
+      return;
+    }
+    if (password.length < minPolicyLength) {
+      onError(`Password must be at least ${minPolicyLength} characters.`);
+      return;
+    }
     if (password !== confirmPassword) {
       onError('Passwords do not match.');
       return;
     }
+
     setBusy(true);
     try {
       const res = await signupWithPassword({
-        name,
-        email,
+        role: role === 'OWNER' ? UserRole.OWNER : UserRole.GUEST,
+        name: name.trim(),
+        email: email.trim(),
+        ...(isOwner ? { businessName: businessName.trim(), phone: phone.trim() } : {}),
         password,
         confirmPassword,
-        ...(referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
+        ...(!isOwner && referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
       });
       onOtpSent(
-        email,
+        email.trim(),
         res.retryAfterSeconds ?? 60,
         res.demoCode ?? null,
-        formatOtpSentMessage(email, res),
+        formatOtpSentMessage(email.trim(), res),
       );
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) onCooldownChange(err.retryAfterSeconds);
@@ -78,17 +109,22 @@ export function SignupForm({
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
     onError('');
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      onError('Enter the 6-digit OTP.');
+      return;
+    }
     setBusy(true);
     try {
       const auth = await verifyAuthOtp({
-        email,
-        code: otpCode,
+        email: email.trim(),
+        code: otpCode.trim(),
+        role,
         ...(name.trim() ? { name: name.trim() } : {}),
+        ...(isOwner && businessName.trim() ? { businessName: businessName.trim() } : {}),
       });
       onClearOtp();
       setSession(auth);
-      onStatus(`Signed in as ${auth.user.email}.`);
-      onSignedIn(auth.user.email, auth.user.needsPasswordSetup);
+      onSignedIn(auth);
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Invalid OTP code.');
     } finally {
@@ -98,52 +134,101 @@ export function SignupForm({
 
   if (!otpSent) {
     return (
-      <form onSubmit={handleSignup} className="space-y-3">
-        <input
-          type="text"
-          required
-          minLength={2}
-          maxLength={80}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Full name"
-          aria-label="Full name"
-          className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-        />
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => onEmailChange(e.target.value)}
-          placeholder="you@example.com"
-          aria-label="Email address"
-          className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-        />
+      <form noValidate onSubmit={handleSignup} className="space-y-3">
+        <div>
+          <label htmlFor={`${prefix}-name`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+            Full name
+          </label>
+          <input
+            id={`${prefix}-name`}
+            type="text"
+            maxLength={80}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Full name"
+            className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+          />
+        </div>
+        {isOwner && (
+          <div>
+            <label htmlFor={`${prefix}-business`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+              Business or homestay name
+            </label>
+            <input
+              id={`${prefix}-business`}
+              type="text"
+              maxLength={120}
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              placeholder="Backwater Breeze Homestay"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+            />
+          </div>
+        )}
+        <div>
+          <label htmlFor={`${prefix}-email`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+            Email address
+          </label>
+          <input
+            id={`${prefix}-email`}
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => onEmailChange(e.target.value)}
+            placeholder={isOwner ? 'partner@example.com' : 'you@example.com'}
+            className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+          />
+        </div>
+        {isOwner && (
+          <div>
+            <label htmlFor={`${prefix}-phone`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+              Phone number
+            </label>
+            <input
+              id={`${prefix}-phone`}
+              type="tel"
+              maxLength={20}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+91 98470 00000"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+            />
+          </div>
+        )}
         <PasswordField
-          id="signup-password"
+          id={`${prefix}-password`}
           label="Password"
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
-          minLength={10}
+          minLength={minPolicyLength}
+          minPolicyLength={minPolicyLength}
           showStrengthHint
         />
         <PasswordField
-          id="signup-confirm-password"
+          id={`${prefix}-confirm-password`}
           label="Confirm password"
           value={confirmPassword}
           onChange={setConfirmPassword}
           autoComplete="new-password"
-          minLength={10}
+          minLength={minPolicyLength}
+          minPolicyLength={minPolicyLength}
         />
-        <input
-          type="text"
-          value={referralCode}
-          onChange={(e) => setReferralCode(e.target.value)}
-          placeholder="Referral code (optional)"
-          aria-label="Referral code"
-          className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm uppercase"
-        />
+        {!isOwner && (
+          <div>
+            <label htmlFor={`${prefix}-referral`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+              Referral code (optional)
+            </label>
+            <input
+              id={`${prefix}-referral`}
+              type="text"
+              value={referralCode}
+              onChange={(e) => setReferralCode(e.target.value)}
+              placeholder="Optional code"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm uppercase"
+            />
+          </div>
+        )}
         <button
           type="submit"
           disabled={busy || cooldown > 0}
@@ -172,24 +257,32 @@ export function SignupForm({
         </button>
         <OtpResendButton secondsRemaining={cooldown} busy={busy} onResend={() => void handleSignup()} />
       </div>
-      <form onSubmit={handleVerify} className="space-y-3">
-        <input
-          type="text"
-          required
-          minLength={6}
-          maxLength={6}
-          value={otpCode}
-          onChange={(e) => setOtpCode(e.target.value)}
-          placeholder="6-digit OTP"
-          aria-label="6-digit OTP"
-          className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-        />
+      <form noValidate onSubmit={handleVerify} className="space-y-3">
+        <div>
+          <label htmlFor={`${prefix}-otp`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+            6-digit OTP
+          </label>
+          <input
+            id={`${prefix}-otp`}
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            value={otpCode}
+            onChange={(e) => setOtpCode(e.target.value)}
+            placeholder="123456"
+            className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+          />
+        </div>
         <button
           type="submit"
           disabled={busy}
           className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white disabled:opacity-60"
         >
-          Verify &amp; Create account
+          {busy
+            ? 'Verifying...'
+            : isOwner
+              ? 'Verify & Register Owner account'
+              : 'Verify & Create account'}
         </button>
       </form>
     </div>

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -8,6 +9,10 @@ import { UserRole, type AuthResponse, type OtpRequestResponse } from '@letgethom
 import { OtpPurpose } from '../../generated/prisma/enums.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AuthLockoutService } from './auth-lockout.service.js';
+import {
+  buildCrossRoleSignupMessage,
+  buildWrongPortalLoginMessage,
+} from './auth-role-message.util.js';
 import { AuthSecurityRepository } from './auth-security.repository.js';
 import { AuthRepository } from './auth.repository.js';
 import {
@@ -48,15 +53,37 @@ export class AuthPasswordService {
     const email = dto.email.trim().toLowerCase();
     const name = dto.name.trim();
     const role = dto.role === UserRole.OWNER ? UserRole.OWNER : UserRole.GUEST;
+    const phone = dto.phone?.trim() || undefined;
+    const businessName = dto.businessName?.trim() || undefined;
+
+    if (role === UserRole.OWNER) {
+      if (!businessName || businessName.length < 2) {
+        throw new BadRequestException('Business or homestay name is required for owner accounts');
+      }
+      if (!phone) {
+        throw new BadRequestException('Phone number is required for owner accounts');
+      }
+    }
 
     if (dto.password !== dto.confirmPassword) {
       throw new BadRequestException('Passwords do not match');
     }
     validatePasswordPolicy(dto.password, { role, email, name });
 
+    const existing = await this.authRepo.findUserByEmail(email);
+    if (existing && existing.role !== role) {
+      throw new ConflictException(buildCrossRoleSignupMessage(existing.role, role));
+    }
+
+    if (phone && !existing) {
+      const phoneOwner = await this.authRepo.findUserByPhone(phone);
+      if (phoneOwner) {
+        throw new ConflictException('Phone number is already linked to another account');
+      }
+    }
+
     await this.authService.enforceOtpRateLimitsAndCooldown(email, requestIp);
     const passwordHash = await hashPassword(dto.password);
-    const existing = await this.authRepo.findUserByEmail(email);
 
     if (existing) {
       const marker = await this.authService.createOpaqueOtpMarker(
@@ -84,9 +111,10 @@ export class AuthPasswordService {
     await this.securityRepo.upsertPendingSignup({
       email,
       name,
+      phone,
       passwordHash,
       role,
-      businessName: dto.businessName?.trim() || undefined,
+      businessName,
       referralCode: dto.referralCode?.trim().toUpperCase() || undefined,
       expiresAt: new Date(Date.now() + PENDING_SIGNUP_TTL_MINUTES * 60_000),
     });
@@ -121,6 +149,13 @@ export class AuthPasswordService {
 
     if (!user.isActive) {
       throw new UnauthorizedException('User account is disabled');
+    }
+
+    if (user.role === UserRole.ADMIN) {
+      throw new ConflictException(buildWrongPortalLoginMessage(UserRole.ADMIN));
+    }
+    if (dto.expectedRole && user.role !== dto.expectedRole) {
+      throw new ConflictException(buildWrongPortalLoginMessage(user.role));
     }
 
     await this.lockoutService.clearEmailLockout(email);

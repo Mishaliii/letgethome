@@ -13,6 +13,7 @@ export function PasswordField({
   minLength = 1,
   showStrengthHint = false,
   minPolicyLength = 10,
+  error,
 }: {
   id: string;
   label: string;
@@ -23,14 +24,26 @@ export function PasswordField({
   minLength?: number;
   showStrengthHint?: boolean;
   minPolicyLength?: number;
+  error?: string;
 }) {
   const [visible, setVisible] = useState(false);
 
+  const tooShort = value.length > 0 && value.length < minPolicyLength;
   const hasMinLen = value.length >= minPolicyLength;
   const hasLetter = /[A-Za-z]/.test(value);
   const hasNumber = /\d/.test(value);
-  const score = [hasMinLen, hasLetter, hasNumber, value.length >= minPolicyLength + 4].filter(Boolean).length;
-  const strengthLabel = !value ? '' : score <= 1 ? 'Weak' : score <= 2 ? 'Fair' : score === 3 ? 'Good' : 'Strong';
+  const score = tooShort
+    ? 0
+    : [hasMinLen, hasLetter, hasNumber, value.length >= minPolicyLength + 4].filter(Boolean).length;
+  const strengthLabel = !value
+    ? ''
+    : tooShort
+      ? 'Too short'
+      : score <= 2
+        ? 'Fair'
+        : score === 3
+          ? 'Good'
+          : 'Strong';
 
   return (
     <div className="space-y-1.5">
@@ -48,6 +61,7 @@ export function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder ?? '••••••••••'}
+          aria-invalid={Boolean(error)}
           className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white pl-3 pr-11 text-sm"
         />
         <button
@@ -59,20 +73,33 @@ export function PasswordField({
           {visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>
+      {error && (
+        <p className="text-xs font-medium text-red-600" role="alert">
+          {error}
+        </p>
+      )}
       {showStrengthHint && (
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px] text-[var(--color-ink-muted)]">
             <span>
               At least {minPolicyLength} chars, 1 letter, 1 number (avoid common words)
             </span>
-            {strengthLabel && <span className="font-semibold text-[var(--color-ink)]">{strengthLabel}</span>}
+            {strengthLabel && (
+              <span className={`font-semibold ${tooShort ? 'text-red-600' : 'text-[var(--color-ink)]'}`}>
+                {strengthLabel}
+              </span>
+            )}
           </div>
           <div className="grid grid-cols-4 gap-1" aria-hidden="true">
             {[1, 2, 3, 4].map((step) => (
               <span
                 key={step}
                 className={`h-1 rounded-full ${
-                  score >= step ? 'bg-[var(--color-brand-orange)]' : 'bg-[var(--color-divider)]'
+                  tooShort && step === 1
+                    ? 'bg-red-500'
+                    : score >= step
+                      ? 'bg-[var(--color-brand-orange)]'
+                      : 'bg-[var(--color-divider)]'
                 }`}
               />
             ))}

@@ -1,7 +1,8 @@
 'use client';
 
 import type { AuthResponse, UserProfileResponse } from '@letgethome/types';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { logoutAuthSession } from './account-api';
 import { refreshAuthSession } from './api-client';
 
@@ -11,7 +12,8 @@ interface AuthContextValue {
   authReady: boolean;
   setSession: (auth: AuthResponse) => void;
   updateUser: (user: UserProfileResponse) => void;
-  clearSession: () => void;
+  clearSession: () => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -21,10 +23,25 @@ function hasSessionHintCookie(): boolean {
   return document.cookie.split(';').some((part) => part.trim() === 'lgh_session=1');
 }
 
+function clearClientAuthArtifacts(): void {
+  if (typeof document !== 'undefined') {
+    document.cookie = 'lgh_session=; Path=/; Max-Age=0; SameSite=Lax';
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      sessionStorage.removeItem('lgh_pending_auth_otp');
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfileResponse | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const sessionEpochRef = useRef(0);
 
   useEffect(() => {
     if (!hasSessionHintCookie()) {
@@ -32,9 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     let active = true;
+    const epoch = sessionEpochRef.current;
     refreshAuthSession()
       .then((res) => {
-        if (!active || !res) return;
+        if (!active || !res || sessionEpochRef.current !== epoch) return;
         setAccessToken(res.accessToken);
         setUser(res.user);
       })
@@ -50,25 +68,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setSession = useCallback((auth: AuthResponse) => {
+    sessionEpochRef.current += 1;
     setAccessToken(auth.accessToken);
     setUser(auth.user);
     setAuthReady(true);
   }, []);
 
   const updateUser = useCallback((nextUser: UserProfileResponse) => {
-    setUser(nextUser);
+    setUser((prev) => (prev ? nextUser : null));
   }, []);
 
-  const clearSession = useCallback(() => {
+  const clearSession = useCallback(async () => {
+    sessionEpochRef.current += 1;
     setAccessToken(null);
     setUser(null);
-    void logoutAuthSession().catch(() => {
-      // Ignore logout network error during local cleanup
-    });
+    clearClientAuthArtifacts();
+    try {
+      await logoutAuthSession();
+    } catch {
+      // Ignore logout network errors during cleanup
+    }
   }, []);
 
+  const signOut = useCallback(async () => {
+    await clearSession();
+    router.replace('/signin');
+  }, [clearSession, router]);
+
   return (
-    <AuthContext.Provider value={{ accessToken, user, authReady, setSession, updateUser, clearSession }}>
+    <AuthContext.Provider value={{ accessToken, user, authReady, setSession, updateUser, clearSession, signOut }}>
       {children}
     </AuthContext.Provider>
   );

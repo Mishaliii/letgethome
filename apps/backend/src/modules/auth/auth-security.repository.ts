@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import crypto from 'node:crypto';
 import type { UserRole } from '@letgethome/types';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { buildCrossRoleSignupMessage } from './auth-role-message.util.js';
 
 @Injectable()
 export class AuthSecurityRepository {
@@ -10,6 +11,7 @@ export class AuthSecurityRepository {
   upsertPendingSignup(input: {
     email: string;
     name: string;
+    phone?: string;
     passwordHash: string;
     role: UserRole.GUEST | UserRole.OWNER;
     businessName?: string;
@@ -20,6 +22,7 @@ export class AuthSecurityRepository {
       where: { email: input.email },
       update: {
         name: input.name,
+        phone: input.phone ?? null,
         passwordHash: input.passwordHash,
         role: input.role,
         businessName: input.businessName ?? null,
@@ -29,6 +32,7 @@ export class AuthSecurityRepository {
       create: {
         email: input.email,
         name: input.name,
+        phone: input.phone ?? null,
         passwordHash: input.passwordHash,
         role: input.role,
         businessName: input.businessName ?? null,
@@ -39,50 +43,61 @@ export class AuthSecurityRepository {
   }
 
   async completePendingSignupVerification(email: string, otpId: string) {
-    return this.prisma.client.$transaction(async (tx) => {
-      const pending = await tx.pendingSignup.findUnique({ where: { email } });
-      await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } });
-      if (!pending || pending.expiresAt.getTime() <= Date.now()) {
-        return null;
-      }
+    try {
+      return await this.prisma.client.$transaction(async (tx) => {
+        const pending = await tx.pendingSignup.findUnique({ where: { email } });
+        await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } });
+        if (!pending || pending.expiresAt.getTime() <= Date.now()) {
+          return null;
+        }
 
-      const existing = await tx.user.findUnique({
-        where: { email },
-        include: { ownerProfile: true },
-      });
-      if (existing) {
-        await tx.pendingSignup.delete({ where: { email } });
-        return { user: existing, referralCode: null as string | null, created: false };
-      }
+        const existing = await tx.user.findUnique({
+          where: { email },
+          include: { ownerProfile: true },
+        });
+        if (existing) {
+          await tx.pendingSignup.delete({ where: { email } });
+          if (existing.role !== pending.role) {
+            throw new ConflictException(buildCrossRoleSignupMessage(existing.role, pending.role));
+          }
+          return { user: existing, referralCode: null as string | null, created: false };
+        }
 
-      const referralCode = `LGH${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-      const now = new Date();
-      const user = await tx.user.create({
-        data: {
-          email,
-          name: pending.name,
-          passwordHash: pending.passwordHash,
-          passwordChangedAt: now,
-          emailVerifiedAt: now,
-          role: pending.role,
-          referralCode,
-          ...(pending.role === 'OWNER'
-            ? {
-                ownerProfile: {
-                  create: {
-                    businessName: pending.businessName?.trim() || `${pending.name}'s Stays`,
-                    status: 'PENDING',
+        const referralCode = `LGH${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+        const now = new Date();
+        const user = await tx.user.create({
+          data: {
+            email,
+            name: pending.name,
+            ...(pending.phone ? { phone: pending.phone } : {}),
+            passwordHash: pending.passwordHash,
+            passwordChangedAt: now,
+            emailVerifiedAt: now,
+            role: pending.role,
+            referralCode,
+            ...(pending.role === 'OWNER'
+              ? {
+                  ownerProfile: {
+                    create: {
+                      businessName: pending.businessName?.trim() || `${pending.name}'s Stays`,
+                      status: 'PENDING',
+                    },
                   },
-                },
-              }
-            : {}),
-        },
-        include: { ownerProfile: true },
-      });
+                }
+              : {}),
+          },
+          include: { ownerProfile: true },
+        });
 
-      await tx.pendingSignup.delete({ where: { email } });
-      return { user, referralCode: pending.referralCode, created: true };
-    });
+        await tx.pendingSignup.delete({ where: { email } });
+        return { user, referralCode: pending.referralCode, created: true };
+      });
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === 'P2002') {
+        throw new ConflictException('Phone number is already linked to another account');
+      }
+      throw err;
+    }
   }
 
   findLoginAttempt(scopeKey: string) {

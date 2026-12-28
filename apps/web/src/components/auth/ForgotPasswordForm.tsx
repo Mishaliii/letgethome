@@ -9,10 +9,12 @@ import { formatOtpSentMessage } from './otp-message.util';
 
 export function ForgotPasswordForm({
   initialEmail = '',
+  minPolicyLength = 10,
   onBack,
   onSuccess,
 }: {
   initialEmail?: string;
+  minPolicyLength?: number;
   onBack: () => void;
   onSuccess: (email: string) => void;
 }) {
@@ -40,13 +42,17 @@ export function ForgotPasswordForm({
 
   async function sendResetCode() {
     setError('');
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
     setBusy(true);
     try {
-      const res = await forgotPasswordRequest(email);
+      const res = await forgotPasswordRequest(email.trim());
       setCodeSent(true);
       setCooldown(res.retryAfterSeconds ?? 60);
       setDemoCode(res.demoCode ?? null);
-      setStatusMsg(res.mailerProvider === 'console' ? formatOtpSentMessage(email, res) : res.message);
+      setStatusMsg(res.mailerProvider === 'console' ? formatOtpSentMessage(email.trim(), res) : res.message);
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) {
         setCooldown(err.retryAfterSeconds);
@@ -60,14 +66,22 @@ export function ForgotPasswordForm({
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    if (!/^\d{6}$/.test(code.trim())) {
+      setError('Enter the 6-digit reset code.');
+      return;
+    }
+    if (password.length < minPolicyLength) {
+      setError(`Password must be at least ${minPolicyLength} characters.`);
+      return;
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
     }
     setBusy(true);
     try {
-      await resetPasswordWithOtp({ email, code, password, confirmPassword });
-      onSuccess(email);
+      await resetPasswordWithOtp({ email: email.trim(), code: code.trim(), password, confirmPassword });
+      onSuccess(email.trim());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reset password.');
     } finally {
@@ -85,24 +99,27 @@ export function ForgotPasswordForm({
       </div>
 
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void sendResetCode();
         }}
         className="space-y-3"
       >
-        <label htmlFor="forgot-email" className="block text-xs font-semibold text-[var(--color-ink)]">
-          Email address
-        </label>
-        <input
-          id="forgot-email"
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
-          className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-        />
+        <div>
+          <label htmlFor="forgot-email" className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+            Email address
+          </label>
+          <input
+            id="forgot-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+          />
+        </div>
         {!codeSent ? (
           <button
             type="submit"
@@ -126,25 +143,30 @@ export function ForgotPasswordForm({
       )}
 
       {codeSent && (
-        <form onSubmit={handleReset} className="space-y-3">
-          <input
-            type="text"
-            required
-            minLength={6}
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="6-digit reset code"
-            aria-label="6-digit reset code"
-            className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-          />
+        <form noValidate onSubmit={handleReset} className="space-y-3">
+          <div>
+            <label htmlFor="reset-code" className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
+              6-digit reset code
+            </label>
+            <input
+              id="reset-code"
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="123456"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
+            />
+          </div>
           <PasswordField
             id="reset-new-password"
             label="New password"
             value={password}
             onChange={setPassword}
             autoComplete="new-password"
-            minLength={10}
+            minLength={minPolicyLength}
+            minPolicyLength={minPolicyLength}
             showStrengthHint
           />
           <PasswordField
@@ -153,7 +175,8 @@ export function ForgotPasswordForm({
             value={confirmPassword}
             onChange={setConfirmPassword}
             autoComplete="new-password"
-            minLength={10}
+            minLength={minPolicyLength}
+            minPolicyLength={minPolicyLength}
           />
           <button
             type="submit"

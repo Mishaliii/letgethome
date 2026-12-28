@@ -57,11 +57,15 @@ export default function AccountProfilePage() {
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!accessToken) return;
-    setSaving(true);
     setSaveMsg('');
     setError('');
+    if (name.trim().length < 2) {
+      setError('Full name must be at least 2 characters.');
+      return;
+    }
+    setSaving(true);
     try {
-      const updated = await updateMyProfile({ name, phone }, accessToken);
+      const updated = await updateMyProfile({ name: name.trim(), phone }, accessToken);
       updateUser(updated);
       setSaveMsg('Profile updated.');
     } catch (err) {
@@ -130,7 +134,7 @@ export default function AccountProfilePage() {
           </Link>
         </div>
 
-        <form onSubmit={handleSaveProfile} className="rounded-xl border border-[var(--color-card-border)] bg-white p-6 space-y-4">
+        <form noValidate onSubmit={handleSaveProfile} className="rounded-xl border border-[var(--color-card-border)] bg-white p-6 space-y-4">
           <h2 className="text-lg font-bold text-[var(--color-ink)]">Profile details</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>

@@ -227,6 +227,15 @@ export class AuthService {
             referralCode: completed.referralCode,
           });
         }
+        if (completed.user.role === 'OWNER') {
+          await this.eventEmitter.emitAsync('auth.owner_signed_up', {
+            userId: completed.user.id,
+            name: completed.user.name,
+            email: completed.user.email,
+            phone: completed.user.phone,
+            businessName: completed.user.ownerProfile?.businessName ?? `${completed.user.name}'s Stays`,
+          });
+        }
       }
       return this.issueSession(completed.user);
     }

@@ -25,6 +25,14 @@ export function ForceChangePasswordForm({
     e.preventDefault();
     if (!accessToken) return;
     setError('');
+    if (!currentPassword) {
+      setError('Enter your current password.');
+      return;
+    }
+    if (password.length < minLen) {
+      setError(`Password must be at least ${minLen} characters.`);
+      return;
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -43,6 +51,7 @@ export function ForceChangePasswordForm({
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
       className="space-y-3 rounded-xl border border-[var(--color-brand-orange)]/40 bg-[var(--color-cream-band)] p-5"
     >

@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import crypto from 'node:crypto';
 import type { UserRole } from '@letgethome/types';
 import { OtpPurpose } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { buildCrossRoleSignupMessage } from './auth-role-message.util.js';
 
 @Injectable()
 export class AuthRepository {
@@ -71,6 +72,13 @@ export class AuthRepository {
     });
   }
 
+  findUserByPhone(phone: string) {
+    return this.prisma.client.user.findUnique({
+      where: { phone },
+      select: { id: true, email: true },
+    });
+  }
+
   async upsertUserForLogin(
     email: string,
     requestedRole?: UserRole.GUEST | UserRole.OWNER,
@@ -84,21 +92,8 @@ export class AuthRepository {
     const now = new Date();
 
     if (existing) {
-      if (requestedRole === 'OWNER' && existing.role === 'GUEST' && !existing.ownerProfile) {
-        return this.prisma.client.user.update({
-          where: { id: existing.id },
-          data: {
-            role: 'OWNER',
-            emailVerifiedAt: existing.emailVerifiedAt ?? now,
-            ownerProfile: {
-              create: {
-                businessName: businessName ?? `${existing.name}'s Stays`,
-                status: 'PENDING',
-              },
-            },
-          },
-          include: { ownerProfile: true },
-        });
+      if (requestedRole && existing.role !== requestedRole) {
+        throw new ConflictException(buildCrossRoleSignupMessage(existing.role, requestedRole));
       }
       if (!existing.emailVerifiedAt) {
         return this.prisma.client.user.update({
