@@ -8,14 +8,14 @@ import {
   FileText,
   IndianRupee,
   LayoutDashboard,
+  LogOut,
   MessageSquare,
   UserRound,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { notFound, usePathname, useRouter } from 'next/navigation';
+import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '../../lib/auth-store';
-import { PortalAuthForm } from '../auth/PortalAuthForm';
 
 const OWNER_TABS = [
   { href: '/owner', label: 'Dashboard', icon: LayoutDashboard },
@@ -40,11 +40,27 @@ export function OwnerShell({
   allowPending?: boolean;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
-  const { user, authReady } = useAuth();
+  const pathname = usePathname() || '/owner';
+  const router = useRouter();
+  const { user, authReady, signOut } = useAuth();
 
   const isOwner = user?.role === 'OWNER';
   const isApproved = isOwner && user?.ownerStatus === 'APPROVED';
+
+  useEffect(() => {
+    if (!authReady || user) return;
+    const qs = typeof window !== 'undefined' ? window.location.search : '';
+    const target = `${pathname}${qs}`;
+    router.replace(`/signin?role=owner&redirect=${encodeURIComponent(target)}`);
+  }, [authReady, pathname, router, user]);
+
+  if (!authReady || !user) {
+    return null;
+  }
+
+  if (!isOwner) {
+    notFound();
+  }
 
   return (
     <section className="lgh-container py-8 sm:py-10">
@@ -58,91 +74,76 @@ export function OwnerShell({
             <h1 className="text-xl font-extrabold text-[var(--color-ink)] sm:text-2xl">{title}</h1>
           </div>
         </div>
-        {user && isOwner && (
+        <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-white px-3.5 py-1 text-xs font-bold text-[var(--color-ink)]">
-            Account: {user.ownerStatus ?? 'PENDING'}
+            {user.name} · Account: {user.ownerStatus ?? 'PENDING'}
           </span>
-        )}
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-xs font-semibold text-[var(--color-ink)] hover:border-[var(--color-brand-orange)]"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        </div>
       </div>
 
       {subtitle && <p className="mb-5 text-sm text-[var(--color-ink-muted)]">{subtitle}</p>}
 
-      {!authReady ? (
-        <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-6 text-sm text-[var(--color-ink-muted)]">
-          Checking partner session...
-        </div>
-      ) : !isOwner ? (
-        <div className="mx-auto max-w-lg rounded-2xl border border-[var(--color-card-border)] bg-white p-6 sm:p-8">
-          <h2 className="text-xl font-extrabold text-[var(--color-ink)]">Owner sign in &amp; onboarding</h2>
-          <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
-            {user
-              ? 'You are signed in as a guest. Verify your email below to register or switch to your Owner partner account.'
-              : 'Sign in with your partner password or email OTP.'}
-          </p>
-          <PortalAuthForm
-            role="OWNER"
-            emailPlaceholder="partner@example.com"
-            emailLabel="Owner email"
-            otpLabel="Partner 6-digit OTP"
-            otpSubmitLabel="Verify & Open Owner Panel"
-            passwordSubmitLabel="Sign in to Owner Panel"
-          />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[230px_1fr]">
-          <aside aria-label="Owner panel sections">
-            <nav className="flex flex-row gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
-              {OWNER_TABS.map((tab) => {
-                const Icon = tab.icon;
-                const active = pathname === tab.href;
-                return (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold ${
-                      active
-                        ? 'border-[var(--color-brand-orange)] bg-[var(--color-cream-chip)] text-[var(--color-brand-orange)]'
-                        : 'border-[var(--color-card-border)] bg-white text-[var(--color-ink)] hover:bg-[var(--color-cream-page)]'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{tab.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </aside>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[230px_1fr]">
+        <aside aria-label="Owner panel sections">
+          <nav className="flex flex-row gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+            {OWNER_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = pathname === tab.href;
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold ${
+                    active
+                      ? 'border-[var(--color-brand-orange)] bg-[var(--color-cream-chip)] text-[var(--color-brand-orange)]'
+                      : 'border-[var(--color-card-border)] bg-white text-[var(--color-ink)] hover:bg-[var(--color-cream-page)]'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
 
-          <div className="space-y-5">
-            {!isApproved && (
-              <div className="rounded-xl border border-[#E8B36A] bg-[var(--color-offer-fill)] p-6">
-                <h2 className="text-lg font-extrabold text-[var(--color-ink)]">
-                  Waiting for admin approval
-                </h2>
-                <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-                  Your owner account status is currently <strong>{user.ownerStatus ?? 'PENDING'}</strong>.
-                  Once an admin approves your partner profile, you can create properties, configure rates, and manage bookings.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Link
-                    href="/owner/documents"
-                    className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 text-xs font-semibold text-white"
-                  >
-                    Upload KYC documents
-                  </Link>
-                  <Link
-                    href="/owner/profile"
-                    className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--color-input-border)] bg-white px-4 text-xs font-semibold text-[var(--color-ink)]"
-                  >
-                    Complete business profile
-                  </Link>
-                </div>
+        <div className="space-y-5">
+          {!isApproved && (
+            <div className="rounded-xl border border-[#E8B36A] bg-[var(--color-offer-fill)] p-6">
+              <h2 className="text-lg font-extrabold text-[var(--color-ink)]">
+                Waiting for admin approval
+              </h2>
+              <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
+                Your owner account status is currently <strong>{user.ownerStatus ?? 'PENDING'}</strong>.
+                Once an admin approves your partner profile, you can create properties, configure rates, and manage bookings.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link
+                  href="/owner/documents"
+                  className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--color-brand-orange)] px-4 text-xs font-semibold text-white"
+                >
+                  Upload KYC documents
+                </Link>
+                <Link
+                  href="/owner/profile"
+                  className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--color-input-border)] bg-white px-4 text-xs font-semibold text-[var(--color-ink)]"
+                >
+                  Complete business profile
+                </Link>
               </div>
-            )}
-            {isApproved || allowPending ? children : null}
-          </div>
+            </div>
+          )}
+          {isApproved || allowPending ? children : null}
         </div>
-      )}
+      </div>
     </section>
   );
 }

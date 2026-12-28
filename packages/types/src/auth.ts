@@ -35,6 +35,7 @@ export interface OtpVerifyDto {
 export interface SignupDto {
   name: string;
   email: string;
+  phone?: string;
   password: string;
   confirmPassword: string;
   referralCode?: string;
@@ -45,6 +46,7 @@ export interface SignupDto {
 export interface LoginPasswordDto {
   email: string;
   password: string;
+  expectedRole?: UserRole;
 }
 
 export interface ResetPasswordDto {

@@ -46,7 +46,8 @@ test('Reviews V2: Rate your stay -> sub-ratings & 500-char review -> detail disp
 
     await page.getByLabel('6-digit OTP').fill(testOtp);
     await page.getByRole('button', { name: 'Verify & Create account' }).click();
-    await expect(page.getByText('Signed in as')).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL('/', { timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible({ timeout: 15_000 });
 
     // 2. Book LGH-KOC-001 on a dedicated future date and mark booking COMPLETED in DB
     await page.goto(`/stays/LGH-KOC-001?type=HOURLY&date=${futureDate}&startTime=16:00&hours=3&guests=2`);

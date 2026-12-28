@@ -1,5 +1,6 @@
 'use client';
 
+import type { AuthResponse } from '@letgethome/types';
 import { useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { adminLoginResend, adminLoginStart, adminLoginVerify } from '../../lib/auth-api';
@@ -10,10 +11,12 @@ import { formatOtpSentMessage } from './otp-message.util';
 
 export function AdminLoginForm({
   onSignedIn,
+  onForgotClick,
   onStatus,
   onError,
 }: {
-  onSignedIn: (email: string, needsPasswordSetup?: boolean) => void;
+  onSignedIn: (auth: AuthResponse) => void;
+  onForgotClick?: () => void;
   onStatus: (msg: string) => void;
   onError: (msg: string) => void;
 }) {
@@ -31,13 +34,21 @@ export function AdminLoginForm({
   async function handleStart(e: React.FormEvent) {
     e.preventDefault();
     onError('');
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      onError('Enter a valid admin email address.');
+      return;
+    }
+    if (!password) {
+      onError('Enter your admin password.');
+      return;
+    }
     setBusy(true);
     try {
-      const res = await adminLoginStart({ email, password });
+      const res = await adminLoginStart({ email: email.trim(), password });
       setChallengeToken(res.challengeToken);
       setCooldown(res.retryAfterSeconds ?? 60);
       setDemoCode(res.demoCode ?? null);
-      onStatus(formatOtpSentMessage(email, res));
+      onStatus(formatOtpSentMessage(email.trim(), res));
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) {
         setCooldown(err.retryAfterSeconds);
@@ -56,7 +67,7 @@ export function AdminLoginForm({
       const res = await adminLoginResend({ challengeToken });
       setCooldown(res.retryAfterSeconds ?? 60);
       setDemoCode(res.demoCode ?? null);
-      onStatus(formatOtpSentMessage(email, res));
+      onStatus(formatOtpSentMessage(email.trim(), res));
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) {
         setCooldown(err.retryAfterSeconds);
@@ -71,14 +82,17 @@ export function AdminLoginForm({
     e.preventDefault();
     if (!challengeToken) return;
     onError('');
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      onError('Enter the 6-digit verification code.');
+      return;
+    }
     setBusy(true);
     try {
-      const auth = await adminLoginVerify({ challengeToken, code: otpCode });
+      const auth = await adminLoginVerify({ challengeToken, code: otpCode.trim() });
       setChallengeToken(null);
       setOtpCode('');
       setSession(auth);
-      onStatus(`Signed in as ${auth.user.email}.`);
-      onSignedIn(auth.user.email, auth.user.mustChangePassword || auth.user.needsPasswordSetup);
+      onSignedIn(auth);
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Invalid OTP code.');
     } finally {
@@ -88,7 +102,7 @@ export function AdminLoginForm({
 
   if (!challengeToken) {
     return (
-      <form onSubmit={handleStart} className="space-y-3">
+      <form noValidate onSubmit={handleStart} className="space-y-3">
         <div>
           <label htmlFor="admin-login-email" className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
             Admin email
@@ -96,7 +110,6 @@ export function AdminLoginForm({
           <input
             id="admin-login-email"
             type="email"
-            required
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -113,6 +126,17 @@ export function AdminLoginForm({
           minLength={12}
           minPolicyLength={12}
         />
+        {onForgotClick && (
+          <div className="flex justify-start">
+            <button
+              type="button"
+              onClick={onForgotClick}
+              className="text-xs font-semibold text-[var(--color-brand-orange)] hover:underline"
+            >
+              Forgot password?
+            </button>
+          </div>
+        )}
         <button
           type="submit"
           disabled={busy}
@@ -149,15 +173,14 @@ export function AdminLoginForm({
         </div>
       )}
 
-      <form onSubmit={handleVerify} className="space-y-3">
+      <form noValidate onSubmit={handleVerify} className="space-y-3">
         <label htmlFor="admin-step2-otp" className="block text-xs font-semibold text-[var(--color-ink)]">
           Admin 6-digit verification code
         </label>
         <input
           id="admin-step2-otp"
           type="text"
-          required
-          minLength={6}
+          inputMode="numeric"
           maxLength={6}
           value={otpCode}
           onChange={(e) => setOtpCode(e.target.value)}

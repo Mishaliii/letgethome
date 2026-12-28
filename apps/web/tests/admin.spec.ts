@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,12 +7,15 @@ import pg from 'pg';
 import { expect, test } from '@playwright/test';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+const repoRoot = path.resolve(__dirname, '../../..');
+dotenv.config({ path: path.join(repoRoot, '.env') });
 
 test('Admin panel: approve PENDING owner + PENDING_REVIEW property -> confirm stars -> visible in guest search + 390px check', async ({
   page,
 }) => {
   const ts = Date.now();
+  const adminEmail = `pw-adm-actor-${ts}@letgethome.com`;
+  const adminPass = `AdminPanelPass${ts}!`;
   const ownerEmail = `pw-adm-own-${ts}@letgethome.com`;
   const bizName = `PW Admin Owner ${ts}`;
   const propName = `PW Admin Stay ${ts}`;
@@ -62,29 +66,37 @@ test('Admin panel: approve PENDING owner + PENDING_REVIEW property -> confirm st
       [crypto.randomUUID(), roomId],
     );
 
-    // 1. Admin OTP sign-in on /admin
+    // 1. Admin 2FA sign-in on /signin?role=admin
+    execFileSync(process.execPath, [path.join(repoRoot, 'apps/backend/dist/scripts/create-admin.js')], {
+      cwd: repoRoot,
+      env: { ...process.env, ADMIN_EMAIL: adminEmail, ADMIN_INITIAL_PASSWORD: adminPass },
+      stdio: 'pipe',
+    });
+    await pool.query('UPDATE users SET must_change_password = false WHERE email = $1', [adminEmail]);
+
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/admin');
+    await page.goto('/signin?role=admin');
     await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Email OTP' }).click();
-    await page.getByLabel('Admin email').fill('admin@letgethome.com');
-    await page.getByRole('button', { name: 'Send admin OTP' }).click();
-    await expect(page.getByLabel('Admin 6-digit OTP')).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel('Admin email').fill(adminEmail);
+    await page.getByLabel('Admin password', { exact: true }).fill(adminPass);
+    await page.getByRole('button', { name: 'Continue to verification' }).click();
+    await expect(page.getByLabel('Admin 6-digit verification code')).toBeVisible({ timeout: 15_000 });
 
     const testOtp = '778899';
     const hash = crypto
       .createHmac('sha256', process.env.JWT_SECRET)
-      .update(`admin@letgethome.com:${testOtp}`)
+      .update(`${adminEmail}:${testOtp}`)
       .digest('hex');
     await pool.query(
       `UPDATE otp_codes SET code_hash = $1 WHERE id = (
-         SELECT id FROM otp_codes WHERE email = 'admin@letgethome.com' ORDER BY created_at DESC LIMIT 1
+         SELECT id FROM otp_codes WHERE email = $2 ORDER BY created_at DESC LIMIT 1
        )`,
-      [hash],
+      [hash, adminEmail],
     );
-    await page.getByLabel('Admin 6-digit OTP').fill(testOtp);
-    await page.getByRole('button', { name: /Verify & Open Admin Panel/i }).click();
-    await expect(page.getByText('Admin: admin@letgethome.com')).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel('Admin 6-digit verification code').fill(testOtp);
+    await page.getByRole('button', { name: 'Verify & Sign in as Admin' }).click();
+    await expect(page).toHaveURL('/admin', { timeout: 15_000 });
+    await expect(page.getByText(adminEmail)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("Today's bookings", { exact: true })).toBeVisible();
 
     // 2. Approve owner + property + confirm 4-star class on /admin/approvals
@@ -116,11 +128,18 @@ test('Admin panel: approve PENDING owner + PENDING_REVIEW property -> confirm st
     await expect(page.getByRole('heading', { name: propName, exact: true }).first()).toBeVisible({ timeout: 15_000 });
   } finally {
     if (pool) {
-      await pool.query('DELETE FROM audit_logs WHERE entity_id = ANY($1::text[])', [[ownerProfileId, propId]]);
+      const admRes = await pool.query('SELECT id FROM users WHERE email = $1', [adminEmail]);
+      const admIds = admRes.rows.map((r: { id: string }) => r.id);
+      await pool.query('DELETE FROM audit_logs WHERE actor_id = ANY($1::uuid[]) OR entity_id = ANY($2::text[])', [
+        admIds,
+        [...admIds, ownerProfileId, propId, adminEmail],
+      ]);
+      await pool.query('DELETE FROM refresh_tokens WHERE user_id = ANY($1::uuid[])', [admIds]);
+      await pool.query('DELETE FROM login_attempts WHERE scope_key = $1', [`email:${adminEmail}`]);
       await pool.query('DELETE FROM properties WHERE id = $1', [propId]);
       await pool.query('DELETE FROM owner_profiles WHERE id = $1', [ownerProfileId]);
-      await pool.query('DELETE FROM users WHERE id = $1', [ownerUserId]);
-      await pool.query(`DELETE FROM otp_codes WHERE email = 'admin@letgethome.com'`);
+      await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [[ownerUserId, ...admIds]]);
+      await pool.query('DELETE FROM otp_codes WHERE email = $1', [adminEmail]);
       await pool.query(`DELETE FROM jobs WHERE payload::text LIKE $1 OR payload::text LIKE $2`, [
         `%${propName}%`,
         `%${ownerEmail}%`,

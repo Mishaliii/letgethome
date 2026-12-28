@@ -18,7 +18,7 @@ export function Header() {
   const pathname = usePathname() || '/';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signInHref, setSignInHref] = useState('/signin');
-  const { user, clearSession } = useAuth();
+  const { user, signOut } = useAuth();
 
   useEffect(() => {
     if (pathname === '/' || pathname === '/signin') {
@@ -77,12 +77,19 @@ export function Header() {
                 My bookings
               </Link>
               <Link
-                href="/account"
+                href={user.role === 'ADMIN' ? '/admin' : user.role === 'OWNER' ? '/owner' : '/account'}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--color-brand-orange)] px-3.5 py-2 text-sm font-semibold text-white hover:opacity-95"
               >
                 <UserRound className="h-4 w-4" aria-hidden="true" />
                 <span>{user.name.split(' ')[0] || 'Account'}</span>
               </Link>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--color-input-border)] px-3 py-2 text-sm font-medium text-[var(--color-ink)] hover:border-[var(--color-brand-orange)]"
+              >
+                Sign out
+              </button>
             </div>
           ) : (
             <Link
@@ -147,8 +154,8 @@ export function Header() {
                 <button
                   type="button"
                   onClick={() => {
-                    clearSession();
                     setMobileOpen(false);
+                    void signOut();
                   }}
                   className="flex min-h-[44px] items-center rounded-lg px-2 text-left text-sm font-medium text-[var(--color-ink-muted)] hover:bg-[var(--color-cream-page)]"
                 >

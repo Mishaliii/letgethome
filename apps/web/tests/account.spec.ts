@@ -45,7 +45,8 @@ test('Account flow: OTP sign-in -> book & cancel with refund preview -> buy & re
 
     await page.getByLabel('6-digit OTP').fill(testOtp);
     await page.getByRole('button', { name: 'Verify & Create account' }).click();
-    await expect(page.getByText(`Signed in as`)).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL('/', { timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible({ timeout: 15_000 });
 
     // 2. Book a stay on /stays -> /checkout -> Mock Pay, then cancel on /bookings/[id]
     await page.goto(`/stays?q=Kochi&type=HOURLY&date=${futureDate}&startTime=14:00&hours=3&guests=2`);

@@ -61,15 +61,18 @@ test('Auth v2: signup with password + OTP verification, resend countdown survive
 
     await page.getByLabel('6-digit OTP').fill(otpToUse);
     await page.getByRole('button', { name: 'Verify & Create account' }).click();
-    await expect(page.getByText(`Signed in as`)).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL('/', { timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible({ timeout: 15_000 });
 
     // Sign out and sign back in using email + password
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Sign out' }).first().click();
+    await expect(page).toHaveURL('/signin', { timeout: 15_000 });
     await expect(page.getByLabel('Email address')).toBeVisible({ timeout: 15_000 });
     await page.getByLabel('Email address').fill(testEmail);
     await page.getByLabel('Password', { exact: true }).fill(testPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByText(`Signed in as`)).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL('/', { timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible({ timeout: 15_000 });
   } finally {
     if (pool) {
       const userRes = await pool.query(`SELECT id FROM users WHERE email = $1 OR email LIKE 'pw-authv2-%'`, [testEmail]);

@@ -70,6 +70,13 @@ export class SignupDto {
 
   @IsOptional()
   @IsString()
+  @Matches(/^[+\d][\d\s()-]{6,19}$/, { message: 'Enter a valid phone number' })
+  @MaxLength(20)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
   @MaxLength(120)
   businessName?: string;
 }
@@ -83,6 +90,10 @@ export class LoginPasswordDto {
   @MinLength(1)
   @MaxLength(128)
   password!: string;
+
+  @IsOptional()
+  @IsEnum(UserRole, { message: 'expectedRole must be GUEST, OWNER, or ADMIN' })
+  expectedRole?: UserRole;
 }
 
 export class ForgotPasswordDto {

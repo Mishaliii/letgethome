@@ -16,11 +16,12 @@ const PNG_1X1 = Buffer.from(
 
 async function signInOwnerViaOtp(page: import('@playwright/test').Page, pool: pg.Pool, email: string) {
   await page.goto('/owner');
-  await expect(page.getByRole('heading', { name: /Owner sign in/i })).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Email OTP' }).click();
+  await expect(page).toHaveURL(/\/signin\?role=owner&redirect=%2Fowner/, { timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Partner Owner sign in' })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Sign in with email OTP' }).click();
   await page.getByLabel('Owner email').fill(email);
-  await page.getByRole('button', { name: 'Send partner OTP' }).click();
-  await expect(page.getByLabel('Partner 6-digit OTP')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Send OTP' }).click();
+  await expect(page.getByLabel('6-digit OTP')).toBeVisible({ timeout: 15_000 });
 
   const testOtp = '654321';
   const hash = crypto
@@ -33,8 +34,9 @@ async function signInOwnerViaOtp(page: import('@playwright/test').Page, pool: pg
      )`,
     [hash, email],
   );
-  await page.getByLabel('Partner 6-digit OTP').fill(testOtp);
-  await page.getByRole('button', { name: /Verify & Open Owner Panel/i }).click();
+  await page.getByLabel('6-digit OTP').fill(testOtp);
+  await page.getByRole('button', { name: 'Verify & Sign in' }).click();
+  await expect(page).toHaveURL('/owner', { timeout: 15_000 });
 }
 
 test('Owner panel: pending approval gate + approved owner adds property with photos and submits for review', async ({

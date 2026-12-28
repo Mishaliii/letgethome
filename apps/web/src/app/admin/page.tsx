@@ -3,6 +3,7 @@
 import type { AdminDashboardResponse } from '@letgethome/types';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { AdminProfileCard } from '../../components/admin/AdminProfileCard';
 import { AdminShell } from '../../components/admin/AdminShell';
 import { fetchAdminDashboard } from '../../lib/admin-api';
 import { useAuth } from '../../lib/auth-store';
@@ -63,6 +64,8 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
         </div>
+
+        <AdminProfileCard />
       </div>
     </AdminShell>
   );

@@ -36,5 +36,6 @@ export type NotificationTemplateKey =
   | 'REFUND_ISSUED'
   | 'OWNER_APPROVED'
   | 'OWNER_REJECTED'
+  | 'OWNER_SIGNUP_ADMIN'
   | 'GIFT_CARD_RECEIVED'
   | 'CALLBACK_RECEIVED_ADMIN';

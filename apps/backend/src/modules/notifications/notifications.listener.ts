@@ -82,6 +82,26 @@ export class NotificationsListener {
     });
   }
 
+  @OnEvent('auth.owner_signed_up')
+  async handleOwnerSignedUp(payload: {
+    userId: string;
+    name: string;
+    email: string;
+    phone?: string | null;
+    businessName: string;
+  }) {
+    await this.notifications.enqueueTemplateEmail(
+      this.notifications.getAdminAlertEmail(),
+      'OWNER_SIGNUP_ADMIN',
+      {
+        ownerName: payload.name,
+        email: payload.email,
+        phone: payload.phone ?? 'Not provided',
+        businessName: payload.businessName,
+      },
+    );
+  }
+
   @OnEvent('gift_card.activated')
   async handleGiftCardActivated(payload: {
     recipientEmail: string;

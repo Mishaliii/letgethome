@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
 dotenv.config({ path: path.join(repoRoot, '.env') });
 
-test('Sign-in role switch (Guest, Owner, Admin), console-mode honesty, admin:create + 2FA + forced password change', async ({
+test('Sign-in role switch (User, Owner, Admin), console-mode honesty, admin:create + 2FA + forced password change', async ({
   page,
 }) => {
   const ts = Date.now();
@@ -35,18 +35,19 @@ test('Sign-in role switch (Guest, Owner, Admin), console-mode honesty, admin:cre
 
     await page.goto('/signin');
 
-    // 1. Role switch renders Guest, Owner, Admin
+    // 1. Role switch renders User, Owner, Admin
     const roleGroup = page.getByRole('group', { name: 'Sign in as' });
-    await expect(roleGroup.getByRole('button', { name: 'Guest' })).toBeVisible();
+    await expect(roleGroup.getByRole('button', { name: 'User' })).toBeVisible();
     await expect(roleGroup.getByRole('button', { name: 'Owner' })).toBeVisible();
     await expect(roleGroup.getByRole('button', { name: 'Admin' })).toBeVisible();
 
-    // 2. Owner option links to /owner
+    // 2. Owner tab renders Owner sign in + Create account directly inside /signin
     await roleGroup.getByRole('button', { name: 'Owner' }).click();
-    await expect(page.getByRole('link', { name: 'Go to Owner Panel' })).toHaveAttribute('href', '/owner');
+    await expect(page.getByRole('heading', { name: 'Partner Owner sign in' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Create account' })).toBeVisible();
 
-    // 3. Console-mode honesty in Guest OTP flow (mock mailerProvider=console to test regardless of .env)
-    await roleGroup.getByRole('button', { name: 'Guest' }).click();
+    // 3. Console-mode honesty in User OTP flow (mock mailerProvider=console to test regardless of .env)
+    await roleGroup.getByRole('button', { name: 'User' }).click();
     await page.getByRole('button', { name: 'Sign in with email OTP' }).click();
     await page.route('**/api/v1/auth/otp/request', async (route) => {
       await route.fulfill({
