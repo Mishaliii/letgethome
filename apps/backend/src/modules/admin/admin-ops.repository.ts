@@ -181,36 +181,6 @@ export class AdminOpsRepository {
     });
   }
 
-  async runPayoutBatch(adminUserId: string) {
-    const grouped = await this.prisma.client.ledgerEntry.groupBy({
-      by: ['ownerId'],
-      _sum: { amountPaise: true },
-    });
-    const eligible = grouped.filter((g) => (g._sum.amountPaise ?? 0n) > 0n);
-    if (eligible.length === 0) return [];
-
-    return this.prisma.client.$transaction(async (tx) => {
-      const created = [];
-      for (const row of eligible) {
-        const total = row._sum.amountPaise!;
-        const payout = await tx.payout.create({
-          data: { ownerId: row.ownerId, totalPaise: total, status: 'PENDING', createdBy: adminUserId },
-        });
-        await tx.ledgerEntry.create({
-          data: {
-            ownerId: row.ownerId,
-            payoutId: payout.id,
-            entryType: 'PAYOUT_DEBIT',
-            amountPaise: -total,
-            description: `Payout batch ${payout.id.slice(0, 8)} initiated`,
-          },
-        });
-        created.push(payout);
-      }
-      return created;
-    });
-  }
-
   markPayoutPaid(id: string, referenceNo: string) {
     return this.prisma.client.payout.update({
       where: { id },
@@ -218,32 +188,27 @@ export class AdminOpsRepository {
     });
   }
 
-  listUsers() {
-    return this.prisma.client.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        phone: true,
-        role: true,
-        isActive: true,
-        createdAt: true,
-        ownerProfile: { select: { id: true, status: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
+  findUserBasic(userId: string) {
+    return this.prisma.client.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, isActive: true, email: true },
     });
   }
 
-  setUserActive(userId: string, isActive: boolean) {
-    return this.prisma.client.user.update({ where: { id: userId }, data: { isActive } });
-  }
-
-  listAuditLogs() {
-    return this.prisma.client.auditLog.findMany({
-      include: { actor: { select: { email: true, name: true } } },
-      orderBy: { createdAt: 'desc' },
-      take: 120,
+  async setUserActiveAndRevoke(userId: string, isActive: boolean) {
+    return this.prisma.client.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { isActive },
+        select: { id: true, email: true, name: true, role: true, isActive: true },
+      });
+      if (!isActive) {
+        await tx.refreshToken.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+      return updated;
     });
   }
 

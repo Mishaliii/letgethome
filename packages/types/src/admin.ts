@@ -37,6 +37,7 @@ export interface AdminPropertyListItem {
   type: PropertyType;
   status: PropertyStatus;
   verified: boolean;
+  featuredOrder?: number | null;
   starClass: number | null;
   starClassConfirmed: boolean;
   googlePlaceId?: string | null;
@@ -145,4 +146,52 @@ export interface AdminAuditLogItem {
   metadata: Record<string, unknown> | null;
   createdAt: string;
   actor: { email: string; name: string } | null;
+}
+
+export interface AdminUserDetailResponse extends AdminUserListItem {
+  emailVerifiedAt: string | null;
+  activeSessionCount: number;
+  walletBalancePaise: number;
+  bookingsCount: number;
+  recentBookings: Array<{
+    id: string;
+    referenceCode: string;
+    status: BookingStatus;
+    totalAmountPaise: number;
+    startAt: string;
+    propertyName: string;
+  }>;
+}
+
+export interface AdminPaymentLedgerItem {
+  kind: 'PAYMENT' | 'REFUND';
+  id: string;
+  bookingId: string | null;
+  bookingReferenceCode: string | null;
+  propertyName: string | null;
+  guestEmail: string | null;
+  provider: string;
+  providerRefId: string | null;
+  amountPaise: number;
+  status: string;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface AdminPayoutPreviewItem {
+  ownerId: string;
+  businessName: string;
+  ownerEmail: string;
+  completedBookingsCount: number;
+  netPayablePaise: number;
+}
+
+export interface AdminFeaturedPropertyItem {
+  id: string;
+  referenceCode: string;
+  name: string;
+  cityName: string;
+  areaName: string;
+  verified: boolean;
+  featuredOrder: number | null;
 }

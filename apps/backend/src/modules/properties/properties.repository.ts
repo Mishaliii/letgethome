@@ -248,7 +248,7 @@ export class PropertiesRepository {
     return this.prisma.client.property.findMany({
       where,
       include: this.publicSummaryInclude(),
-      orderBy: [{ verified: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ featuredOrder: { sort: 'asc', nulls: 'last' } }, { verified: 'desc' }, { createdAt: 'desc' }],
     });
   }
 

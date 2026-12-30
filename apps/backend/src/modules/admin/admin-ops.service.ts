@@ -1,13 +1,19 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import crypto from 'node:crypto';
-import type { BookingStatus } from '@letgethome/types';
 import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { AuditService } from '../audit/audit.service.js';
 import { computeAvailabilityWindow } from '../availability/availability.helpers.js';
 import type { BookingCancelledEvent, BookingConfirmedEvent } from '../ledger/ledger.service.js';
 import { AdminCatalogRepository } from './admin-catalog.repository.js';
+import { AdminControlService } from './admin-control.service.js';
 import { AdminOpsRepository } from './admin-ops.repository.js';
+import { AdminPayoutsService } from './admin-payouts.service.js';
+import type {
+  AdminAuditLogsQueryDto,
+  AdminBookingsQueryDto,
+  AdminUsersQueryDto,
+} from './dto/admin-control.dto.js';
 import type {
   AdminManualBookingDto,
   AdminRefundDto,
@@ -20,6 +26,8 @@ export class AdminOpsService {
     private readonly catalogRepo: AdminCatalogRepository,
     private readonly audit: AuditService,
     private readonly events: EventEmitter2,
+    private readonly control: AdminControlService,
+    private readonly payouts: AdminPayoutsService,
   ) {}
 
   getDashboard() {
@@ -34,8 +42,13 @@ export class AdminOpsService {
     return this.opsRepo.listProperties();
   }
 
-  listBookings(status?: BookingStatus) {
-    return this.catalogRepo.listBookings(status);
+  listBookings(query: AdminBookingsQueryDto) {
+    return this.catalogRepo.listBookings({
+      status: query.status,
+      q: query.q,
+      from: query.from ? new Date(query.from) : undefined,
+      to: query.to ? new Date(query.to) : undefined,
+    });
   }
 
   async createManualBooking(adminUserId: string, dto: AdminManualBookingDto) {
@@ -124,7 +137,7 @@ export class AdminOpsService {
       cancelBooking,
     });
 
-    if (cancelBooking) {
+    if (cancelBooking || booking.status === 'CONFIRMED' || booking.status === 'COMPLETED') {
       this.events.emit('booking.cancelled', {
         bookingId: booking.id,
         referenceCode: booking.referenceCode,
@@ -157,18 +170,8 @@ export class AdminOpsService {
     }));
   }
 
-  async runPayouts(adminUserId: string) {
-    const created = await this.opsRepo.runPayoutBatch(adminUserId);
-    if (created.length > 0) {
-      await this.audit.record({
-        actorId: adminUserId,
-        action: 'ADMIN_PAYOUT_BATCH_RUN',
-        entityType: 'Payout',
-        entityId: created[0].id,
-        metadata: { count: created.length },
-      });
-    }
-    return created.map((p) => ({ ...p, totalPaise: Number(p.totalPaise) }));
+  runPayouts(adminUserId: string) {
+    return this.payouts.runCompletedPayoutBatch(adminUserId);
   }
 
   async markPayoutPaid(adminUserId: string, payoutId: string, referenceNo: string) {
@@ -183,24 +186,30 @@ export class AdminOpsService {
     return { ...updated, totalPaise: Number(updated.totalPaise) };
   }
 
-  listUsers() {
-    return this.opsRepo.listUsers();
+  listUsers(query: AdminUsersQueryDto) {
+    return this.control.listUsers(query);
   }
 
-  async setUserStatus(adminUserId: string, userId: string, isActive: boolean) {
-    const updated = await this.opsRepo.setUserActive(userId, isActive);
+  async setUserStatus(adminUserId: string, userId: string, isActive: boolean, reason?: string) {
+    const target = await this.opsRepo.findUserBasic(userId);
+    if (!target) throw new NotFoundException('User not found');
+    await this.control.assertNotLastActiveAdmin(userId, target.role, !isActive);
+    const updated = await this.opsRepo.setUserActiveAndRevoke(userId, isActive);
     await this.audit.record({
       actorId: adminUserId,
       action: 'ADMIN_USER_STATUS_UPDATED',
       entityType: 'User',
       entityId: userId,
-      metadata: { isActive },
+      metadata: {
+        isActive,
+        reason: reason ? sanitizePlainText(reason).slice(0, 300) : undefined,
+      },
     });
     return updated;
   }
 
-  listAuditLogs() {
-    return this.opsRepo.listAuditLogs();
+  listAuditLogs(query: AdminAuditLogsQueryDto) {
+    return this.control.listAuditLogs(query);
   }
 
   listChatSessions() {

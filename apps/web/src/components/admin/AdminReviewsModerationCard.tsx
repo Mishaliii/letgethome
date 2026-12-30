@@ -1,22 +1,22 @@
 'use client';
 
 import type { AdminReviewItem } from '@letgethome/types';
-import { useState } from 'react';
 import { setAdminReviewVisibility } from '../../lib/admin-ops-api';
+import type { ConfirmActionConfig } from './ConfirmActionModal';
 
 interface AdminReviewsModerationCardProps {
   reviews: AdminReviewItem[];
   accessToken: string;
   onAction: (label: string, fn: () => Promise<unknown>) => Promise<void>;
+  onConfirmAction: (cfg: ConfirmActionConfig) => void;
 }
 
 export function AdminReviewsModerationCard({
   reviews,
   accessToken,
   onAction,
+  onConfirmAction,
 }: AdminReviewsModerationCardProps) {
-  const [reasons, setReasons] = useState<Record<string, string>>({});
-
   return (
     <section className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
       <h2 className="text-base font-bold">Guest reviews moderation ({reviews.length})</h2>
@@ -43,32 +43,25 @@ export function AdminReviewsModerationCard({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {!rev.isHidden ? (
-                    <>
-                      <input
-                        type="text"
-                        placeholder="Hide reason (required)"
-                        aria-label={`Hide reason for review ${rev.id}`}
-                        value={reasons[rev.id] ?? ''}
-                        onChange={(e) => setReasons((p) => ({ ...p, [rev.id]: e.target.value }))}
-                        className="min-h-[34px] rounded border border-[var(--color-input-border)] bg-white px-2.5 text-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void onAction('Review hidden.', () =>
-                            setAdminReviewVisibility(
-                              rev.id,
-                              true,
-                              (reasons[rev.id] || 'Policy violation').trim(),
-                              accessToken,
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onConfirmAction({
+                          title: 'Hide guest review',
+                          description: `Hide this review on ${rev.propertyName} from public display?`,
+                          confirmLabel: 'Hide review',
+                          requireReason: true,
+                          reasonLabel: 'Moderation reason (audit logged)',
+                          onConfirm: (reason) =>
+                            onAction('Review hidden.', () =>
+                              setAdminReviewVisibility(rev.id, true, reason, accessToken),
                             ),
-                          )
-                        }
-                        className="min-h-[34px] rounded border border-red-300 bg-white px-3 font-semibold text-red-700"
-                      >
-                        Hide
-                      </button>
-                    </>
+                        })
+                      }
+                      className="min-h-[34px] rounded border border-red-300 bg-white px-3 font-semibold text-red-700"
+                    >
+                      Hide
+                    </button>
                   ) : (
                     <button
                       type="button"

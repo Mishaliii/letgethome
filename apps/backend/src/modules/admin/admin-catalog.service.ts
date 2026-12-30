@@ -35,11 +35,24 @@ export class AdminCatalogService {
 
   async updateCoupon(adminUserId: string, id: string, dto: AdminUpdateCouponDto) {
     const updated = await this.catalogRepo.updateCoupon(id, {
-      ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+      ...(dto.discountType !== undefined ? { discountType: dto.discountType } : {}),
       ...(dto.value !== undefined ? { value: dto.value } : {}),
+      ...(dto.maxDiscountPaise !== undefined ? { maxDiscountPaise: dto.maxDiscountPaise } : {}),
+      ...(dto.minBookingPaise !== undefined ? { minBookingPaise: dto.minBookingPaise } : {}),
+      ...(dto.applicableType !== undefined ? { applicableType: dto.applicableType } : {}),
+      ...(dto.maxUses !== undefined ? { maxUses: dto.maxUses } : {}),
+      ...(dto.perUserLimit !== undefined ? { perUserLimit: dto.perUserLimit } : {}),
+      ...(dto.validFrom ? { validFrom: new Date(dto.validFrom) } : {}),
       ...(dto.validTo ? { validTo: new Date(dto.validTo) } : {}),
+      ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
     });
-    await this.audit.record({ actorId: adminUserId, action: 'ADMIN_COUPON_UPDATED', entityType: 'Coupon', entityId: id });
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'ADMIN_COUPON_UPDATED',
+      entityType: 'Coupon',
+      entityId: id,
+      metadata: { isActive: updated.isActive, value: updated.value },
+    });
     return updated;
   }
 
@@ -66,7 +79,7 @@ export class AdminCatalogService {
 
   async deleteBanner(adminUserId: string, id: string) {
     const deleted = await this.catalogRepo.deleteBanner(id);
-    await this.audit.record({ actorId: adminUserId, action: 'ADMIN_BANNER_DELETED', entityType: 'ContentBanner', entityId: id });
+    await this.audit.record({ actorId: adminUserId, action: 'ADMIN_BANNER_SOFT_DELETED', entityType: 'ContentBanner', entityId: id });
     return deleted;
   }
 
@@ -75,17 +88,22 @@ export class AdminCatalogService {
   }
 
   async updateSettings(adminUserId: string, settings: Record<string, unknown>) {
+    const existing = await this.catalogRepo.listSettings();
+    const prevMap = new Map(existing.map((e) => [e.key, e.value]));
     const results = [];
+    const changes: Record<string, { before: unknown; after: unknown }> = {};
     for (const [key, value] of Object.entries(settings)) {
-      const saved = await this.catalogRepo.upsertSetting(sanitizePlainText(key), value, adminUserId);
+      const cleanKey = sanitizePlainText(key);
+      const saved = await this.catalogRepo.upsertSetting(cleanKey, value, adminUserId);
       results.push(saved);
+      changes[cleanKey] = { before: prevMap.get(cleanKey) ?? null, after: value };
     }
     await this.audit.record({
       actorId: adminUserId,
       action: 'ADMIN_SETTINGS_UPDATED',
       entityType: 'AdminSetting',
       entityId: 'global',
-      metadata: { keys: Object.keys(settings) },
+      metadata: { keys: Object.keys(changes), changes },
     });
     return results;
   }

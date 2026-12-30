@@ -82,6 +82,16 @@ export class NotificationsListener {
     });
   }
 
+  @OnEvent('owner.docs_requested')
+  async handleOwnerDocsRequested(payload: { ownerId: string; reason: string }) {
+    const owner = await this.repo.findOwnerById(payload.ownerId);
+    if (!owner) return;
+    await this.notifications.enqueueTemplateEmail(owner.user.email, 'OWNER_DOCS_REQUESTED', {
+      ownerName: owner.user.name,
+      reason: payload.reason,
+    });
+  }
+
   @OnEvent('auth.owner_signed_up')
   async handleOwnerSignedUp(payload: {
     userId: string;

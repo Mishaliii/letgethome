@@ -42,6 +42,11 @@ export function OwnerStageBanner({ overview }: { overview: OwnerOverviewResponse
             <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
               Your email is verified. Complete your business profile and upload KYC documents while an admin reviews your account.
             </p>
+            {overview.rejectionReason && (
+              <p className="mt-1.5 text-xs font-bold text-amber-900">
+                Admin note: {overview.rejectionReason}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

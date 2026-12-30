@@ -2,18 +2,21 @@
 
 import type { AdminAuditLogItem } from '@letgethome/types';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminAuditLogSection } from '../../../components/admin/AdminAuditLogSection';
 import { AdminShell } from '../../../components/admin/AdminShell';
+import { fetchAdminAuditLogsFiltered } from '../../../lib/admin-control-api';
 import {
   createAdminAmenity,
   createAdminArea,
   createAdminCity,
   fetchAdminAmenities,
-  fetchAdminAuditLogs,
   fetchAdminCities,
   fetchAdminSettings,
   updateAdminSettings,
 } from '../../../lib/admin-ops-api';
 import { useAuth } from '../../../lib/auth-store';
+
+const SHOW_TODO = process.env.NEXT_PUBLIC_SHOW_TODO === 'true';
 
 export default function AdminSettingsPage() {
   const { accessToken, user } = useAuth();
@@ -44,7 +47,7 @@ export default function AdminSettingsPage() {
         fetchAdminSettings(accessToken),
         fetchAdminCities(accessToken),
         fetchAdminAmenities(accessToken),
-        fetchAdminAuditLogs(accessToken),
+        fetchAdminAuditLogsFiltered({}, accessToken),
       ]);
       const map = new Map(settings.map((s) => [s.key, s.value]));
       if (map.has('gst_rate_bps')) setGstBps(String(map.get('gst_rate_bps')));
@@ -108,7 +111,9 @@ export default function AdminSettingsPage() {
           }}
           className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5"
         >
-          <h2 className="text-base font-bold">Core booking &amp; fee settings</h2>
+          <h2 className="text-base font-bold">
+            Core booking &amp; fee settings{SHOW_TODO ? ' (TODO-confirm initial defaults)' : ''}
+          </h2>
           <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
             <label><span className="block font-semibold">GST (bps)</span><input type="number" value={gstBps} onChange={(e) => setGstBps(e.target.value)} className="mt-1 min-h-[38px] w-full rounded-lg border px-2.5" /></label>
             <label><span className="block font-semibold">Hold window (mins)</span><input type="number" value={holdMins} onChange={(e) => setHoldMins(e.target.value)} className="mt-1 min-h-[38px] w-full rounded-lg border px-2.5" /></label>
@@ -167,14 +172,15 @@ export default function AdminSettingsPage() {
           </form>
         </section>
 
-        <section className="space-y-2 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
-          <h2 className="text-base font-bold">Audit log ({logs.length})</h2>
-          {logs.slice(0, 25).map((l) => (
-            <div key={l.id} className="rounded-lg bg-[var(--color-cream-page)] px-3 py-2 text-xs">
-              <strong>{l.action}</strong> · {l.entityType} ({l.entityId.slice(0, 8)}) · {l.actor?.email ?? 'system'}
-            </div>
-          ))}
-        </section>
+        <AdminAuditLogSection
+          logs={logs}
+          onFilter={(filters) => {
+            if (!accessToken) return;
+            void fetchAdminAuditLogsFiltered(filters, accessToken)
+              .then(setLogs)
+              .catch((err) => setError(err instanceof Error ? err.message : 'Unable to filter audit log.'));
+          }}
+        />
       </div>
     </AdminShell>
   );

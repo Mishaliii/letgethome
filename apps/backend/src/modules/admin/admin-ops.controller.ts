@@ -1,10 +1,15 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { BookingStatus, UserRole } from '@letgethome/types';
+import { UserRole } from '@letgethome/types';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { AdminOpsService } from './admin-ops.service.js';
+import {
+  AdminAuditLogsQueryDto,
+  AdminBookingsQueryDto,
+  AdminUsersQueryDto,
+} from './dto/admin-control.dto.js';
 import {
   AdminManualBookingDto,
   AdminMarkPayoutPaidDto,
@@ -34,8 +39,8 @@ export class AdminOpsController {
   }
 
   @Get('bookings')
-  listBookings(@Query('status') status?: BookingStatus) {
-    return this.ops.listBookings(status);
+  listBookings(@Query() query: AdminBookingsQueryDto) {
+    return this.ops.listBookings(query);
   }
 
   @Post('bookings/manual')
@@ -72,8 +77,8 @@ export class AdminOpsController {
   }
 
   @Get('users')
-  listUsers() {
-    return this.ops.listUsers();
+  listUsers(@Query() query: AdminUsersQueryDto) {
+    return this.ops.listUsers(query);
   }
 
   @Patch('users/:id/status')
@@ -82,12 +87,12 @@ export class AdminOpsController {
     @Param('id') id: string,
     @Body() dto: AdminUserStatusDto,
   ) {
-    return this.ops.setUserStatus(admin.userId, id, dto.isActive);
+    return this.ops.setUserStatus(admin.userId, id, dto.isActive, dto.reason);
   }
 
   @Get('audit-logs')
-  listAuditLogs() {
-    return this.ops.listAuditLogs();
+  listAuditLogs(@Query() query: AdminAuditLogsQueryDto) {
+    return this.ops.listAuditLogs(query);
   }
 
   @Get('chat/sessions')

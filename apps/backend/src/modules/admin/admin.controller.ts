@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { UserRole } from '@letgethome/types';
 import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -9,6 +9,7 @@ import {
   ConfirmGooglePlaceDto,
   ConfirmStarClassDto,
   RejectReasonDto,
+  RequestDocumentsDto,
   VerifyDocumentDto,
   VerifyPropertyDto,
 } from './dto/admin.dto.js';
@@ -33,6 +34,15 @@ export class AdminController {
     return this.service.rejectOwner(admin.userId, id, dto.reason);
   }
 
+  @Post('owners/:id/request-documents')
+  requestOwnerDocuments(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: RequestDocumentsDto,
+  ) {
+    return this.service.requestOwnerDocuments(admin.userId, id, dto);
+  }
+
   @Patch('properties/:id/approve')
   approveProperty(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string) {
     return this.service.approveProperty(admin.userId, id);
@@ -45,6 +55,15 @@ export class AdminController {
     @Body() dto: RejectReasonDto,
   ) {
     return this.service.rejectProperty(admin.userId, id, dto.reason);
+  }
+
+  @Post('properties/:id/request-changes')
+  requestPropertyChanges(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: RejectReasonDto,
+  ) {
+    return this.service.requestPropertyChanges(admin.userId, id, dto.reason);
   }
 
   @Patch('documents/:id/verify')

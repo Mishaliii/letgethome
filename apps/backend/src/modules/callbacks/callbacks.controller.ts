@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { UserRole } from '@letgethome/types';
 import type { Request } from 'express';
+import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -34,7 +35,11 @@ export class AdminCallbacksController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateCallbackDto) {
-    return this.service.update(id, dto);
+  update(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateCallbackDto,
+  ) {
+    return this.service.update(id, dto, admin.userId);
   }
 }

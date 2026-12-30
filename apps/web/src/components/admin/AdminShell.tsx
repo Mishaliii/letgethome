@@ -16,6 +16,7 @@ import { notFound, usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useAuth } from '../../lib/auth-store';
 import { ForceChangePasswordForm } from '../auth/ForceChangePasswordForm';
+import { AdminIdleGuard } from './AdminIdleGuard';
 
 const ADMIN_TABS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -50,6 +51,7 @@ export function AdminShell({
 
   return (
     <section className="lgh-container py-8 sm:py-10">
+      <AdminIdleGuard />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] px-5 py-4">
         <div className="flex items-center gap-3">
           <img src="/brand/logo.png" alt="Let Get Home" className="h-9 w-auto object-contain" />

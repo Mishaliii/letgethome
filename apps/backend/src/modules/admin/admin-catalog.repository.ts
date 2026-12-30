@@ -26,7 +26,21 @@ export class AdminCatalogRepository {
     return this.prisma.client.coupon.create({ data });
   }
 
-  updateCoupon(id: string, data: { isActive?: boolean; value?: number; validTo?: Date }) {
+  updateCoupon(
+    id: string,
+    data: {
+      discountType?: 'PERCENT' | 'FLAT_PAISE';
+      value?: number;
+      maxDiscountPaise?: number | null;
+      minBookingPaise?: number;
+      applicableType?: 'HOURLY' | 'DAILY' | null;
+      maxUses?: number | null;
+      perUserLimit?: number;
+      validFrom?: Date;
+      validTo?: Date;
+      isActive?: boolean;
+    },
+  ) {
     return this.prisma.client.coupon.update({ where: { id }, data });
   }
 
@@ -39,7 +53,10 @@ export class AdminCatalogRepository {
   }
 
   listBanners() {
-    return this.prisma.client.contentBanner.findMany({ orderBy: { sortOrder: 'asc' } });
+    return this.prisma.client.contentBanner.findMany({
+      where: { deletedAt: null },
+      orderBy: { sortOrder: 'asc' },
+    });
   }
 
   createBanner(data: {
@@ -68,7 +85,10 @@ export class AdminCatalogRepository {
   }
 
   deleteBanner(id: string) {
-    return this.prisma.client.contentBanner.delete({ where: { id } });
+    return this.prisma.client.contentBanner.update({
+      where: { id },
+      data: { isActive: false, deletedAt: new Date() },
+    });
   }
 
   listSettings() {
@@ -110,16 +130,31 @@ export class AdminCatalogRepository {
     return this.prisma.client.amenity.create({ data });
   }
 
-  listBookings(status?: BookingStatus) {
+  listBookings(filters?: { status?: BookingStatus; q?: string; from?: Date; to?: Date }) {
+    const q = filters?.q?.trim();
     return this.prisma.client.booking.findMany({
-      where: status ? { status } : undefined,
+      where: {
+        ...(filters?.status ? { status: filters.status } : {}),
+        ...(filters?.from ? { startAt: { gte: filters.from } } : {}),
+        ...(filters?.to ? { startAt: { lte: filters.to } } : {}),
+        ...(q
+          ? {
+              OR: [
+                { referenceCode: { contains: q, mode: 'insensitive' } },
+                { guest: { email: { contains: q, mode: 'insensitive' } } },
+                { guest: { name: { contains: q, mode: 'insensitive' } } },
+                { room: { property: { name: { contains: q, mode: 'insensitive' } } } },
+              ],
+            }
+          : {}),
+      },
       include: {
         guest: { select: { id: true, name: true, email: true } },
         room: { select: { id: true, name: true, property: { select: { id: true, name: true, referenceCode: true } } } },
         refunds: { select: { id: true, amountPaise: true, status: true, reason: true } },
       },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: 150,
     });
   }
 }

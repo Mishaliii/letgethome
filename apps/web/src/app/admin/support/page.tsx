@@ -10,6 +10,7 @@ import type {
 import { useCallback, useEffect, useState } from 'react';
 import { AdminReviewsModerationCard } from '../../../components/admin/AdminReviewsModerationCard';
 import { AdminShell } from '../../../components/admin/AdminShell';
+import { ConfirmActionModal, type ConfirmActionConfig } from '../../../components/admin/ConfirmActionModal';
 import {
   createAdminFaq,
   deleteAdminFaq,
@@ -24,6 +25,7 @@ import { useAuth } from '../../../lib/auth-store';
 export default function AdminSupportPage() {
   const { accessToken, user } = useAuth();
   const [callbacks, setCallbacks] = useState<CallbackItem[]>([]);
+  const [cbStatusFilter, setCbStatusFilter] = useState<string>('');
   const [chats, setChats] = useState<AdminChatSessionItem[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [reviews, setReviews] = useState<AdminReviewItem[]>([]);
@@ -31,6 +33,7 @@ export default function AdminSupportPage() {
   const [faqCategory, setFaqCategory] = useState('Booking');
   const [faqQ, setFaqQ] = useState('');
   const [faqA, setFaqA] = useState('');
+  const [confirmCfg, setConfirmCfg] = useState<ConfirmActionConfig | null>(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -38,7 +41,7 @@ export default function AdminSupportPage() {
     if (!accessToken || user?.role !== 'ADMIN') return;
     try {
       const [cbRes, chatList, faqList, reviewList] = await Promise.all([
-        fetchAdminCallbacks(accessToken),
+        fetchAdminCallbacks(accessToken, (cbStatusFilter || undefined) as CallbackStatusType | undefined),
         fetchAdminChatSessions(accessToken),
         fetchAdminFaqs(accessToken),
         fetchAdminReviews(accessToken),
@@ -50,7 +53,7 @@ export default function AdminSupportPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load support workspace.');
     }
-  }, [accessToken, user?.role]);
+  }, [accessToken, cbStatusFilter, user?.role]);
 
   useEffect(() => {
     void loadAll();
@@ -69,21 +72,26 @@ export default function AdminSupportPage() {
   }
 
   return (
-    <AdminShell title="Support queue, transcripts & FAQs" subtitle="Handle callback enquiries, review chatbot transcripts, and update FAQ answers.">
+    <AdminShell title="Support queue, transcripts & FAQs" subtitle="Handle callback enquiries, review chatbot transcripts, moderate guest reviews, and manage FAQs.">
       <div className="space-y-7">
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</div>}
         {msg && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{msg}</div>}
 
-        {accessToken && (
-          <AdminReviewsModerationCard
-            reviews={reviews}
-            accessToken={accessToken}
-            onAction={runAction}
-          />
-        )}
-
         <section className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
-          <h2 className="text-base font-bold">Callbacks ({callbacks.length})</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold">Callbacks ({callbacks.length})</h2>
+            <select
+              aria-label="Filter callbacks by status"
+              value={cbStatusFilter}
+              onChange={(e) => setCbStatusFilter(e.target.value)}
+              className="min-h-[34px] rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-xs"
+            >
+              <option value="">All statuses</option>
+              <option value="NEW">NEW</option>
+              <option value="CALLED">CALLED</option>
+              <option value="CLOSED">CLOSED</option>
+            </select>
+          </div>
           {callbacks.map((cb) => (
             <div key={cb.id} className="space-y-2 rounded-lg bg-[var(--color-cream-page)] p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -118,6 +126,7 @@ export default function AdminSupportPage() {
             reviews={reviews}
             accessToken={accessToken}
             onAction={runAction}
+            onConfirmAction={setConfirmCfg}
           />
         )}
 
@@ -126,11 +135,7 @@ export default function AdminSupportPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const slug = `${faqCategory}-${faqQ}`
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-|-$/g, '')
-                .slice(0, 56);
+              const slug = `${faqCategory}-${faqQ}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 56);
               void runAction('FAQ added.', () => createAdminFaq({ slug: slug || `faq-${Date.now()}`, category: faqCategory, question: faqQ, answer: faqA }, accessToken!));
               setFaqQ('');
               setFaqA('');
@@ -148,20 +153,23 @@ export default function AdminSupportPage() {
                 <p className="font-bold">[{f.category}] {f.question}</p>
                 <p className="text-[var(--color-ink-muted)]">{f.answer}</p>
               </div>
-              <button type="button" onClick={() => void runAction('FAQ deleted.', () => deleteAdminFaq(f.id, accessToken!))} className="font-bold text-red-700 underline">
-                Delete
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmCfg({
+                    title: 'Remove FAQ entry',
+                    description: `Soft-delete "${f.question}" so the assistant stops serving it?`,
+                    confirmLabel: 'Remove FAQ',
+                    onConfirm: () => runAction('FAQ removed.', () => deleteAdminFaq(f.id, accessToken!)),
+                  })
+                }
+                className="font-bold text-red-700 underline"
+              >
+                Remove
               </button>
             </div>
           ))}
         </section>
-
-        {accessToken && (
-          <AdminReviewsModerationCard
-            reviews={reviews}
-            accessToken={accessToken}
-            onAction={runAction}
-          />
-        )}
 
         <section className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
           <h2 className="text-base font-bold">Recent chat transcripts ({chats.length})</h2>
@@ -177,6 +185,8 @@ export default function AdminSupportPage() {
           ))}
         </section>
       </div>
+
+      <ConfirmActionModal config={confirmCfg} onClose={() => setConfirmCfg(null)} />
     </AdminShell>
   );
 }

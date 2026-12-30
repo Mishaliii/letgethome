@@ -54,7 +54,7 @@ export class GiftCardsController {
   @Patch('admin/gift-cards/:id/void')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  voidCard(@Param('id') id: string) {
-    return this.service.voidCard(id);
+  voidCard(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string) {
+    return this.service.voidCard(id, admin.userId);
   }
 }

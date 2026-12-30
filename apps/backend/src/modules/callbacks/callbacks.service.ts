@@ -14,6 +14,7 @@ import { Type } from 'class-transformer';
 import type { AdminCallbacksResponse, CallbackItem, CallbackStatusType, CreateCallbackResponse } from '@letgethome/types';
 import { DbRateLimitService } from '../../common/db-rate-limit.service.js';
 import { sanitizePlainText } from '../../common/plain-text.util.js';
+import { AuditService } from '../audit/audit.service.js';
 import { CallbacksRepository } from './callbacks.repository.js';
 
 const CALLBACK_WINDOW_SECONDS = 15 * 60;
@@ -59,6 +60,7 @@ export class CallbacksService {
     private readonly repo: CallbacksRepository,
     private readonly events: EventEmitter2,
     private readonly rateLimit: DbRateLimitService,
+    private readonly audit: AuditService,
   ) {}
 
   async create(dto: CreateCallbackDto, requestIp = 'unknown'): Promise<CreateCallbackResponse> {
@@ -132,7 +134,7 @@ export class CallbacksService {
     };
   }
 
-  async update(id: string, dto: UpdateCallbackDto): Promise<CallbackItem> {
+  async update(id: string, dto: UpdateCallbackDto, adminUserId?: string): Promise<CallbackItem> {
     const existing = await this.repo.findById(id);
     if (!existing) throw new NotFoundException('Callback request not found');
     const updated = await this.repo.update(id, {
@@ -141,6 +143,15 @@ export class CallbacksService {
         ? { notes: sanitizePlainText(dto.notes).slice(0, 500) || null }
         : {}),
     });
+    if (adminUserId) {
+      await this.audit.record({
+        actorId: adminUserId,
+        action: 'ADMIN_CALLBACK_UPDATED',
+        entityType: 'Callback',
+        entityId: id,
+        metadata: { status: updated.status },
+      });
+    }
     return {
       id: updated.id,
       userId: updated.userId,

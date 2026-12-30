@@ -3,6 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import crypto from 'node:crypto';
 import type { GiftCardResponse, GiftCardStatus } from '@letgethome/types';
 import { DbRateLimitService } from '../../common/db-rate-limit.service.js';
+import { AuditService } from '../audit/audit.service.js';
 import { MAILER_PROVIDER, type MailerProvider } from '../auth/mailer.interface.js';
 import { isDemoPaymentsAllowed } from '../payments/payment-mode.util.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/payment-provider.interface.js';
@@ -16,6 +17,7 @@ export class GiftCardsService {
     @Inject(MAILER_PROVIDER) private readonly mailer: MailerProvider,
     private readonly events: EventEmitter2,
     private readonly rateLimit: DbRateLimitService,
+    private readonly audit: AuditService,
   ) {}
 
   async purchase(purchaserId: string, amountPaise: number, recipientEmail: string): Promise<GiftCardResponse> {
@@ -101,12 +103,22 @@ export class GiftCardsService {
     }));
   }
 
-  async voidCard(id: string) {
+  async voidCard(id: string, adminUserId?: string) {
     const card = await this.repo.findById(id);
     if (!card) throw new NotFoundException('Gift card not found');
     if (card.status === 'REDEEMED') {
       throw new BadRequestException('Cannot void an already redeemed gift card');
     }
-    return this.repo.voidCard(id);
+    const updated = await this.repo.voidCard(id);
+    if (adminUserId) {
+      await this.audit.record({
+        actorId: adminUserId,
+        action: 'ADMIN_GIFT_CARD_VOIDED',
+        entityType: 'GiftCard',
+        entityId: id,
+        metadata: { code: card.code },
+      });
+    }
+    return updated;
   }
 }

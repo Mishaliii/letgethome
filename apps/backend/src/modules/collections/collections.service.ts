@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength } from 'class-validator';
 import type { AdminCollectionItem, PropertySummaryResponse } from '@letgethome/types';
+import { AuditService } from '../audit/audit.service.js';
 import { summarizeProperty } from '../properties/property-summary.mapper.js';
 import { CollectionsRepository } from './collections.repository.js';
 
@@ -27,7 +28,10 @@ export { summarizeProperty };
 
 @Injectable()
 export class CollectionsService {
-  constructor(private readonly repo: CollectionsRepository) {}
+  constructor(
+    private readonly repo: CollectionsRepository,
+    private readonly audit: AuditService,
+  ) {}
 
   async getPublicBySlug(slug: string) {
     const col = await this.repo.findPublicCollectionBySlug(slug);
@@ -89,28 +93,49 @@ export class CollectionsService {
     return rows.map((r) => this.toAdminDto(r));
   }
 
-  async createAdmin(dto: CreateCollectionDto): Promise<AdminCollectionItem> {
+  async createAdmin(adminUserId: string, dto: CreateCollectionDto): Promise<AdminCollectionItem> {
     const row = await this.repo.createCollection({
       slug: dto.slug.trim().toLowerCase(),
       title: dto.title.trim(),
       subtitle: dto.subtitle?.trim() || null,
       sortOrder: dto.sortOrder ?? 0,
     });
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'ADMIN_COLLECTION_CREATED',
+      entityType: 'Collection',
+      entityId: row.id,
+      metadata: { slug: row.slug, title: row.title },
+    });
     return this.toAdminDto(row);
   }
 
-  async updateAdmin(id: string, dto: UpdateCollectionDto): Promise<AdminCollectionItem> {
+  async updateAdmin(adminUserId: string, id: string, dto: UpdateCollectionDto): Promise<AdminCollectionItem> {
     const row = await this.repo.updateCollection(id, {
       ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
       ...(dto.subtitle !== undefined ? { subtitle: dto.subtitle.trim() || null } : {}),
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
       ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
     });
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'ADMIN_COLLECTION_UPDATED',
+      entityType: 'Collection',
+      entityId: id,
+      metadata: { isActive: row.isActive, sortOrder: row.sortOrder },
+    });
     return this.toAdminDto(row);
   }
 
-  async setItemsAdmin(id: string, propertyIds: string[]): Promise<AdminCollectionItem> {
+  async setItemsAdmin(adminUserId: string, id: string, propertyIds: string[]): Promise<AdminCollectionItem> {
     const row = await this.repo.replaceItems(id, propertyIds);
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'ADMIN_COLLECTION_ITEMS_UPDATED',
+      entityType: 'Collection',
+      entityId: id,
+      metadata: { count: propertyIds.length },
+    });
     return this.toAdminDto(row);
   }
 }
