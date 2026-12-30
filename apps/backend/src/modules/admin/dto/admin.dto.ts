@@ -1,9 +1,22 @@
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class RejectReasonDto {
   @IsString()
   @MinLength(3)
+  @MaxLength(500)
   reason!: string;
+}
+
+export class RequestDocumentsDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  documentTypes?: string[];
 }
 
 export class VerifyPropertyDto {

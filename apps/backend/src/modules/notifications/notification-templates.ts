@@ -74,6 +74,12 @@ export function renderNotificationTemplate(
       const text = `Hello ${name}, your owner application was not approved. Reason: ${reason}`;
       return { subject: 'Owner Application Update', text, html: wrapHtml('Owner Application Update', text) };
     }
+    case 'OWNER_DOCS_REQUESTED': {
+      const name = str(data.ownerName, 'Partner');
+      const reason = str(data.reason, 'Please upload updated KYC documents.');
+      const text = `Hello ${name}, please submit additional documents to complete owner verification: ${reason}`;
+      return { subject: 'Additional Documents Requested', text, html: wrapHtml('Documents Requested', text) };
+    }
     case 'OWNER_SIGNUP_ADMIN': {
       const name = str(data.ownerName, 'Partner');
       const businessName = str(data.businessName, 'Property Partner');

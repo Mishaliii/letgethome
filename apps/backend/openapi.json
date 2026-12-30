@@ -1210,6 +1210,39 @@
         ]
       }
     },
+    "/api/v1/admin/owners/{id}/request-documents": {
+      "post": {
+        "operationId": "AdminController_requestOwnerDocuments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestDocumentsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/admin/properties/{id}/approve": {
       "patch": {
         "operationId": "AdminController_approveProperty",
@@ -1258,6 +1291,39 @@
         },
         "responses": {
           "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/properties/{id}/request-changes": {
+      "post": {
+        "operationId": "AdminController_requestPropertyChanges",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
             "description": ""
           }
         },
@@ -1443,16 +1509,7 @@
     "/api/v1/admin/bookings": {
       "get": {
         "operationId": "AdminOpsController_listBookings",
-        "parameters": [
-          {
-            "name": "status",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -1927,6 +1984,225 @@
         },
         "tags": [
           "AdminCatalog"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "get": {
+        "operationId": "AdminControlController_getUserDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/revoke-sessions": {
+      "post": {
+        "operationId": "AdminControlController_revokeUserSessions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRevokeSessionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/role": {
+      "patch": {
+        "operationId": "AdminControlController_setUserRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}/cancel": {
+      "patch": {
+        "operationId": "AdminControlController_cancelBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCancelBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}/no-show": {
+      "patch": {
+        "operationId": "AdminControlController_markBookingNoShow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminNoShowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      }
+    },
+    "/api/v1/admin/payments-ledger": {
+      "get": {
+        "operationId": "AdminControlController_listPaymentsLedger",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      }
+    },
+    "/api/v1/admin/payouts/preview": {
+      "get": {
+        "operationId": "AdminControlController_previewPayouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      }
+    },
+    "/api/v1/admin/featured": {
+      "get": {
+        "operationId": "AdminControlController_listFeatured",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminControlController_updateFeatured",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminFeaturedOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
         ]
       }
     },
@@ -3491,6 +3767,10 @@
         "type": "object",
         "properties": {}
       },
+      "RequestDocumentsDto": {
+        "type": "object",
+        "properties": {}
+      },
       "VerifyDocumentDto": {
         "type": "object",
         "properties": {}
@@ -3548,6 +3828,26 @@
         "properties": {}
       },
       "AdminAmenityDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminRevokeSessionsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminUserRoleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminCancelBookingDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminNoShowDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminFeaturedOrderDto": {
         "type": "object",
         "properties": {}
       },

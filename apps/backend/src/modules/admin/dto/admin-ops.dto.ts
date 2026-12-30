@@ -41,6 +41,7 @@ export class AdminMarkPayoutPaidDto {
 
 export class AdminUserStatusDto {
   @IsBoolean() isActive!: boolean;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
 }
 
 export class AdminCouponDto {
@@ -58,9 +59,16 @@ export class AdminCouponDto {
 }
 
 export class AdminUpdateCouponDto {
-  @IsOptional() @IsBoolean() isActive?: boolean;
+  @IsOptional() @IsIn(['PERCENT', 'FLAT_PAISE']) discountType?: 'PERCENT' | 'FLAT_PAISE';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) value?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) maxDiscountPaise?: number | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) minBookingPaise?: number;
+  @IsOptional() @IsEnum(RatePlanType) applicableType?: RatePlanType | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) maxUses?: number | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) perUserLimit?: number;
+  @IsOptional() @IsDateString() validFrom?: string;
   @IsOptional() @IsDateString() validTo?: string;
+  @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
 export class AdminBannerDto {

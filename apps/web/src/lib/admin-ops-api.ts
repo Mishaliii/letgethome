@@ -56,8 +56,8 @@ export function fetchAdminGiftCards(token: string) {
 }
 
 export function voidAdminGiftCard(id: string, token: string) {
-  return apiFetch(`/gift-cards/${encodeURIComponent(id)}/void`, {
-    method: 'POST',
+  return apiFetch(`/admin/gift-cards/${encodeURIComponent(id)}/void`, {
+    method: 'PATCH',
     headers: authHeaders(token),
   });
 }

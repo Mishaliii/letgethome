@@ -1,19 +1,31 @@
 'use client';
 
-import type { AdminBannerItem, AdminCollectionItem, AdminCouponItem, AdminGiftCardItem } from '@letgethome/types';
+import type {
+  AdminBannerItem,
+  AdminCollectionItem,
+  AdminCouponItem,
+  AdminFeaturedPropertyItem,
+  AdminGiftCardItem,
+} from '@letgethome/types';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminCouponsCard } from '../../../components/admin/AdminCouponsCard';
+import { AdminFeaturedOrderCard } from '../../../components/admin/AdminFeaturedOrderCard';
 import { AdminShell } from '../../../components/admin/AdminShell';
+import { ConfirmActionModal, type ConfirmActionConfig } from '../../../components/admin/ConfirmActionModal';
+import {
+  fetchAdminFeaturedProperties,
+  setAdminCollectionItems,
+} from '../../../lib/admin-control-api';
 import {
   createAdminBanner,
   createAdminCollection,
-  createAdminCoupon,
   deleteAdminBanner,
   fetchAdminBanners,
   fetchAdminCollections,
   fetchAdminCoupons,
   fetchAdminGiftCards,
   fetchAdminSettings,
-  toggleAdminCoupon,
   updateAdminCollection,
   updateAdminSettings,
   voidAdminGiftCard,
@@ -26,32 +38,35 @@ export default function AdminMarketingPage() {
   const [giftCards, setGiftCards] = useState<AdminGiftCardItem[]>([]);
   const [collections, setCollections] = useState<AdminCollectionItem[]>([]);
   const [banners, setBanners] = useState<AdminBannerItem[]>([]);
+  const [featured, setFeatured] = useState<AdminFeaturedPropertyItem[]>([]);
   const [rewardTiersJson, setRewardTiersJson] = useState('[]');
+  const [editingColId, setEditingColId] = useState<string | null>(null);
+  const [selectedPropIds, setSelectedPropIds] = useState<string[]>([]);
 
-  const [couponCode, setCouponCode] = useState('');
-  const [couponType, setCouponType] = useState<'PERCENT' | 'FLAT_PAISE'>('FLAT_PAISE');
-  const [couponValue, setCouponValue] = useState('15000');
   const [colSlug, setColSlug] = useState('');
   const [colTitle, setColTitle] = useState('');
   const [banTitle, setBanTitle] = useState('');
   const [banUrl, setBanUrl] = useState('/stays');
+  const [confirmCfg, setConfirmCfg] = useState<ConfirmActionConfig | null>(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
   const loadAll = useCallback(async () => {
     if (!accessToken || user?.role !== 'ADMIN') return;
     try {
-      const [c, g, col, b, settings] = await Promise.all([
+      const [c, g, col, b, fList, settings] = await Promise.all([
         fetchAdminCoupons(accessToken),
         fetchAdminGiftCards(accessToken),
         fetchAdminCollections(accessToken),
         fetchAdminBanners(accessToken),
+        fetchAdminFeaturedProperties(accessToken),
         fetchAdminSettings(accessToken),
       ]);
       setCoupons(c);
       setGiftCards(g);
       setCollections(col);
       setBanners(b);
+      setFeatured(fList);
       const rt = settings.find((s) => s.key === 'reward_tiers');
       if (rt) setRewardTiersJson(JSON.stringify(rt.value, null, 2));
     } catch (err) {
@@ -75,52 +90,43 @@ export default function AdminMarketingPage() {
     }
   }
 
+  async function moveCollection(idx: number, delta: -1 | 1) {
+    if (!accessToken) return;
+    const swapIdx = idx + delta;
+    if (swapIdx < 0 || swapIdx >= collections.length) return;
+    const current = collections[idx];
+    const target = collections[swapIdx];
+    await runAction('Collections reordered.', async () => {
+      await updateAdminCollection(current.id, { sortOrder: swapIdx + 1 } as never, accessToken);
+      await updateAdminCollection(target.id, { sortOrder: idx + 1 } as never, accessToken);
+    });
+  }
+
   return (
-    <AdminShell title="Marketing & promotions" subtitle="Manage coupons (offers strip), reward tiers, gift cards, curated collections, and banners.">
+    <AdminShell title="Marketing, collections & featured" subtitle="Manage coupons, reward tiers, gift cards, featured stays order, collections, and banners.">
       <div className="space-y-7">
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</div>}
         {msg && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{msg}</div>}
 
-        <section className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
-          <h2 className="text-base font-bold">Coupons &amp; offers strip</h2>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void runAction('Coupon created.', () =>
-                createAdminCoupon(
-                  {
-                    code: couponCode,
-                    discountType: couponType,
-                    value: Number(couponValue),
-                    validFrom: new Date().toISOString(),
-                    validTo: new Date(Date.now() + 60 * 86_400_000).toISOString(),
-                  },
-                  accessToken!,
-                ),
-              );
-              setCouponCode('');
+        {accessToken && (
+          <AdminCouponsCard
+            coupons={coupons}
+            accessToken={accessToken}
+            onAction={runAction}
+            onConfirmAction={setConfirmCfg}
+          />
+        )}
+
+        {accessToken && (
+          <AdminFeaturedOrderCard
+            items={featured}
+            accessToken={accessToken}
+            onSaved={(label, next) => {
+              setMsg(label);
+              setFeatured(next);
             }}
-            className="grid grid-cols-1 gap-2 sm:grid-cols-4"
-          >
-            <input type="text" required value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Code (e.g. KERALA10)" className="min-h-[38px] rounded-lg border border-[var(--color-input-border)] px-2.5 text-xs" />
-            <select value={couponType} onChange={(e) => setCouponType(e.target.value as 'PERCENT' | 'FLAT_PAISE')} className="min-h-[38px] rounded-lg border border-[var(--color-input-border)] bg-white px-2 text-xs">
-              <option value="FLAT_PAISE">Flat paise</option>
-              <option value="PERCENT">Percent</option>
-            </select>
-            <input type="number" min={1} required value={couponValue} onChange={(e) => setCouponValue(e.target.value)} placeholder="Value" className="min-h-[38px] rounded-lg border border-[var(--color-input-border)] px-2.5 text-xs" />
-            <button type="submit" className="min-h-[38px] rounded-lg bg-[var(--color-brand-orange)] text-xs font-bold text-white">Add coupon</button>
-          </form>
-          <div className="space-y-2 text-xs">
-            {coupons.map((c) => (
-              <div key={c.id} className="flex items-center justify-between rounded-lg bg-[var(--color-cream-page)] px-3 py-2">
-                <span><strong>{c.code}</strong> · {c.discountType} ({c.value}) · Used {c.usedCount}</span>
-                <button type="button" onClick={() => void runAction('Coupon updated.', () => toggleAdminCoupon(c.id, !c.isActive, accessToken!))} className="font-bold text-[var(--color-brand-orange)] underline">
-                  {c.isActive ? 'Deactivate' : 'Activate'}
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+          />
+        )}
 
         <section className="space-y-3 rounded-xl border border-[var(--color-card-border)] bg-white p-5">
           <h2 className="text-base font-bold">Reward tiers JSON</h2>
@@ -141,7 +147,18 @@ export default function AdminMarketingPage() {
               <div key={g.id} className="flex items-center justify-between rounded-lg bg-[var(--color-cream-page)] px-3 py-2">
                 <span><strong>{g.code}</strong> · ₹{(g.amountPaise / 100).toFixed(0)} · {g.recipientEmail} · {g.status}</span>
                 {g.status === 'ACTIVE' && (
-                  <button type="button" onClick={() => void runAction('Gift card voided.', () => voidAdminGiftCard(g.id, accessToken!))} className="font-bold text-red-700 underline">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfirmCfg({
+                        title: `Void gift card ${g.code}`,
+                        description: `Cancel gift card worth ₹${(g.amountPaise / 100).toFixed(0)} for ${g.recipientEmail}?`,
+                        confirmLabel: 'Void card',
+                        onConfirm: () => runAction('Gift card voided.', () => voidAdminGiftCard(g.id, accessToken!)),
+                      })
+                    }
+                    className="font-bold text-red-700 underline"
+                  >
                     Void
                   </button>
                 )}
@@ -165,12 +182,69 @@ export default function AdminMarketingPage() {
             <input type="text" required value={colTitle} onChange={(e) => setColTitle(e.target.value)} placeholder="Collection title" className="min-h-[38px] rounded-lg border border-[var(--color-input-border)] px-2.5 text-xs" />
             <button type="submit" className="min-h-[38px] rounded-lg bg-[var(--color-brand-orange)] text-xs font-bold text-white">Add collection</button>
           </form>
-          {collections.map((c) => (
-            <div key={c.id} className="flex items-center justify-between rounded-lg bg-[var(--color-cream-page)] px-3 py-2 text-xs">
-              <span><strong>{c.title}</strong> ({c.slug}) · {c.propertyIds.length} stays</span>
-              <button type="button" onClick={() => void runAction('Collection toggled.', () => updateAdminCollection(c.id, { isActive: !c.isActive }, accessToken!))} className="font-bold text-[var(--color-brand-orange)] underline">
-                {c.isActive ? 'Disable' : 'Enable'}
-              </button>
+
+          {collections.map((c, idx) => (
+            <div key={c.id} className="space-y-2 rounded-lg bg-[var(--color-cream-page)] px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span><strong>{c.title}</strong> ({c.slug}) · Order {c.sortOrder} · {c.propertyIds.length} stays</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" aria-label={`Move ${c.title} up`} disabled={idx === 0} onClick={() => void moveCollection(idx, -1)} className="rounded border bg-white p-1 disabled:opacity-40"><ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                  <button type="button" aria-label={`Move ${c.title} down`} disabled={idx === collections.length - 1} onClick={() => void moveCollection(idx, 1)} className="rounded border bg-white p-1 disabled:opacity-40"><ArrowDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (editingColId === c.id) {
+                        setEditingColId(null);
+                      } else {
+                        setEditingColId(c.id);
+                        setSelectedPropIds(c.propertyIds);
+                      }
+                    }}
+                    className="font-bold text-[var(--color-ink)] underline"
+                  >
+                    {editingColId === c.id ? 'Close stays' : 'Edit stays'}
+                  </button>
+                  <button type="button" onClick={() => void runAction('Collection toggled.', () => updateAdminCollection(c.id, { isActive: !c.isActive }, accessToken!))} className="font-bold text-[var(--color-brand-orange)] underline">
+                    {c.isActive ? 'Disable' : 'Enable'}
+                  </button>
+                </div>
+              </div>
+              {editingColId === c.id && (
+                <div className="space-y-2 rounded border bg-white p-3">
+                  <p className="font-semibold text-[var(--color-ink-muted)]">Select stays in {c.title}:</p>
+                  <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                    {featured.map((p) => {
+                      const checked = selectedPropIds.includes(p.id);
+                      return (
+                        <label key={p.id} className="flex items-center gap-2 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setSelectedPropIds((prev) =>
+                                e.target.checked ? [...prev, p.id] : prev.filter((id) => id !== p.id),
+                              )
+                            }
+                          />
+                          <span>{p.name} ({p.cityName})</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void runAction('Collection stays updated.', async () => {
+                        await setAdminCollectionItems(c.id, selectedPropIds, accessToken!);
+                        setEditingColId(null);
+                      })
+                    }
+                    className="min-h-[34px] rounded bg-[var(--color-dark-panel)] px-3 text-xs font-bold text-white"
+                  >
+                    Save collection stays
+                  </button>
+                </div>
+              )}
             </div>
           ))}
 
@@ -182,20 +256,33 @@ export default function AdminMarketingPage() {
             }}
             className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-3"
           >
-            <input type="text" required value={banTitle} onChange={(e) => setBanTitle(e.target.value)} placeholder="Banner title" className="min-h-[38px] rounded-lg border border-[var(--color-input-border)] px-2.5 text-xs" />
-            <input type="text" required value={banUrl} onChange={(e) => setBanUrl(e.target.value)} placeholder="Target URL" className="min-h-[38px] rounded-lg border border-[var(--color-input-border)] px-2.5 text-xs" />
+            <input type="text" required value={banTitle} onChange={(e) => setBanTitle(e.target.value)} placeholder="Banner title" className="min-h-[38px] rounded-lg border px-2.5 text-xs" />
+            <input type="text" required value={banUrl} onChange={(e) => setBanUrl(e.target.value)} placeholder="Target URL" className="min-h-[38px] rounded-lg border px-2.5 text-xs" />
             <button type="submit" className="min-h-[38px] rounded-lg bg-[var(--color-dark-panel)] text-xs font-bold text-white">Add banner</button>
           </form>
           {banners.map((b) => (
             <div key={b.id} className="flex items-center justify-between rounded-lg bg-[var(--color-cream-page)] px-3 py-2 text-xs">
               <span><strong>{b.title}</strong> &rarr; {b.targetUrl}</span>
-              <button type="button" onClick={() => void runAction('Banner removed.', () => deleteAdminBanner(b.id, accessToken!))} className="font-bold text-red-700 underline">
-                Delete
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmCfg({
+                    title: 'Remove promotional banner',
+                    description: `Soft-delete banner "${b.title}" so it stops displaying?`,
+                    confirmLabel: 'Remove banner',
+                    onConfirm: () => runAction('Banner removed.', () => deleteAdminBanner(b.id, accessToken!)),
+                  })
+                }
+                className="font-bold text-red-700 underline"
+              >
+                Remove
               </button>
             </div>
           ))}
         </section>
       </div>
+
+      <ConfirmActionModal config={confirmCfg} onClose={() => setConfirmCfg(null)} />
     </AdminShell>
   );
 }

@@ -57,13 +57,16 @@ export class ChatbotRepository {
 
   listActiveFaqs() {
     return this.prisma.client.faqEntry.findMany({
-      where: { isActive: true },
+      where: { isActive: true, deletedAt: null },
       orderBy: { sortOrder: 'asc' },
     });
   }
 
   listAllFaqs() {
-    return this.prisma.client.faqEntry.findMany({ orderBy: { sortOrder: 'asc' } });
+    return this.prisma.client.faqEntry.findMany({
+      where: { deletedAt: null },
+      orderBy: { sortOrder: 'asc' },
+    });
   }
 
   createFaq(data: { slug: string; category: string; question: string; answer: string; sortOrder?: number }) {
@@ -95,7 +98,10 @@ export class ChatbotRepository {
   }
 
   deleteFaq(id: string) {
-    return this.prisma.client.faqEntry.delete({ where: { id } });
+    return this.prisma.client.faqEntry.update({
+      where: { id },
+      data: { isActive: false, deletedAt: new Date() },
+    });
   }
 
   async getPolicySettings() {

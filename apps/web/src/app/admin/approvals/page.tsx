@@ -2,29 +2,27 @@
 
 import type { AdminOwnerListItem, AdminPropertyListItem } from '@letgethome/types';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminOwnerApprovalsSection } from '../../../components/admin/AdminOwnerApprovalsSection';
 import { AdminShell } from '../../../components/admin/AdminShell';
+import { ConfirmActionModal, type ConfirmActionConfig } from '../../../components/admin/ConfirmActionModal';
 import {
-  approveAdminOwner,
   approveAdminProperty,
   fetchAdminOwners,
   fetchAdminProperties,
-  rejectAdminOwner,
-  rejectAdminProperty,
   setAdminPropertyGooglePlace,
   setAdminPropertyStarClass,
   setAdminPropertyVerified,
-  verifyAdminDocument,
 } from '../../../lib/admin-api';
+import { requestAdminPropertyChanges } from '../../../lib/admin-control-api';
 import { useAuth } from '../../../lib/auth-store';
-import { openProtectedFile } from '../../../lib/protected-file';
 
 export default function AdminApprovalsPage() {
   const { accessToken, user } = useAuth();
   const [owners, setOwners] = useState<AdminOwnerListItem[]>([]);
   const [properties, setProperties] = useState<AdminPropertyListItem[]>([]);
-  const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [starDrafts, setStarDrafts] = useState<Record<string, string>>({});
   const [placeDrafts, setPlaceDrafts] = useState<Record<string, string>>({});
+  const [confirmCfg, setConfirmCfg] = useState<ConfirmActionConfig | null>(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -60,100 +58,20 @@ export default function AdminApprovalsPage() {
   }
 
   return (
-    <AdminShell title="Owners & property approvals" subtitle="Verify KYC documents, approve partners/stays, toggle Verified badges, and confirm star classes.">
+    <AdminShell title="Owners & property approvals" subtitle="Verify KYC documents, request missing docs/edits, approve stays, and confirm star classes.">
       <div className="space-y-8">
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</div>}
         {msg && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{msg}</div>}
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--color-ink)]">Partner owners ({owners.length})</h2>
-          {owners.map((o) => (
-            <article key={o.id} className="rounded-xl border border-[var(--color-card-border)] bg-white p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-[var(--color-ink)]">{o.businessName}</h3>
-                    <span className="rounded-full bg-[var(--color-cream-chip)] px-2.5 py-0.5 text-xs font-bold">{o.status}</span>
-                  </div>
-                  <p className="text-xs text-[var(--color-ink-muted)]">
-                    {o.user.name} · {o.user.email} · {o._count.properties} properties
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {o.status !== 'APPROVED' && (
-                    <button
-                      type="button"
-                      onClick={() => void runAction(`Approved owner ${o.businessName}.`, () => approveAdminOwner(o.id, accessToken!))}
-                      className="min-h-[36px] rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white"
-                    >
-                      Approve owner
-                    </button>
-                  )}
-                  <input
-                    type="text"
-                    placeholder="Reject reason"
-                    value={rejectReasons[o.id] ?? ''}
-                    onChange={(e) => setRejectReasons((p) => ({ ...p, [o.id]: e.target.value }))}
-                    className="min-h-[36px] rounded-lg border border-[var(--color-input-border)] px-2.5 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void runAction(`Rejected owner ${o.businessName}.`, () =>
-                        rejectAdminOwner(o.id, rejectReasons[o.id] || 'Incomplete verification', accessToken!),
-                      )
-                    }
-                    className="min-h-[36px] rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700"
-                  >
-                    Suspend
-                  </button>
-                </div>
-              </div>
-
-              {o.documents.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--color-divider)] pt-2 text-xs">
-                  {o.documents.map((doc) => (
-                    <div key={doc.id} className="flex items-center gap-2 rounded-lg bg-[var(--color-cream-page)] px-2.5 py-1.5">
-                      <span>{doc.docType} ({doc.status})</span>
-                      {doc.storageKey.startsWith('docs/') && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!accessToken) return;
-                            void openProtectedFile(`/api/v1/files/local/${doc.storageKey}`, accessToken).catch((err) =>
-                              setError(err instanceof Error ? err.message : 'Unable to open document.'),
-                            );
-                          }}
-                          className="font-bold text-[var(--color-brand-orange)] underline"
-                        >
-                          View
-                        </button>
-                      )}
-                      {doc.status === 'PENDING' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => void runAction('Document verified.', () => verifyAdminDocument(doc.id, 'VERIFIED', accessToken!))}
-                            className="font-bold text-emerald-700 underline"
-                          >
-                            Verify
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void runAction('Document rejected.', () => verifyAdminDocument(doc.id, 'REJECTED', accessToken!))}
-                            className="font-bold text-red-700 underline"
-                          >
-                            Reject
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </article>
-          ))}
-        </section>
+        {accessToken && (
+          <AdminOwnerApprovalsSection
+            owners={owners}
+            accessToken={accessToken}
+            onAction={runAction}
+            onConfirmAction={setConfirmCfg}
+            onError={setError}
+          />
+        )}
 
         <section className="space-y-3">
           <h2 className="text-lg font-bold text-[var(--color-ink)]">Properties &amp; star class ({properties.length})</h2>
@@ -177,6 +95,9 @@ export default function AdminApprovalsPage() {
                     <p className="text-xs text-[var(--color-ink-muted)]">
                       {p.area.name}, {p.city.name} · Owner: {p.owner.businessName} ({p.owner.status})
                     </p>
+                    {p.rejectionReason && (
+                      <p className="mt-1 text-xs font-semibold text-amber-800">Requested changes: {p.rejectionReason}</p>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <input
                         type="text"
@@ -199,11 +120,6 @@ export default function AdminApprovalsPage() {
                       >
                         {p.googlePlaceIdConfirmed ? 'Update Place ID' : 'Confirm Place ID'}
                       </button>
-                      {p.googlePlaceId && (
-                        <span className="text-[11px] font-semibold text-[var(--color-ink-muted)]">
-                          {p.googlePlaceIdConfirmed ? 'Confirmed' : 'Pending confirmation'}
-                        </span>
-                      )}
                     </div>
                   </div>
 
@@ -228,7 +144,6 @@ export default function AdminApprovalsPage() {
                     >
                       {p.verified ? 'Unverify' : 'Mark verified'}
                     </button>
-
                     <select
                       aria-label={`Star class for ${p.name}`}
                       value={starVal}
@@ -253,13 +168,21 @@ export default function AdminApprovalsPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        void runAction(`Rejected ${p.name} to DRAFT.`, () =>
-                          rejectAdminProperty(p.id, rejectReasons[p.id] || 'Needs listing edits', accessToken!),
-                        )
+                        setConfirmCfg({
+                          title: `Request changes (${p.name})`,
+                          description: 'Returns listing to DRAFT and removes live search visibility until resubmitted.',
+                          confirmLabel: 'Request changes',
+                          requireReason: true,
+                          reasonLabel: 'Required edits',
+                          onConfirm: (reason) =>
+                            runAction(`Requested changes on ${p.name}.`, () =>
+                              requestAdminPropertyChanges(p.id, reason, accessToken!),
+                            ),
+                        })
                       }
                       className="min-h-[36px] rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700"
                     >
-                      Reject
+                      Request changes
                     </button>
                   </div>
                 </div>
@@ -268,6 +191,8 @@ export default function AdminApprovalsPage() {
           })}
         </section>
       </div>
+
+      <ConfirmActionModal config={confirmCfg} onClose={() => setConfirmCfg(null)} />
     </AdminShell>
   );
 }

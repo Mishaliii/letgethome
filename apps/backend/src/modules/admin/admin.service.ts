@@ -3,6 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AdminRepository } from './admin.repository.js';
+import type { RequestDocumentsDto } from './dto/admin.dto.js';
 
 @Injectable()
 export class AdminService {
@@ -24,9 +25,30 @@ export class AdminService {
   async rejectOwner(adminUserId: string, ownerId: string, reason: string) {
     const owner = await this.repo.findOwnerById(ownerId);
     if (!owner) throw new NotFoundException('Owner not found');
-    const updated = await this.repo.rejectOwner(ownerId, reason);
-    await this.audit.record({ actorId: adminUserId, action: 'OWNER_REJECTED', entityType: 'OwnerProfile', entityId: ownerId, metadata: { reason } });
-    this.events.emit('owner.rejected', { ownerId, reason });
+    const cleanReason = sanitizePlainText(reason).slice(0, 500);
+    if (cleanReason.length < 3) throw new BadRequestException('A valid rejection reason is required');
+    const updated = await this.repo.rejectOwner(ownerId, cleanReason);
+    await this.audit.record({ actorId: adminUserId, action: 'OWNER_REJECTED', entityType: 'OwnerProfile', entityId: ownerId, metadata: { reason: cleanReason } });
+    this.events.emit('owner.rejected', { ownerId, reason: cleanReason });
+    return updated;
+  }
+
+  async requestOwnerDocuments(adminUserId: string, ownerId: string, dto: RequestDocumentsDto) {
+    const owner = await this.repo.findOwnerById(ownerId);
+    if (!owner) throw new NotFoundException('Owner not found');
+    const docTypes = (dto.documentTypes ?? []).map((t) => sanitizePlainText(t)).filter(Boolean);
+    const cleanReason = sanitizePlainText(dto.reason).slice(0, 420);
+    if (cleanReason.length < 3) throw new BadRequestException('Reason is required when requesting more documents');
+    const note = docTypes.length > 0 ? `Documents needed (${docTypes.join(', ')}): ${cleanReason}` : `Documents needed: ${cleanReason}`;
+    const updated = await this.repo.requestOwnerDocuments(ownerId, note);
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'OWNER_DOCS_REQUESTED',
+      entityType: 'OwnerProfile',
+      entityId: ownerId,
+      metadata: { reason: cleanReason, documentTypes: docTypes },
+    });
+    this.events.emit('owner.docs_requested', { ownerId, reason: note });
     return updated;
   }
 
@@ -39,10 +61,25 @@ export class AdminService {
   }
 
   async rejectProperty(adminUserId: string, propertyId: string, reason: string) {
+    return this.returnPropertyForEdits(adminUserId, propertyId, reason, 'PROPERTY_REJECTED');
+  }
+
+  async requestPropertyChanges(adminUserId: string, propertyId: string, reason: string) {
+    return this.returnPropertyForEdits(adminUserId, propertyId, reason, 'PROPERTY_CHANGES_REQUESTED');
+  }
+
+  private async returnPropertyForEdits(
+    adminUserId: string,
+    propertyId: string,
+    reason: string,
+    action: 'PROPERTY_REJECTED' | 'PROPERTY_CHANGES_REQUESTED',
+  ) {
     const prop = await this.repo.findPropertyById(propertyId);
     if (!prop) throw new NotFoundException('Property not found');
-    const updated = await this.repo.rejectProperty(propertyId, reason);
-    await this.audit.record({ actorId: adminUserId, action: 'PROPERTY_REJECTED', entityType: 'Property', entityId: propertyId, metadata: { reason } });
+    const cleanReason = sanitizePlainText(reason).slice(0, 500);
+    if (cleanReason.length < 3) throw new BadRequestException('A reason is required to request property changes');
+    const updated = await this.repo.rejectProperty(propertyId, cleanReason);
+    await this.audit.record({ actorId: adminUserId, action, entityType: 'Property', entityId: propertyId, metadata: { reason: cleanReason } });
     return updated;
   }
 

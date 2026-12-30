@@ -14,15 +14,30 @@ export interface AuditEntryInput {
 export class AuditRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(entry: AuditEntryInput) {
-    return this.prisma.client.auditLog.create({
-      data: {
-        actorId: entry.actorId ?? null,
-        action: entry.action,
-        entityType: entry.entityType,
-        entityId: entry.entityId,
-        metadata: (entry.metadata ?? {}) as Prisma.InputJsonValue,
-      },
-    });
+  async create(entry: AuditEntryInput) {
+    try {
+      return await this.prisma.client.auditLog.create({
+        data: {
+          actorId: entry.actorId ?? null,
+          action: entry.action,
+          entityType: entry.entityType,
+          entityId: entry.entityId,
+          metadata: (entry.metadata ?? {}) as Prisma.InputJsonValue,
+        },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003' && entry.actorId) {
+        return this.prisma.client.auditLog.create({
+          data: {
+            actorId: null,
+            action: entry.action,
+            entityType: entry.entityType,
+            entityId: entry.entityId,
+            metadata: { ...(entry.metadata ?? {}), actorIdRef: entry.actorId } as Prisma.InputJsonValue,
+          },
+        });
+      }
+      throw err;
+    }
   }
 }

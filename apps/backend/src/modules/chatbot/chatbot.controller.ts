@@ -13,6 +13,7 @@ import {
 import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
 import { UserRole } from '@letgethome/types';
+import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -97,17 +98,17 @@ export class AdminFaqController {
   }
 
   @Post()
-  create(@Body() dto: CreateFaqDto) {
-    return this.service.createFaq(dto);
+  create(@CurrentUser() admin: AuthenticatedUser, @Body() dto: CreateFaqDto) {
+    return this.service.createFaq(dto, admin.userId);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateFaqDto) {
-    return this.service.updateFaq(id, dto);
+  update(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateFaqDto) {
+    return this.service.updateFaq(id, dto, admin.userId);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.service.deleteFaq(id);
+  remove(@CurrentUser() admin: AuthenticatedUser, @Param('id') id: string) {
+    return this.service.deleteFaq(id, admin.userId);
   }
 }

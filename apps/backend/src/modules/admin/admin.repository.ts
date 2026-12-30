@@ -28,6 +28,13 @@ export class AdminRepository {
     });
   }
 
+  requestOwnerDocuments(id: string, note: string) {
+    return this.prisma.client.ownerProfile.update({
+      where: { id },
+      data: { status: 'PENDING', rejectionReason: note },
+    });
+  }
+
   findPropertyById(id: string) {
     return this.prisma.client.property.findUnique({
       where: { id },

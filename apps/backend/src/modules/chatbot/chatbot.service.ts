@@ -21,6 +21,7 @@ import type {
   SendChatMessageResponse,
 } from '@letgethome/types';
 import { JOB_QUEUE, type JobQueue } from '../jobs/job-queue.interface.js';
+import { AuditService } from '../audit/audit.service.js';
 import { CHAT_PROVIDER, type ChatProvider } from './chat-provider.interface.js';
 import { ChatbotRepository } from './chatbot.repository.js';
 import { ChatbotToolsService } from './chatbot-tools.service.js';
@@ -69,6 +70,7 @@ export class ChatbotService implements OnModuleInit {
     @Inject(CHAT_PROVIDER) private readonly provider: ChatProvider,
     @Inject(JOB_QUEUE) private readonly jobQueue: JobQueue,
     private readonly events: EventEmitter2,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit(): void {
@@ -271,16 +273,27 @@ export class ChatbotService implements OnModuleInit {
     return rows.map((f) => ({ ...f, question: sanitizePlainText(f.question), answer: sanitizePlainText(f.answer) }));
   }
 
-  createFaq(dto: CreateFaqDto): Promise<FaqItem> {
-    return this.repo.createFaq(dto);
+  async createFaq(dto: CreateFaqDto, adminUserId?: string): Promise<FaqItem> {
+    const row = await this.repo.createFaq(dto);
+    if (adminUserId) {
+      await this.audit.record({ actorId: adminUserId, action: 'ADMIN_FAQ_CREATED', entityType: 'FaqEntry', entityId: row.id });
+    }
+    return row;
   }
 
-  updateFaq(id: string, dto: UpdateFaqDto): Promise<FaqItem> {
-    return this.repo.updateFaq(id, dto);
+  async updateFaq(id: string, dto: UpdateFaqDto, adminUserId?: string): Promise<FaqItem> {
+    const row = await this.repo.updateFaq(id, dto);
+    if (adminUserId) {
+      await this.audit.record({ actorId: adminUserId, action: 'ADMIN_FAQ_UPDATED', entityType: 'FaqEntry', entityId: id });
+    }
+    return row;
   }
 
-  async deleteFaq(id: string): Promise<{ deleted: true }> {
+  async deleteFaq(id: string, adminUserId?: string): Promise<{ deleted: true }> {
     await this.repo.deleteFaq(id);
+    if (adminUserId) {
+      await this.audit.record({ actorId: adminUserId, action: 'ADMIN_FAQ_SOFT_DELETED', entityType: 'FaqEntry', entityId: id });
+    }
     return { deleted: true };
   }
 }

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { UserRole } from '@letgethome/types';
 import { PublicCache } from '../../common/public-cache.interceptor.js';
+import { CurrentUser, type AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -37,21 +38,29 @@ export class CollectionsController {
   @Post('admin/collections')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  createAdmin(@Body() dto: CreateCollectionDto) {
-    return this.service.createAdmin(dto);
+  createAdmin(@CurrentUser() admin: AuthenticatedUser, @Body() dto: CreateCollectionDto) {
+    return this.service.createAdmin(admin.userId, dto);
   }
 
   @Patch('admin/collections/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  updateAdmin(@Param('id') id: string, @Body() dto: UpdateCollectionDto) {
-    return this.service.updateAdmin(id, dto);
+  updateAdmin(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateCollectionDto,
+  ) {
+    return this.service.updateAdmin(admin.userId, id, dto);
   }
 
   @Put('admin/collections/:id/items')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  setItems(@Param('id') id: string, @Body() dto: SetCollectionItemsDto) {
-    return this.service.setItemsAdmin(id, dto.propertyIds);
+  setItems(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: SetCollectionItemsDto,
+  ) {
+    return this.service.setItemsAdmin(admin.userId, id, dto.propertyIds);
   }
 }

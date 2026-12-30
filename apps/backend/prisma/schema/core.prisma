@@ -168,6 +168,7 @@ model Property {
   policyNotes         String?           @map("policy_notes")
   googlePlaceId       String?           @map("google_place_id")
   googlePlaceIdConfirmed Boolean        @default(false) @map("google_place_id_confirmed")
+  featuredOrder       Int?              @map("featured_order")
   createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz
   owner               OwnerProfile      @relation(fields: [ownerId], references: [id])
@@ -185,6 +186,7 @@ model Property {
   collections         CollectionItem[]
   propertyNotes       PropertyNote[]
   @@index([cityId, status, verified])
+  @@index([status, featuredOrder])
   @@index([ownerId])
   @@map("properties")
 }

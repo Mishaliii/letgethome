@@ -128,13 +128,14 @@ model ChatMessage {
 }
 
 model FaqEntry {
-  id        String  @id @default(uuid()) @db.Uuid
-  slug      String  @unique
+  id        String    @id @default(uuid()) @db.Uuid
+  slug      String    @unique
   category  String
   question  String
   answer    String
-  isActive  Boolean @default(true) @map("is_active")
-  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean   @default(true) @map("is_active")
+  sortOrder Int       @default(0) @map("sort_order")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
   @@map("faq_entries")
 }
 
@@ -207,13 +208,14 @@ model Review {
 }
 
 model ContentBanner {
-  id        String  @id @default(uuid()) @db.Uuid
+  id        String    @id @default(uuid()) @db.Uuid
   title     String
   subtitle  String?
-  imageKey  String  @map("image_key")
-  targetUrl String  @map("target_url")
-  sortOrder Int     @default(0) @map("sort_order")
-  isActive  Boolean @default(true) @map("is_active")
+  imageKey  String    @map("image_key")
+  targetUrl String    @map("target_url")
+  sortOrder Int       @default(0) @map("sort_order")
+  isActive  Boolean   @default(true) @map("is_active")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
   @@map("content_banners")
 }
 

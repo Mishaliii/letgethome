@@ -60,7 +60,7 @@ export class SearchService {
       }
     }
 
-    const filtered: Array<SearchStayItem & { sortPrice: number; createdAt: Date }> = [];
+    const filtered: Array<SearchStayItem & { sortPrice: number; featuredOrder: number | null; createdAt: Date }> = [];
     for (const prop of candidates) {
       const propWindow = windowByPropId.get(prop.id);
       const matchingRooms = prop.rooms.filter((room) => {
@@ -100,6 +100,7 @@ export class SearchService {
         lng: prop.lng,
         distanceKm: distanceMap ? (distanceMap.get(prop.id) ?? null) : null,
         sortPrice,
+        featuredOrder: prop.featuredOrder ?? null,
         createdAt: prop.createdAt,
       });
     }
@@ -111,6 +112,9 @@ export class SearchService {
       if (sortMode === SearchSortOption.NEAREST) {
         return (a.distanceKm ?? Number.MAX_SAFE_INTEGER) - (b.distanceKm ?? Number.MAX_SAFE_INTEGER);
       }
+      const fa = a.featuredOrder ?? Number.MAX_SAFE_INTEGER;
+      const fb = b.featuredOrder ?? Number.MAX_SAFE_INTEGER;
+      if (fa !== fb) return fa - fb;
       if (a.verified !== b.verified) return a.verified ? -1 : 1;
       return b.createdAt.getTime() - a.createdAt.getTime();
     });
@@ -118,7 +122,9 @@ export class SearchService {
     const page = dto.page ?? 1;
     const limit = dto.limit ?? 12;
     const total = filtered.length;
-    const paged = filtered.slice((page - 1) * limit, page * limit).map(({ sortPrice: _sp, createdAt: _ca, ...item }) => item);
+    const paged = filtered
+      .slice((page - 1) * limit, page * limit)
+      .map(({ sortPrice: _sp, createdAt: _ca, featuredOrder: _fo, ...item }) => item);
 
     return { items: paged, total, page, limit };
   }
