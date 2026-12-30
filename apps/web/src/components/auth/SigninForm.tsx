@@ -124,6 +124,7 @@ export function SigninForm({
         email: email.trim(),
         code: otpCode.trim(),
         role,
+        portalRole: role,
       });
       onClearOtp();
       setSession(auth);

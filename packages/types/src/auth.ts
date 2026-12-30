@@ -54,6 +54,7 @@ export interface ResetPasswordDto {
   code: string;
   password: string;
   confirmPassword: string;
+  portalRole?: UserRole;
 }
 
 export interface SetPasswordDto {
@@ -72,8 +73,18 @@ export interface AdminLoginStartDto {
   password: string;
 }
 
-export interface AdminLoginStartResponse extends OtpRequestResponse {
-  challengeToken: string;
+export interface AdminLoginStartResponse {
+  requiresOtp?: boolean;
+  challengeToken?: string;
+  auth?: AuthResponse;
+  otpTargetHint?: string;
+  message: string;
+  expiresInMinutes?: number;
+  retryAfterSeconds?: number;
+  cooldownSeconds?: number;
+  nextResendAt?: string;
+  mailerProvider?: MailerProviderKind;
+  demoCode?: string;
 }
 
 export interface AdminLoginResendDto {

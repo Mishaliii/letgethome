@@ -1,5 +1,5 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
-import type { MailerProvider } from './mailer.interface.js';
+import { isReservedTestRecipient, type MailerProvider } from './mailer.interface.js';
 
 type FetchLike = typeof fetch;
 
@@ -48,10 +48,18 @@ export class ResendMailerProvider implements MailerProvider {
   }
 
   async sendEmail(to: string, subject: string, html: string, text: string): Promise<void> {
+    if (isReservedTestRecipient(to)) {
+      const domain = to.trim().toLowerCase().split('@')[1] ?? 'unknown';
+      this.logger.warn(`Skipped Resend email to reserved/test domain (${domain})`);
+      return;
+    }
     if (!this.apiKey) {
       this.logger.error('Resend API key missing when ResendMailerProvider was called.');
       throw new ServiceUnavailableException('Email delivery is not configured.');
     }
+
+    const safeSubject = subject.trim() || 'Let Get Home Notification';
+    const safeText = text.trim() || safeSubject;
 
     try {
       const response = await this.fetchImpl('https://api.resend.com/emails', {
@@ -63,9 +71,9 @@ export class ResendMailerProvider implements MailerProvider {
         body: JSON.stringify({
           from: this.fromAddress,
           to: [to],
-          subject,
+          subject: safeSubject,
           html,
-          text,
+          text: safeText,
         }),
       });
 

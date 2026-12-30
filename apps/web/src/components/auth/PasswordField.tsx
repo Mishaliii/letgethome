@@ -1,5 +1,12 @@
 'use client';
 
+import {
+  checkPasswordPolicyShape,
+  getMinPasswordLengthForRole,
+  getPasswordPolicyHint,
+  PASSWORD_POLICY,
+  UserRole,
+} from '@letgethome/types';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
@@ -12,7 +19,8 @@ export function PasswordField({
   autoComplete,
   minLength = 1,
   showStrengthHint = false,
-  minPolicyLength = 10,
+  minPolicyLength,
+  role,
   error,
 }: {
   id: string;
@@ -24,17 +32,26 @@ export function PasswordField({
   minLength?: number;
   showStrengthHint?: boolean;
   minPolicyLength?: number;
+  role?: UserRole | string | null;
   error?: string;
 }) {
   const [visible, setVisible] = useState(false);
 
-  const tooShort = value.length > 0 && value.length < minPolicyLength;
-  const hasMinLen = value.length >= minPolicyLength;
-  const hasLetter = /[A-Za-z]/.test(value);
-  const hasNumber = /\d/.test(value);
+  const policyRole =
+    role ??
+    (minPolicyLength !== undefined && minPolicyLength >= PASSWORD_POLICY.ADMIN_MIN_LENGTH
+      ? UserRole.ADMIN
+      : UserRole.GUEST);
+  const effectiveMin = minPolicyLength ?? getMinPasswordLengthForRole(policyRole);
+  const check = checkPasswordPolicyShape(value, effectiveMin >= PASSWORD_POLICY.ADMIN_MIN_LENGTH ? 'ADMIN' : 'GUEST');
+  const tooShort = value.length > 0 && value.length < effectiveMin;
+  const hasMinLen = value.length >= effectiveMin;
   const score = tooShort
     ? 0
-    : [hasMinLen, hasLetter, hasNumber, value.length >= minPolicyLength + 4].filter(Boolean).length;
+    : [hasMinLen, check.hasLetter, check.hasNumber, value.length >= effectiveMin + 4].filter(Boolean).length;
+  const hintText = getPasswordPolicyHint(
+    effectiveMin >= PASSWORD_POLICY.ADMIN_MIN_LENGTH ? 'ADMIN' : 'GUEST',
+  );
   const strengthLabel = !value
     ? ''
     : tooShort
@@ -56,7 +73,7 @@ export function PasswordField({
           type={visible ? 'text' : 'password'}
           required
           minLength={minLength}
-          maxLength={128}
+          maxLength={PASSWORD_POLICY.MAX_LENGTH}
           autoComplete={autoComplete}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -81,9 +98,7 @@ export function PasswordField({
       {showStrengthHint && (
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px] text-[var(--color-ink-muted)]">
-            <span>
-              At least {minPolicyLength} chars, 1 letter, 1 number (avoid common words)
-            </span>
+            <span>{hintText}</span>
             {strengthLabel && (
               <span className={`font-semibold ${tooShort ? 'text-red-600' : 'text-[var(--color-ink)]'}`}>
                 {strengthLabel}

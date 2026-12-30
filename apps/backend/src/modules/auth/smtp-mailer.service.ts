@@ -1,6 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
-import type { MailerProvider } from './mailer.interface.js';
+import { isReservedTestRecipient, type MailerProvider } from './mailer.interface.js';
 
 @Injectable()
 export class SmtpMailerProvider implements MailerProvider {
@@ -42,12 +42,21 @@ export class SmtpMailerProvider implements MailerProvider {
   }
 
   async sendEmail(to: string, subject: string, html: string, text: string): Promise<void> {
+    if (isReservedTestRecipient(to)) {
+      const domain = to.trim().toLowerCase().split('@')[1] ?? 'unknown';
+      this.logger.warn(`Skipped SMTP email to reserved/test domain (${domain})`);
+      return;
+    }
+
+    const safeSubject = subject.trim() || 'Let Get Home Notification';
+    const safeText = text.trim() || safeSubject;
+
     try {
       const info = await this.transporter.sendMail({
         from: this.fromAddress,
         to,
-        subject,
-        text,
+        subject: safeSubject,
+        text: safeText,
         html,
       });
       this.logger.log(`Email dispatched via SMTP (messageId=${info.messageId})`);

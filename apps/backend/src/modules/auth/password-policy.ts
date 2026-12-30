@@ -1,6 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { hash, verify } from '@node-rs/argon2';
-import { UserRole } from '@letgethome/types';
+import {
+  getMinPasswordLengthForRole,
+  PASSWORD_POLICY,
+  UserRole,
+} from '@letgethome/types';
 import { COMMON_PASSWORDS } from './common-passwords.js';
 
 const ARGON2_OPTS = {
@@ -32,7 +36,7 @@ export async function verifyDummyPassword(plain: string): Promise<void> {
 }
 
 export function getMinPasswordLength(role?: UserRole | string | null): number {
-  return role === UserRole.ADMIN || role === UserRole.OWNER ? 12 : 10;
+  return getMinPasswordLengthForRole(role);
 }
 
 export function validatePasswordPolicy(
@@ -40,9 +44,9 @@ export function validatePasswordPolicy(
   context: { role?: UserRole | string | null; email?: string | null; name?: string | null },
 ): void {
   const minLen = getMinPasswordLength(context.role);
-  if (password.length < minLen || password.length > 128) {
+  if (password.length < minLen || password.length > PASSWORD_POLICY.MAX_LENGTH) {
     throw new BadRequestException(
-      `Password must be between ${minLen} and 128 characters`,
+      `Password must be between ${minLen} and ${PASSWORD_POLICY.MAX_LENGTH} characters`,
     );
   }
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {

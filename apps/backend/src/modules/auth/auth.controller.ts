@@ -151,8 +151,17 @@ export class AuthController {
 
   @Post('admin/login/start')
   @HttpCode(200)
-  adminLoginStart(@Body() dto: AdminLoginStartDto, @Req() req: Request) {
-    return this.adminAuthService.startLogin(dto, getClientIp(req));
+  async adminLoginStart(
+    @Body() dto: AdminLoginStartDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.adminAuthService.startLogin(dto, getClientIp(req));
+    if (result.refreshToken) {
+      setRefreshCookie(res, result.refreshToken);
+    }
+    const { refreshToken: _rt, ...publicResult } = result;
+    return publicResult;
   }
 
   @Post('admin/login/resend')

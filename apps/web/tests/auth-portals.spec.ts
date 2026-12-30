@@ -89,7 +89,7 @@ test('Auth portals: 404 /admin & robots, User signup redirect + sign-out, Owner 
     // 4. Owner signup inside Owner tab -> immediate /owner waiting banner -> Sign out
     await page.getByRole('group', { name: 'Sign in as' }).getByRole('button', { name: 'Owner' }).click();
     await page.getByRole('tab', { name: 'Create account' }).click();
-    await page.getByLabel('Password', { exact: true }).fill('Owner10chr');
+    await page.getByLabel('Password', { exact: true }).fill('Own7ch1');
     await expect(page.getByText('Too short')).toBeVisible();
 
     await page.getByLabel('Full name').fill('Portal Owner');

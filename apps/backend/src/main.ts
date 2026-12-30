@@ -61,6 +61,9 @@ async function bootstrap(): Promise<void> {
   console.log(
     `[api] Payments: provider=${paymentConfig.provider}, demoPayments=${paymentConfig.demoPaymentsEnabled ? 'enabled' : 'disabled'}`,
   );
+  if (process.env.ADMIN_REQUIRE_OTP?.trim().toLowerCase() === 'false') {
+    console.warn('[api] SECURITY WARNING: ADMIN_REQUIRE_OTP=false — admin password-only login is enabled!');
+  }
 }
 
 bootstrap().catch((err) => {

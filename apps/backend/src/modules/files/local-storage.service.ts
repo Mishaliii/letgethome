@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -7,9 +7,13 @@ import type { StorageProvider, UploadFileInput } from './storage.interface.js';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const READONLY_ERR_CODES = new Set(['EROFS', 'EACCES', 'EPERM']);
 
 @Injectable()
 export class LocalStorageProvider implements StorageProvider {
+  private readonly logger = new Logger(LocalStorageProvider.name);
+  private readonly fsOps = fs;
+
   getBaseDir(): string {
     return path.resolve(process.cwd(), process.env.LOCAL_STORAGE_DIR ?? './uploads');
   }
@@ -40,8 +44,19 @@ export class LocalStorageProvider implements StorageProvider {
       throw new BadRequestException('Invalid storage path');
     }
 
-    await fs.mkdir(path.dirname(targetPath), { recursive: true });
-    await fs.writeFile(targetPath, input.buffer);
+    try {
+      await this.fsOps.mkdir(path.dirname(targetPath), { recursive: true });
+      await this.fsOps.writeFile(targetPath, input.buffer);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code && READONLY_ERR_CODES.has(code)) {
+        this.logger.warn(`Local upload blocked (${code}): local storage directory is not writable`);
+        throw new ServiceUnavailableException(
+          'File uploads are not configured for this environment yet. Contact support or configure cloud storage.',
+        );
+      }
+      throw err;
+    }
 
     return { storageKey, url: `/api/v1/files/local/${storageKey}` };
   }

@@ -2,6 +2,15 @@ import { defineConfig } from '@playwright/test';
 
 const isDevOriginOnly = process.argv.some((a) => a.includes('dev-origin'));
 
+const safePlaywrightEnv: Record<string, string> = {
+  ...(process.env as Record<string, string>),
+  MAIL_PROVIDER: 'console',
+  RESEND_API_KEY: '',
+  SMTP_HOST: '',
+  SMTP_USER: '',
+  SMTP_PASS: '',
+};
+
 export default defineConfig({
   testDir: './tests',
   timeout: 90_000,
@@ -26,12 +35,14 @@ export default defineConfig({
           port: 4000,
           reuseExistingServer: true,
           timeout: 60_000,
+          env: safePlaywrightEnv,
         },
         {
           command: 'pnpm --filter @letgethome/web start',
           port: 3000,
           reuseExistingServer: true,
           timeout: 60_000,
+          env: safePlaywrightEnv,
         },
       ],
 });

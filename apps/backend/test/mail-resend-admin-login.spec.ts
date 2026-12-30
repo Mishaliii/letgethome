@@ -125,11 +125,11 @@ describe('Mail Resend Provider & Admin Two-Step Login', () => {
       }) as typeof fetch,
     });
 
-    await okMailer.sendOtp('guest@example.com', '482913', 10);
+    await okMailer.sendOtp('guest@letgethome.com', '482913', 10);
     expect(calledUrl).toBe('https://api.resend.com/emails');
     expect(calledHeaders.Authorization).toBe('Bearer re_test_dummy_key');
     const parsed = JSON.parse(calledBody) as { from: string; to: string[]; subject: string; html: string; text: string };
-    expect(parsed.to).toEqual(['guest@example.com']);
+    expect(parsed.to).toEqual(['guest@letgethome.com']);
     expect(parsed.text).toContain('482913');
     expect(parsed.text).toContain('10 minutes');
     expect(parsed.text.toLowerCase()).toContain('ignore');
@@ -140,7 +140,7 @@ describe('Mail Resend Provider & Admin Two-Step Login', () => {
       fromAddress: 'Let Get Home <no-reply@letgethome.com>',
       fetchImpl: (async () => new Response('Bad gateway', { status: 502 })) as typeof fetch,
     });
-    await expect(failMailer.sendOtp('guest@example.com', '482913', 10)).rejects.toThrow(
+    await expect(failMailer.sendOtp('guest@letgethome.com', '482913', 10)).rejects.toThrow(
       ServiceUnavailableException,
     );
   });
@@ -148,7 +148,9 @@ describe('Mail Resend Provider & Admin Two-Step Login', () => {
   it('selects mailer priority Resend -> SMTP -> Console', async () => {
     const origResend = process.env.RESEND_API_KEY;
     const origSmtp = process.env.SMTP_HOST;
+    const origEnv = process.env.NODE_ENV;
     try {
+      process.env.NODE_ENV = 'development';
       delete process.env.RESEND_API_KEY;
       delete process.env.SMTP_HOST;
       const mConsole = await Test.createTestingModule({ imports: [AuthModule, AppModule] }).compile();
@@ -165,6 +167,7 @@ describe('Mail Resend Provider & Admin Two-Step Login', () => {
       expect(mResend.get(MAILER_PROVIDER)).toBeInstanceOf(ResendMailerProvider);
       await mResend.close();
     } finally {
+      process.env.NODE_ENV = origEnv;
       if (origResend === undefined) delete process.env.RESEND_API_KEY;
       else process.env.RESEND_API_KEY = origResend;
       if (origSmtp === undefined) delete process.env.SMTP_HOST;

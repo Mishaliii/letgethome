@@ -1,5 +1,6 @@
 'use client';
 
+import { getMinPasswordLengthForRole } from '@letgethome/types';
 import { useState } from 'react';
 import { changeAccountPassword } from '../../lib/auth-api';
 import { useAuth } from '../../lib/auth-store';
@@ -19,7 +20,7 @@ export function ForceChangePasswordForm({
 
   if (!accessToken || !user?.mustChangePassword) return null;
 
-  const minLen = user.role === 'ADMIN' || user.role === 'OWNER' ? 12 : 10;
+  const minLen = getMinPasswordLengthForRole(user.role);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

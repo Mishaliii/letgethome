@@ -58,5 +58,8 @@ export class AuthModule implements OnModuleInit {
 
   onModuleInit(): void {
     this.logger.log(`Active mail provider: ${resolveActiveMailerKind()}`);
+    if (process.env.ADMIN_REQUIRE_OTP?.trim().toLowerCase() === 'false') {
+      this.logger.warn('SECURITY WARNING: ADMIN_REQUIRE_OTP is false — admin password-only login is enabled!');
+    }
   }
 }

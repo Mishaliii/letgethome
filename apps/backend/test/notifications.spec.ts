@@ -28,9 +28,11 @@ describe('S07: Callbacks, Notification Templates & Job Retries', () => {
   const createdJobIds: string[] = [];
   const sentEmails: Array<{ to: string; subject: string; text: string }> = [];
   const originalCronSecret = process.env.CRON_SECRET;
+  const originalAdminAlert = process.env.ADMIN_ALERT_EMAIL;
 
   beforeAll(async () => {
     process.env.CRON_SECRET = 'test-cron-secret-s07';
+    process.env.ADMIN_ALERT_EMAIL = 'alerts-test@letgethome.com';
     const testMailer: MailerProvider = {
       sendOtp: async () => {},
       sendGiftCard: async () => {},
@@ -76,6 +78,8 @@ describe('S07: Callbacks, Notification Templates & Job Retries', () => {
       });
     } finally {
       process.env.CRON_SECRET = originalCronSecret;
+      if (originalAdminAlert === undefined) delete process.env.ADMIN_ALERT_EMAIL;
+      else process.env.ADMIN_ALERT_EMAIL = originalAdminAlert;
       await app.close();
     }
   });
