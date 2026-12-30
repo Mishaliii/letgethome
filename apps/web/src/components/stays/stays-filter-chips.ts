@@ -131,13 +131,19 @@ export function parseStaysSearchParams(sp: Pick<URLSearchParams, 'get'>): Parsed
 export function restoreStaysScrollPosition(): void {
   if (typeof window === 'undefined') return;
   try {
+    const allowRestore = sessionStorage.getItem('lgh_allow_stays_restore') === '1';
     const raw = sessionStorage.getItem('lgh_stays_scroll');
+    if (!allowRestore) {
+      if (raw) sessionStorage.removeItem('lgh_stays_scroll');
+      return;
+    }
+    sessionStorage.removeItem('lgh_allow_stays_restore');
     if (!raw) return;
     const saved = JSON.parse(raw) as { url?: string; y?: number };
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     if (saved.url === currentUrl && typeof saved.y === 'number') {
       sessionStorage.removeItem('lgh_stays_scroll');
-      requestAnimationFrame(() => window.scrollTo(0, saved.y!));
+      requestAnimationFrame(() => window.scrollTo({ top: saved.y!, left: 0, behavior: 'auto' }));
     }
   } catch {
     // Ignore storage errors

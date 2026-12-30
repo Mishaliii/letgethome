@@ -15,6 +15,7 @@ import {
   toSearchUrlPatch,
 } from './stays-filter-chips';
 import { StayResultCard } from './StayResultCard';
+import { StaysEmptyCard } from './StaysEmptyCard';
 import { StaysPagination } from './StaysPagination';
 import { StaysSearchBar } from './StaysSearchBar';
 
@@ -201,7 +202,7 @@ export function StaysSearchClient() {
       </FilterDrawer>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div className="hidden lg:col-span-1 lg:block lg:self-start">
+        <div className="hidden lg:col-span-1 lg:block">
           <FilterSidebar
             {...sharedSidebarProps}
             onClearAll={() => router.replace(`/stays?type=${type}`)}
@@ -262,26 +263,11 @@ export function StaysSearchClient() {
                 </button>
               </div>
             ) : stays.length === 0 ? (
-              <div className="lgh-fade-in rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-8 text-center">
-                <p className="text-sm font-medium text-[var(--color-ink)]">No stays matched those filters.</p>
-                <p className="mt-1 text-xs text-[var(--color-ink-muted)]">Try clearing filters or switching Hourly / Daily mode.</p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => router.replace(`/stays?type=${type}`)}
-                    className="lgh-interactive min-h-[40px] rounded-lg bg-[var(--color-brand-orange)] px-4 text-xs font-semibold text-white"
-                  >
-                    Clear all filters
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateUrl({ type: type === 'HOURLY' ? 'DAILY' : 'HOURLY' })}
-                    className="lgh-interactive min-h-[40px] rounded-lg border border-[var(--color-input-border)] bg-white px-4 text-xs font-semibold text-[var(--color-ink)]"
-                  >
-                    Switch to {type === 'HOURLY' ? 'Daily' : 'Hourly'} stays
-                  </button>
-                </div>
-              </div>
+              <StaysEmptyCard
+                mode={type}
+                onClearAll={() => router.replace(`/stays?type=${type}`)}
+                onSwitchMode={() => updateUrl({ type: type === 'HOURLY' ? 'DAILY' : 'HOURLY' })}
+              />
             ) : (
               <div className="lgh-fade-in space-y-4">
                 {stays.map((stay, idx) => (

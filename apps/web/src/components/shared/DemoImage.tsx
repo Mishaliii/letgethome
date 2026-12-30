@@ -9,6 +9,8 @@ interface DemoImageProps {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  loading?: 'eager' | 'lazy';
+  onLoad?: () => void;
 }
 
 export function DemoImage({
@@ -17,6 +19,8 @@ export function DemoImage({
   className = 'object-cover',
   sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw',
   priority = false,
+  loading,
+  onLoad,
 }: DemoImageProps) {
   const [failed, setFailed] = useState(false);
 
@@ -31,8 +35,13 @@ export function DemoImage({
       fill
       sizes={sizes}
       priority={priority}
+      loading={priority ? undefined : loading}
       className={className}
-      onError={() => setFailed(true)}
+      onLoad={onLoad}
+      onError={() => {
+        setFailed(true);
+        onLoad?.();
+      }}
     />
   );
 }

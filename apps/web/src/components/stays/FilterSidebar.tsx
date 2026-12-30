@@ -2,7 +2,7 @@
 
 import type { CatalogMetaResponse } from '@letgethome/types';
 import { ChevronDown } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface FilterSidebarProps {
   propertyType: string;
@@ -58,11 +58,11 @@ export function FilterSidebar({
   onChange,
   onClearAll,
 }: FilterSidebarProps) {
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    Internet: true,
-    'In the room': true,
-  });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [localAmenities, setLocalAmenities] = useState<string[]>(selectedAmenities);
+  const [scrolledDown, setScrolledDown] = useState(false);
+  const [canScrollMore, setCanScrollMore] = useState(false);
+  const asideRef = useRef<HTMLElement | null>(null);
 
   const selectedKey = selectedAmenities.join(',');
   useEffect(() => {
@@ -78,6 +78,22 @@ export function FilterSidebar({
     grouped.set(cat, arr);
   }
 
+  const syncScrollShadows = useCallback(() => {
+    const el = asideRef.current;
+    if (!el) return;
+    setScrolledDown(el.scrollTop > 2);
+    setCanScrollMore(el.scrollHeight - el.clientHeight > 4 && el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(syncScrollShadows, 240);
+    window.addEventListener('resize', syncScrollShadows);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', syncScrollShadows);
+    };
+  }, [amenities.length, openGroups, syncScrollShadows]);
+
   function toggleAmenity(code: string) {
     const next = localAmenities.includes(code)
       ? localAmenities.filter((c) => c !== code)
@@ -88,12 +104,21 @@ export function FilterSidebar({
 
   return (
     <aside
+      ref={asideRef}
+      onScroll={syncScrollShadows}
       data-testid={sticky ? 'stays-filter-sidebar' : 'stays-filter-drawer-body'}
-      className={`rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] p-5 ${
-        sticky ? 'lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto overscroll-y-contain' : ''
+      className={`rounded-xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] ${
+        sticky
+          ? 'lg:sticky lg:top-[73px] lg:max-h-[calc(100vh-84px)] lg:overflow-y-auto overscroll-y-contain'
+          : 'overflow-hidden'
       }`}
     >
-      <div className="flex items-center justify-between border-b border-[var(--color-divider)] pb-3">
+      <div
+        data-testid={sticky ? 'filters-pinned-header' : undefined}
+        className={`sticky top-0 z-10 flex items-center justify-between border-b border-[var(--color-divider)] bg-[var(--color-cream-page)] px-4 py-2.5 transition-shadow ${
+          scrolledDown ? 'shadow-[0_6px_12px_-6px_rgba(43,43,43,0.18)]' : ''
+        }`}
+      >
         <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--color-ink)]">Filters</h2>
         <button
           type="button"
@@ -104,8 +129,8 @@ export function FilterSidebar({
         </button>
       </div>
 
-      <div className="mt-4 space-y-4">
-        <label className="flex min-h-[38px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[var(--color-ink)]">
+      <div className="space-y-2.5 px-4 pt-3 pb-3">
+        <label className="flex min-h-[32px] cursor-pointer items-center gap-2 text-sm font-medium text-[var(--color-ink)]">
           <input
             type="checkbox"
             checked={verifiedOnly}
@@ -116,7 +141,7 @@ export function FilterSidebar({
         </label>
 
         <div>
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">Price range (INR)</p>
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">Price range (INR)</p>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="number"
@@ -125,7 +150,7 @@ export function FilterSidebar({
               onChange={(e) => onChange({ minPriceRupees: e.target.value })}
               placeholder="Min ₹"
               aria-label="Minimum price in rupees"
-              className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
+              className="min-h-[36px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
             />
             <input
               type="number"
@@ -134,37 +159,37 @@ export function FilterSidebar({
               onChange={(e) => onChange({ maxPriceRupees: e.target.value })}
               placeholder="Max ₹"
               aria-label="Maximum price in rupees"
-              className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
+              className="min-h-[36px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
             />
           </div>
         </div>
 
-        <div>
-          <label htmlFor="filter-property-type" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
-            Property type
-          </label>
-          <select
-            id="filter-property-type"
-            value={propertyType}
-            onChange={(e) => onChange({ propertyType: e.target.value })}
-            className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
-          >
-            {PROPERTY_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>{t.label}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div>
-            <label htmlFor="filter-star-class" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+            <label htmlFor="filter-property-type" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+              Property type
+            </label>
+            <select
+              id="filter-property-type"
+              value={propertyType}
+              onChange={(e) => onChange({ propertyType: e.target.value })}
+              className="min-h-[36px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2 text-sm"
+            >
+              {PROPERTY_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="filter-star-class" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
               Star class
             </label>
             <select
               id="filter-star-class"
               value={starClass}
               onChange={(e) => onChange({ starClass: e.target.value })}
-              className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
+              className="min-h-[36px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2 text-sm"
             >
               <option value="">Any stars</option>
               <option value="5">5 stars</option>
@@ -172,16 +197,18 @@ export function FilterSidebar({
               <option value="3">3 stars</option>
             </select>
           </div>
+        </div>
 
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div>
-            <label htmlFor="filter-min-rating" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+            <label htmlFor="filter-min-rating" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
               Guest rating
             </label>
             <select
               id="filter-min-rating"
               value={minRating}
               onChange={(e) => onChange({ minRating: e.target.value })}
-              className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
+              className="min-h-[36px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2 text-sm"
             >
               <option value="">Any rating</option>
               <option value="4.5">4.5+ Exceptional</option>
@@ -191,14 +218,14 @@ export function FilterSidebar({
           </div>
 
           <div>
-            <label htmlFor="filter-bedrooms" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+            <label htmlFor="filter-bedrooms" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
               Bedrooms
             </label>
             <select
               id="filter-bedrooms"
               value={minBedrooms}
               onChange={(e) => onChange({ minBedrooms: e.target.value })}
-              className="min-h-[40px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2.5 text-sm"
+              className="min-h-[36px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-2 text-sm"
             >
               <option value="">Any bedrooms</option>
               <option value="1">1+ bedrooms</option>
@@ -209,14 +236,14 @@ export function FilterSidebar({
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
+          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
             Amenities
           </p>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {Array.from(grouped.entries()).map(([category, items]) => {
               const isOpen = openGroups[category] ?? false;
               return (
-                <div key={category} className="rounded-lg border border-[var(--color-card-border)] bg-white px-3 py-2">
+                <div key={category} className="rounded-lg border border-[var(--color-card-border)] bg-white px-2.5 py-1.5">
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -230,9 +257,9 @@ export function FilterSidebar({
                     />
                   </button>
                   <div className="lgh-accordion-panel" data-open={isOpen ? 'true' : 'false'}>
-                    <div className="lgh-accordion-inner space-y-1 pt-2">
+                    <div className="lgh-accordion-inner space-y-1 pt-1.5">
                       {items.map((a) => (
-                        <label key={a.code} className="flex min-h-[32px] cursor-pointer items-center gap-2 text-xs text-[var(--color-ink)]">
+                        <label key={a.code} className="flex min-h-[28px] cursor-pointer items-center gap-2 text-xs text-[var(--color-ink)]">
                           <input
                             type="checkbox"
                             checked={localAmenities.includes(a.code)}
@@ -250,6 +277,14 @@ export function FilterSidebar({
           </div>
         </div>
       </div>
+
+      {sticky && canScrollMore && (
+        <div
+          data-testid="filters-bottom-shadow"
+          aria-hidden="true"
+          className="pointer-events-none sticky bottom-0 z-10 h-5 bg-gradient-to-t from-[var(--color-cream-page)] via-[var(--color-cream-page)]/85 to-transparent"
+        />
+      )}
     </aside>
   );
 }
