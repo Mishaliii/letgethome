@@ -1,9 +1,11 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 const SCROLL_MAP_KEY = 'lgh_page_scroll_map_v1';
+const STAYS_SCROLL_KEY = 'lgh_stays_scroll';
+const STAYS_RESTORE_ALLOWED_KEY = 'lgh_allow_stays_restore';
 
 function readScrollMap(): Record<string, number> {
   try {
@@ -34,7 +36,10 @@ function ScrollObserverInner() {
   const qs = sp.toString();
   const currentKey = qs ? `${pathname}?${qs}` : pathname;
   const activeKeyRef = useRef(currentKey);
+  const prevKeyRef = useRef(currentKey);
+  const prevPathnameRef = useRef(pathname);
   const popNavigationRef = useRef(false);
+  const pendingRestoreYRef = useRef<number | null>(null);
 
   useEffect(() => {
     const onPopState = () => {
@@ -44,9 +49,44 @@ function ScrollObserverInner() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  useLayoutEffect(() => {
+    const prevKey = prevKeyRef.current;
+    const prevPathname = prevPathnameRef.current;
+    activeKeyRef.current = currentKey;
+    prevKeyRef.current = currentKey;
+    prevPathnameRef.current = pathname;
+
+    if (prevKey !== currentKey) {
+      if (popNavigationRef.current) {
+        popNavigationRef.current = false;
+        const savedY = readScrollMap()[currentKey];
+        pendingRestoreYRef.current = typeof savedY === 'number' && savedY > 0 ? savedY : null;
+        try {
+          sessionStorage.setItem(STAYS_RESTORE_ALLOWED_KEY, '1');
+        } catch {
+          // Ignore storage errors
+        }
+      } else {
+        pendingRestoreYRef.current = null;
+        try {
+          sessionStorage.removeItem(STAYS_RESTORE_ALLOWED_KEY);
+          if (prevPathname !== pathname) {
+            sessionStorage.removeItem(STAYS_SCROLL_KEY);
+          }
+        } catch {
+          // Ignore storage errors
+        }
+        if (prevPathname !== pathname) {
+          window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        }
+      }
+    }
+  }, [currentKey, pathname]);
+
   useEffect(() => {
     activeKeyRef.current = currentKey;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let restoreTimer: ReturnType<typeof setTimeout> | null = null;
 
     const persist = () => {
       writeScrollY(activeKeyRef.current, window.scrollY);
@@ -60,24 +100,24 @@ function ScrollObserverInner() {
     window.addEventListener('click', persist, true);
     window.addEventListener('pagehide', persist);
 
-    if (popNavigationRef.current) {
-      popNavigationRef.current = false;
-      const savedY = readScrollMap()[currentKey];
-      if (typeof savedY === 'number' && savedY > 0) {
-        let attempts = 0;
-        const restore = () => {
-          window.scrollTo(0, savedY);
-          attempts += 1;
-          if (Math.abs(window.scrollY - savedY) > 16 && attempts < 12) {
-            setTimeout(restore, 60);
-          }
-        };
-        requestAnimationFrame(restore);
-      }
+    const targetRestoreY = pendingRestoreYRef.current;
+    if (typeof targetRestoreY === 'number' && targetRestoreY > 0) {
+      pendingRestoreYRef.current = null;
+      let attempts = 0;
+      const restore = () => {
+        window.scrollTo({ top: targetRestoreY, left: 0, behavior: 'auto' });
+        attempts += 1;
+        // Re-apply across a few post-commit frames so Next.js ScrollAndFocusHandler or async content doesn't reset to 0
+        if (attempts < 4 || (Math.abs(window.scrollY - targetRestoreY) > 16 && attempts < 14)) {
+          restoreTimer = setTimeout(restore, 50);
+        }
+      };
+      requestAnimationFrame(restore);
     }
 
     return () => {
       if (timer) clearTimeout(timer);
+      if (restoreTimer) clearTimeout(restoreTimer);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('click', persist, true);
       window.removeEventListener('pagehide', persist);

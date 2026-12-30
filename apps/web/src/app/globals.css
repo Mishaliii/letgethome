@@ -49,8 +49,8 @@ body {
 
 @keyframes lghPageEnter {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    opacity: 1;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -124,16 +124,10 @@ body {
 
 @supports (view-transition-name: root) {
   ::view-transition-old(root) {
-    animation: 150ms ease-out both lghFadeOut;
+    animation: 150ms ease-out both;
   }
   ::view-transition-new(root) {
     animation: 190ms cubic-bezier(0.22, 1, 0.36, 1) both lghPageEnter;
-  }
-}
-
-@keyframes lghFadeOut {
-  to {
-    opacity: 0;
   }
 }
 

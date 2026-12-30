@@ -1,11 +1,10 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { HERO_SLIDES } from '../../config/home-placeholders';
-import { DemoImage } from '../shared/DemoImage';
 import { NearMeButton } from '../shared/NearMeButton';
+import { HeroBannerSlides } from './HeroBannerSlides';
 
 function formatLocalDateInput(offsetDays = 0): string {
   const d = new Date(Date.now() + offsetDays * 86_400_000);
@@ -34,7 +33,6 @@ interface HeroSearchProps {
 
 export function HeroSearch({ onNearMe, nearMeLoading }: HeroSearchProps) {
   const router = useRouter();
-  const [slideIdx, setSlideIdx] = useState(0);
   const [mode, setMode] = useState<'HOURLY' | 'DAILY'>('HOURLY');
   const [q, setQ] = useState('Kochi');
   const [date, setDate] = useState('');
@@ -47,8 +45,6 @@ export function HeroSearch({ onNearMe, nearMeLoading }: HeroSearchProps) {
     setDate((prev) => prev || formatLocalDateInput(0));
     setCheckOutDate((prev) => prev || formatLocalDateInput(1));
   }, []);
-
-  const slide = HERO_SLIDES[slideIdx];
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -69,37 +65,7 @@ export function HeroSearch({ onNearMe, nearMeLoading }: HeroSearchProps) {
   return (
     <section id="search-bar" className="lgh-container pt-4 pb-10">
       <div className="relative">
-        <div
-          className={`relative flex min-h-[320px] items-center overflow-hidden rounded-2xl bg-gradient-to-br ${slide.bgClass} px-6 py-12 text-white md:min-h-[380px] md:px-14`}
-        >
-          <div className="pointer-events-none absolute inset-0">
-            <DemoImage src={slide.imageUrl} alt={slide.subtitle} className="h-full w-full object-cover opacity-55" />
-          </div>
-          <div className="relative z-10 max-w-xl">
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
-              {slide.title}
-              <span className="block font-medium">{slide.subtitle}</span>
-            </h1>
-            <p className="mt-3 text-sm text-white/90 sm:text-base">{slide.caption}</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setSlideIdx((i) => (i === 0 ? HERO_SLIDES.length - 1 : i - 1))}
-            className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white hover:bg-black/55"
-            aria-label="Previous hero slide"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
-            className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white hover:bg-black/55"
-            aria-label="Next hero slide"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-        </div>
+        <HeroBannerSlides />
 
         <form
           onSubmit={handleSubmit}

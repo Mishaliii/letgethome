@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PropertyDetailClient } from '../../../components/property/PropertyDetailClient';
 import { fetchServerPropertyBundle } from '../../../lib/server-api';
+import StayDetailLoading from './loading';
 
 export async function generateMetadata({
   params,
@@ -34,7 +35,7 @@ export default async function PropertyDetailPage({
   const initialBundle = sp?.ssr === '0' ? null : await fetchServerPropertyBundle(id);
 
   return (
-    <Suspense fallback={<div className="lgh-container py-12 text-sm text-[var(--color-ink-muted)]">Loading stay...</div>}>
+    <Suspense fallback={<StayDetailLoading />}>
       <PropertyDetailClient propertyId={id} initialBundle={initialBundle} />
     </Suspense>
   );

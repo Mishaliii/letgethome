@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { StaysSearchClient } from '../../components/stays/StaysSearchClient';
+import StaysLoading from './loading';
 
 export const metadata: Metadata = {
   title: 'Search Stays',
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function StaysPage() {
   return (
-    <Suspense fallback={<div className="lgh-container py-12 text-sm text-[var(--color-ink-muted)]">Loading stays...</div>}>
+    <Suspense fallback={<StaysLoading />}>
       <StaysSearchClient />
     </Suspense>
   );
