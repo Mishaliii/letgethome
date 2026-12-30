@@ -18,7 +18,6 @@ export class NotificationsListener {
     const propertyName = ctx.room.property.name;
     const ownerEmail = ctx.room.property.owner.user.email;
     const guestEmail = ctx.guest.email;
-    const adminEmail = this.notifications.getAdminAlertEmail();
 
     await Promise.all([
       this.notifications.enqueueTemplateEmail(guestEmail, 'BOOKING_CONFIRMED_GUEST', {
@@ -31,7 +30,7 @@ export class NotificationsListener {
         propertyName,
         baseAmountPaise: ctx.baseAmountPaise,
       }),
-      this.notifications.enqueueTemplateEmail(adminEmail, 'BOOKING_CONFIRMED_ADMIN', {
+      this.notifications.enqueueAdminAlert('BOOKING_CONFIRMED_ADMIN', {
         referenceCode: ctx.referenceCode,
         propertyName,
         totalAmountPaise: ctx.totalAmountPaise,
@@ -100,16 +99,12 @@ export class NotificationsListener {
     phone?: string | null;
     businessName: string;
   }) {
-    await this.notifications.enqueueTemplateEmail(
-      this.notifications.getAdminAlertEmail(),
-      'OWNER_SIGNUP_ADMIN',
-      {
-        ownerName: payload.name,
-        email: payload.email,
-        phone: payload.phone ?? 'Not provided',
-        businessName: payload.businessName,
-      },
-    );
+    await this.notifications.enqueueAdminAlert('OWNER_SIGNUP_ADMIN', {
+      ownerName: payload.name,
+      email: payload.email,
+      phone: payload.phone ?? 'Not provided',
+      businessName: payload.businessName,
+    });
   }
 
   @OnEvent('gift_card.activated')
@@ -130,10 +125,6 @@ export class NotificationsListener {
     city: string | null;
     topic: string | null;
   }) {
-    await this.notifications.enqueueTemplateEmail(
-      this.notifications.getAdminAlertEmail(),
-      'CALLBACK_RECEIVED_ADMIN',
-      payload,
-    );
+    await this.notifications.enqueueAdminAlert('CALLBACK_RECEIVED_ADMIN', payload);
   }
 }

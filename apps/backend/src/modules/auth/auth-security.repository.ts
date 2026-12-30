@@ -42,25 +42,34 @@ export class AuthSecurityRepository {
     });
   }
 
-  async completePendingSignupVerification(email: string, otpId: string) {
+  async completePendingSignupVerification(
+    email: string,
+    otpId: string,
+    requestedRole?: UserRole.GUEST | UserRole.OWNER,
+  ) {
     try {
       return await this.prisma.client.$transaction(async (tx) => {
         const pending = await tx.pendingSignup.findUnique({ where: { email } });
-        await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } });
-        if (!pending || pending.expiresAt.getTime() <= Date.now()) {
-          return null;
-        }
-
         const existing = await tx.user.findUnique({
           where: { email },
           include: { ownerProfile: true },
         });
         if (existing) {
-          await tx.pendingSignup.delete({ where: { email } });
-          if (existing.role !== pending.role) {
-            throw new ConflictException(buildCrossRoleSignupMessage(existing.role, pending.role));
+          const checkRole = requestedRole ?? pending?.role;
+          if (checkRole && existing.role !== checkRole) {
+            throw new ConflictException(buildCrossRoleSignupMessage(existing.role, checkRole));
           }
+          await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } });
+          if (pending) await tx.pendingSignup.delete({ where: { email } });
           return { user: existing, referralCode: null as string | null, created: false };
+        }
+        if (pending && requestedRole && pending.role !== requestedRole) {
+          throw new ConflictException(buildCrossRoleSignupMessage(pending.role, requestedRole));
+        }
+
+        await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } });
+        if (!pending || pending.expiresAt.getTime() <= Date.now()) {
+          return null;
         }
 
         const referralCode = `LGH${crypto.randomBytes(4).toString('hex').toUpperCase()}`;

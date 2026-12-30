@@ -7,7 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { UserRole } from '@letgethome/types';
+import { PASSWORD_POLICY, UserRole } from '@letgethome/types';
 
 export class RequestOtpDto {
   @IsEmail()
@@ -37,6 +37,10 @@ export class VerifyOtpDto {
   @IsString()
   @MaxLength(120)
   businessName?: string;
+
+  @IsOptional()
+  @IsEnum([UserRole.GUEST, UserRole.OWNER], { message: 'Portal role must be GUEST or OWNER' })
+  portalRole?: UserRole.GUEST | UserRole.OWNER;
 }
 
 export class SignupDto {
@@ -50,13 +54,13 @@ export class SignupDto {
   email!: string;
 
   @IsString()
-  @MinLength(10)
-  @MaxLength(128)
+  @MinLength(PASSWORD_POLICY.GUEST_MIN_LENGTH)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   password!: string;
 
   @IsString()
-  @MinLength(10)
-  @MaxLength(128)
+  @MinLength(PASSWORD_POLICY.GUEST_MIN_LENGTH)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   confirmPassword!: string;
 
   @IsOptional()
@@ -100,6 +104,10 @@ export class ForgotPasswordDto {
   @IsEmail()
   @MaxLength(254)
   email!: string;
+
+  @IsOptional()
+  @IsEnum(UserRole, { message: 'portalRole must be GUEST, OWNER, or ADMIN' })
+  portalRole?: UserRole;
 }
 
 export class ResetPasswordDto {
@@ -112,42 +120,46 @@ export class ResetPasswordDto {
   code!: string;
 
   @IsString()
-  @MinLength(10)
-  @MaxLength(128)
+  @MinLength(PASSWORD_POLICY.GUEST_MIN_LENGTH)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   password!: string;
 
   @IsString()
-  @MinLength(10)
-  @MaxLength(128)
+  @MinLength(PASSWORD_POLICY.GUEST_MIN_LENGTH)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   confirmPassword!: string;
+
+  @IsOptional()
+  @IsEnum(UserRole, { message: 'portalRole must be GUEST, OWNER, or ADMIN' })
+  portalRole?: UserRole;
 }
 
 export class SetPasswordDto {
   @IsString()
-  @MinLength(10)
-  @MaxLength(128)
+  @MinLength(PASSWORD_POLICY.GUEST_MIN_LENGTH)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   password!: string;
 
   @IsString()
-  @MinLength(10)
-  @MaxLength(128)
+  @MinLength(PASSWORD_POLICY.GUEST_MIN_LENGTH)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   confirmPassword!: string;
 }
 
 export class ChangePasswordDto {
   @IsString()
   @MinLength(1)
-  @MaxLength(128)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   currentPassword!: string;
 
   @IsString()
-  @MinLength(10)
-  @MaxLength(128)
+  @MinLength(PASSWORD_POLICY.GUEST_MIN_LENGTH)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   password!: string;
 
   @IsString()
-  @MinLength(10)
-  @MaxLength(128)
+  @MinLength(PASSWORD_POLICY.GUEST_MIN_LENGTH)
+  @MaxLength(PASSWORD_POLICY.MAX_LENGTH)
   confirmPassword!: string;
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { UserRole, type AuthResponse } from '@letgethome/types';
+import { getMinPasswordLengthForRole, UserRole, type AuthResponse } from '@letgethome/types';
 import { useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { signupWithPassword, verifyAuthOtp } from '../../lib/auth-api';
@@ -49,7 +49,7 @@ export function SignupForm({
   useOtpCountdown(cooldown, onCooldownChange);
 
   const isOwner = role === 'OWNER';
-  const minPolicyLength = isOwner ? 12 : 10;
+  const minPolicyLength = getMinPasswordLengthForRole(role);
   const prefix = isOwner ? 'owner-signup' : 'user-signup';
 
   async function handleSignup(e?: React.FormEvent) {
@@ -119,6 +119,7 @@ export function SignupForm({
         email: email.trim(),
         code: otpCode.trim(),
         role,
+        portalRole: role,
         ...(name.trim() ? { name: name.trim() } : {}),
         ...(isOwner && businessName.trim() ? { businessName: businessName.trim() } : {}),
       });

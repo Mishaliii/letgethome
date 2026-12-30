@@ -1,12 +1,13 @@
 'use client';
 
+import { getMinPasswordLengthForRole } from '@letgethome/types';
 import { useState } from 'react';
 import { setInitialPassword } from '../../lib/auth-api';
 import { useAuth } from '../../lib/auth-store';
 import { PasswordField } from './PasswordField';
 
 export function SetPasswordPrompt({
-  minPolicyLength = 10,
+  minPolicyLength,
   onComplete,
 }: {
   minPolicyLength?: number;
@@ -21,7 +22,7 @@ export function SetPasswordPrompt({
 
   if (!accessToken || !user?.needsPasswordSetup) return null;
 
-  const effectiveMin = user.role === 'OWNER' || user.role === 'ADMIN' ? 12 : minPolicyLength;
+  const effectiveMin = minPolicyLength ?? getMinPasswordLengthForRole(user.role);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

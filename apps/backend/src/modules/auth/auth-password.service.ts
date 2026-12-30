@@ -201,8 +201,12 @@ export class AuthPasswordService {
     if (!user || !user.isActive) {
       throw new UnauthorizedException('OTP is invalid or expired');
     }
+    if (dto.portalRole && user.role !== dto.portalRole) {
+      throw new ConflictException(buildWrongPortalLoginMessage(user.role));
+    }
 
-    validatePasswordPolicy(dto.password, { role: user.role, email: user.email, name: user.name });
+    const policyRole = dto.portalRole ?? UserRole.GUEST;
+    validatePasswordPolicy(dto.password, { role: policyRole, email: user.email, name: user.name });
     const passwordHash = await hashPassword(dto.password);
 
     await this.authRepo.consumeOtp(otp.id);

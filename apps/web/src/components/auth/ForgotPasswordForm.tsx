@@ -1,5 +1,6 @@
 'use client';
 
+import { getMinPasswordLengthForRole, UserRole } from '@letgethome/types';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { fetchOtpStatus, forgotPasswordRequest, resetPasswordWithOtp } from '../../lib/auth-api';
@@ -9,15 +10,18 @@ import { formatOtpSentMessage } from './otp-message.util';
 
 export function ForgotPasswordForm({
   initialEmail = '',
-  minPolicyLength = 10,
+  portalRole = UserRole.GUEST,
+  minPolicyLength,
   onBack,
   onSuccess,
 }: {
   initialEmail?: string;
+  portalRole?: UserRole;
   minPolicyLength?: number;
   onBack: () => void;
   onSuccess: (email: string) => void;
 }) {
+  const effectiveMin = minPolicyLength ?? getMinPasswordLengthForRole(portalRole);
   const [email, setEmail] = useState(initialEmail);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState('');
@@ -48,7 +52,7 @@ export function ForgotPasswordForm({
     }
     setBusy(true);
     try {
-      const res = await forgotPasswordRequest(email.trim());
+      const res = await forgotPasswordRequest(email.trim(), portalRole);
       setCodeSent(true);
       setCooldown(res.retryAfterSeconds ?? 60);
       setDemoCode(res.demoCode ?? null);
@@ -70,8 +74,8 @@ export function ForgotPasswordForm({
       setError('Enter the 6-digit reset code.');
       return;
     }
-    if (password.length < minPolicyLength) {
-      setError(`Password must be at least ${minPolicyLength} characters.`);
+    if (password.length < effectiveMin) {
+      setError(`Password must be at least ${effectiveMin} characters.`);
       return;
     }
     if (password !== confirmPassword) {
@@ -80,7 +84,7 @@ export function ForgotPasswordForm({
     }
     setBusy(true);
     try {
-      await resetPasswordWithOtp({ email: email.trim(), code: code.trim(), password, confirmPassword });
+      await resetPasswordWithOtp({ email: email.trim(), code: code.trim(), password, confirmPassword, portalRole });
       onSuccess(email.trim());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reset password.');
@@ -165,8 +169,8 @@ export function ForgotPasswordForm({
             value={password}
             onChange={setPassword}
             autoComplete="new-password"
-            minLength={minPolicyLength}
-            minPolicyLength={minPolicyLength}
+            minLength={effectiveMin}
+            minPolicyLength={effectiveMin}
             showStrengthHint
           />
           <PasswordField
@@ -175,8 +179,8 @@ export function ForgotPasswordForm({
             value={confirmPassword}
             onChange={setConfirmPassword}
             autoComplete="new-password"
-            minLength={minPolicyLength}
-            minPolicyLength={minPolicyLength}
+            minLength={effectiveMin}
+            minPolicyLength={effectiveMin}
           />
           <button
             type="submit"

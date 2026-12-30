@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthResponse } from '@letgethome/types';
+import { PASSWORD_POLICY, type AuthResponse } from '@letgethome/types';
 import { useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { adminLoginResend, adminLoginStart, adminLoginVerify } from '../../lib/auth-api';
@@ -45,10 +45,19 @@ export function AdminLoginForm({
     setBusy(true);
     try {
       const res = await adminLoginStart({ email: email.trim(), password });
+      if (res.requiresOtp === false && res.auth) {
+        setSession(res.auth);
+        onSignedIn(res.auth);
+        return;
+      }
+      if (!res.challengeToken) {
+        throw new Error('Unable to start admin verification challenge.');
+      }
       setChallengeToken(res.challengeToken);
       setCooldown(res.retryAfterSeconds ?? 60);
       setDemoCode(res.demoCode ?? null);
-      onStatus(formatOtpSentMessage(email.trim(), res));
+      const targetEmail = res.otpTargetHint ?? email.trim();
+      onStatus(formatOtpSentMessage(targetEmail, res));
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) {
         setCooldown(err.retryAfterSeconds);
@@ -123,8 +132,8 @@ export function AdminLoginForm({
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
-          minLength={12}
-          minPolicyLength={12}
+          minLength={1}
+          minPolicyLength={PASSWORD_POLICY.ADMIN_MIN_LENGTH}
         />
         {onForgotClick && (
           <div className="flex justify-start">

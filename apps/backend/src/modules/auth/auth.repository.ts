@@ -3,7 +3,10 @@ import crypto from 'node:crypto';
 import type { UserRole } from '@letgethome/types';
 import { OtpPurpose } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { buildCrossRoleSignupMessage } from './auth-role-message.util.js';
+import {
+  buildCrossRoleSignupMessage,
+  buildWrongPortalLoginMessage,
+} from './auth-role-message.util.js';
 
 @Injectable()
 export class AuthRepository {

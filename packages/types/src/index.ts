@@ -83,6 +83,7 @@ export interface HealthResponse {
 }
 
 export * from './auth.js';
+export * from './password-policy.js';
 
 export interface UploadedFileResponse {
   storageKey: string;

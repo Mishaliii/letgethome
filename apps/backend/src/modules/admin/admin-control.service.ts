@@ -1,8 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type {
   AdminFeaturedPropertyItem,
   AdminPaymentLedgerItem,
+  AdminSystemStatusResponse,
   AdminUserDetailResponse,
   BookingStatus,
   OwnerStatus,
@@ -10,6 +13,8 @@ import type {
 } from '@letgethome/types';
 import { sanitizePlainText } from '../../common/plain-text.util.js';
 import { AuditService } from '../audit/audit.service.js';
+import { isAdminOtpRequired } from '../auth/admin-auth.service.js';
+import { resolveActiveMailerKind } from '../auth/mailer.interface.js';
 import type { BookingCancelledEvent } from '../ledger/ledger.service.js';
 import { AdminControlRepository } from './admin-control.repository.js';
 import type {
@@ -230,5 +235,36 @@ export class AdminControlService {
       verified: p.verified,
       featuredOrder: p.featuredOrder,
     }));
+  }
+
+  async getSystemStatus(): Promise<AdminSystemStatusResponse> {
+    const storageProvider =
+      process.env.STORAGE_PROVIDER?.trim().toUpperCase() === 'S3' ? 'S3' : 'LOCAL';
+    let storageWritable = true;
+    if (storageProvider === 'LOCAL') {
+      const baseDir = path.resolve(process.cwd(), process.env.LOCAL_STORAGE_DIR ?? './uploads');
+      try {
+        await fs.mkdir(baseDir, { recursive: true });
+        await fs.access(baseDir, fs.constants.W_OK);
+      } catch {
+        storageWritable = false;
+      }
+    } else {
+      storageWritable = Boolean(
+        process.env.S3_BUCKET?.trim() &&
+          process.env.S3_ACCESS_KEY_ID?.trim() &&
+          process.env.S3_SECRET_ACCESS_KEY?.trim(),
+      );
+    }
+
+    return {
+      adminRequireOtp: isAdminOtpRequired(),
+      adminOtpEmailConfigured: Boolean(process.env.ADMIN_OTP_EMAIL?.trim()),
+      mailProvider: resolveActiveMailerKind(),
+      adminAlertEmailConfigured: Boolean(process.env.ADMIN_ALERT_EMAIL?.trim()),
+      storageProvider,
+      storageWritable,
+      nodeEnv: process.env.NODE_ENV ?? 'development',
+    };
   }
 }

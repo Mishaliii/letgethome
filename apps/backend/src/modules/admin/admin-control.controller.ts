@@ -84,4 +84,9 @@ export class AdminControlController {
   updateFeatured(@CurrentUser() admin: AuthenticatedUser, @Body() dto: AdminFeaturedOrderDto) {
     return this.control.updateFeaturedOrder(admin.userId, dto);
   }
+
+  @Get('system-status')
+  getSystemStatus() {
+    return this.control.getSystemStatus();
+  }
 }

@@ -195,3 +195,13 @@ export interface AdminFeaturedPropertyItem {
   verified: boolean;
   featuredOrder: number | null;
 }
+
+export interface AdminSystemStatusResponse {
+  adminRequireOtp: boolean;
+  adminOtpEmailConfigured: boolean;
+  mailProvider: 'console' | 'smtp' | 'resend';
+  adminAlertEmailConfigured: boolean;
+  storageProvider: 'LOCAL' | 'S3';
+  storageWritable: boolean;
+  nodeEnv: string;
+}

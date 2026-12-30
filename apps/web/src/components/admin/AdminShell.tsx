@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Activity,
   CalendarCheck,
   CheckCircle2,
   CreditCard,
@@ -27,6 +28,7 @@ const ADMIN_TABS = [
   { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
   { href: '/admin/support', label: 'Support', icon: LifeBuoy },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
+  { href: '/admin/system', label: 'System Status', icon: Activity },
 ];
 
 export function AdminShell({

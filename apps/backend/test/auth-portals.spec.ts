@@ -20,6 +20,7 @@ describe('Auth Portals (Cross-role conflicts, Owner onboarding, and Server RBAC 
   let prisma: PrismaService;
   const sentOtps = new Map<string, string>();
   const runId = Date.now();
+  const origAdminAlert = process.env.ADMIN_ALERT_EMAIL;
 
   const userEmail = `ap-user-${runId}@letgethome.com`;
   const ownerEmail = `ap-owner-${runId}@letgethome.com`;
@@ -45,6 +46,7 @@ describe('Auth Portals (Cross-role conflicts, Owner onboarding, and Server RBAC 
   };
 
   beforeAll(async () => {
+    process.env.ADMIN_ALERT_EMAIL = 'alerts-test@letgethome.com';
     if (!process.env.JWT_SECRET) process.env.JWT_SECRET = 'test-jwt-secret-auth-portals';
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(MAILER_PROVIDER)
@@ -116,6 +118,8 @@ describe('Auth Portals (Cross-role conflicts, Owner onboarding, and Server RBAC 
     await prisma.client.otpCode.deleteMany({ where: { email: { in: allEmails } } });
     await prisma.client.ownerProfile.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.client.user.deleteMany({ where: { id: { in: userIds } } });
+    if (origAdminAlert === undefined) delete process.env.ADMIN_ALERT_EMAIL;
+    else process.env.ADMIN_ALERT_EMAIL = origAdminAlert;
     await app.close();
   });
 

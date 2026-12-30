@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthResponse, UserProfileResponse } from '@letgethome/types';
+import { getMinPasswordLengthForRole, UserRole, type AuthResponse, type UserProfileResponse } from '@letgethome/types';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { AdminLoginForm } from '../../components/auth/AdminLoginForm';
@@ -11,9 +11,8 @@ import { SigninForm } from '../../components/auth/SigninForm';
 import { SignupForm } from '../../components/auth/SignupForm';
 import { fetchOtpStatus } from '../../lib/auth-api';
 import { useAuth } from '../../lib/auth-store';
+import { clearPendingOtpState, loadPendingOtpState, savePendingOtpState } from '../../components/auth/otp-message.util';
 import { sanitizeRedirectPath } from '../../lib/redirect.util';
-
-const PENDING_OTP_STORAGE_KEY = 'lgh_pending_auth_otp';
 
 function resolveInitialRole(raw: string | null): SignInRoleChoice {
   const lower = raw?.trim().toLowerCase();
@@ -60,29 +59,19 @@ function SignInContent() {
   }, [authReady, getPostAuthDestination, router, user]);
 
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(PENDING_OTP_STORAGE_KEY);
-      if (!saved) return;
-      const parsed = JSON.parse(saved) as {
-        email?: string;
-        mode?: 'signin' | 'signup';
-        role?: SignInRoleChoice;
-      };
-      if (!parsed.email) return;
-      setEmail(parsed.email);
-      if (parsed.role === 'OWNER' || parsed.role === 'GUEST') setSignInAs(parsed.role);
-      if (parsed.mode === 'signup') setMode('signup');
-      else {
-        setMode('signin');
-        setSigninMethod('otp');
-      }
-      setOtpSent(true);
-      void fetchOtpStatus(parsed.email)
-        .then((res) => setCooldown(res.retryAfterSeconds))
-        .catch(() => {});
-    } catch {
-      // Ignore storage errors
+    const parsed = loadPendingOtpState();
+    if (!parsed?.email) return;
+    setEmail(parsed.email);
+    if (parsed.role === 'OWNER' || parsed.role === 'GUEST') setSignInAs(parsed.role);
+    if (parsed.mode === 'signup') setMode('signup');
+    else {
+      setMode('signin');
+      setSigninMethod('otp');
     }
+    setOtpSent(true);
+    void fetchOtpStatus(parsed.email)
+      .then((res) => setCooldown(res.retryAfterSeconds))
+      .catch(() => {});
   }, []);
 
   function handleOtpSent(targetEmail: string, retryAfter: number, demo: string | null, msg: string) {
@@ -90,25 +79,13 @@ function SignInContent() {
     setCooldown(retryAfter);
     setDemoCode(demo);
     setStatusMsg(msg);
-    try {
-      const targetMode = mode === 'signup' ? 'signup' : 'signin';
-      sessionStorage.setItem(
-        PENDING_OTP_STORAGE_KEY,
-        JSON.stringify({ email: targetEmail, mode: targetMode, role: signInAs }),
-      );
-    } catch {
-      // Ignore storage errors
-    }
+    savePendingOtpState({ email: targetEmail, mode: mode === 'signup' ? 'signup' : 'signin', role: signInAs });
   }
 
   function handleClearOtp() {
     setOtpSent(false);
     setDemoCode(null);
-    try {
-      sessionStorage.removeItem(PENDING_OTP_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
+    clearPendingOtpState();
   }
 
   function handleAuthSuccess(auth: AuthResponse) {
@@ -198,7 +175,8 @@ function SignInContent() {
           <div className="mt-4">
             <ForgotPasswordForm
               initialEmail={email}
-              minPolicyLength={signInAs === 'GUEST' ? 10 : 12}
+              portalRole={signInAs as UserRole}
+              minPolicyLength={getMinPasswordLengthForRole(signInAs)}
               onBack={() => {
                 setMode('signin');
                 setSigninMethod('password');
@@ -252,8 +230,8 @@ function SignInContent() {
               <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
                 {mode === 'signup'
                   ? signInAs === 'OWNER'
-                    ? 'Minimum 12-character password and email verification. Listings require admin approval.'
-                    : 'Set a 10+ character password and verify your email with a 6-digit code.'
+                    ? `Minimum ${getMinPasswordLengthForRole('OWNER')}-character password and email verification. Listings require admin approval.`
+                    : `Set an ${getMinPasswordLengthForRole('GUEST')}+ character password and verify your email with a 6-digit code.`
                   : signinMethod === 'password'
                     ? 'Enter your email and password, or use a one-time email code.'
                     : 'Enter your email to receive a 6-digit sign-in code.'}

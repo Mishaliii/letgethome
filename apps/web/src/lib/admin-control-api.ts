@@ -5,6 +5,7 @@ import type {
   AdminFeaturedPropertyItem,
   AdminPaymentLedgerItem,
   AdminPayoutPreviewItem,
+  AdminSystemStatusResponse,
   AdminUserDetailResponse,
   AdminUserListItem,
   RatePlanType,
@@ -187,6 +188,12 @@ export function fetchAdminAuditLogsFiltered(
   if (params.to) sp.set('to', new Date(`${params.to}T23:59:59Z`).toISOString());
   const qs = sp.toString();
   return apiFetch<AdminAuditLogItem[]>(`/admin/audit-logs${qs ? `?${qs}` : ''}`, {
+    headers: authHeaders(token),
+  });
+}
+
+export function fetchAdminSystemStatus(token: string) {
+  return apiFetch<AdminSystemStatusResponse>('/admin/system-status', {
     headers: authHeaders(token),
   });
 }

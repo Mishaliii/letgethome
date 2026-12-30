@@ -125,17 +125,19 @@ export class AuthService {
   }
 
   async createAndEmailOtp(
-    email: string,
+    storageEmail: string,
     requestIp: string,
     purpose: OtpPurpose,
+    deliveryEmail?: string,
   ): Promise<OtpRequestResponse> {
+    const recipient = (deliveryEmail ?? storageEmail).trim().toLowerCase();
     const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
-    const codeHash = hashOtpCode(email, code);
+    const codeHash = hashOtpCode(storageEmail, code);
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60_000);
 
-    const row = await this.authRepo.createOtp(email, codeHash, requestIp, expiresAt, purpose);
+    const row = await this.authRepo.createOtp(storageEmail, codeHash, requestIp, expiresAt, purpose);
     try {
-      await this.mailer.sendOtp(email, code, OTP_EXPIRY_MINUTES);
+      await this.mailer.sendOtp(recipient, code, OTP_EXPIRY_MINUTES);
     } catch (err) {
       await this.authRepo.deleteOtpById(row.id);
       throw err;
@@ -203,10 +205,11 @@ export class AuthService {
 
   async verifyOtp(dto: VerifyOtpDto): Promise<{ auth: AuthResponse; refreshToken: string }> {
     const email = dto.email.trim().toLowerCase();
+    const requestedRole = dto.portalRole ?? dto.role;
     const otp = await this.verifyOtpCode(email, dto.code, [OtpPurpose.LOGIN, OtpPurpose.SIGNUP]);
 
     if (otp.purpose === OtpPurpose.SIGNUP) {
-      const completed = await this.securityRepo.completePendingSignupVerification(email, otp.id);
+      const completed = await this.securityRepo.completePendingSignupVerification(email, otp.id, requestedRole);
       if (!completed) {
         throw new UnauthorizedException('OTP is invalid or expired');
       }
@@ -240,8 +243,8 @@ export class AuthService {
       return this.issueSession(completed.user);
     }
 
+    const user = await this.authRepo.upsertUserForLogin(email, requestedRole, dto.name, dto.businessName);
     await this.authRepo.consumeOtp(otp.id);
-    const user = await this.authRepo.upsertUserForLogin(email, dto.role, dto.name, dto.businessName);
     if (!user.isActive) {
       throw new UnauthorizedException('User account is disabled');
     }

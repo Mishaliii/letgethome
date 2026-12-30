@@ -43,6 +43,7 @@ export function verifyAuthOtp(payload: {
   email: string;
   code: string;
   role?: 'GUEST' | 'OWNER';
+  portalRole?: 'GUEST' | 'OWNER';
   name?: string;
   businessName?: string;
 }) {
@@ -52,10 +53,10 @@ export function verifyAuthOtp(payload: {
   });
 }
 
-export function forgotPasswordRequest(email: string) {
+export function forgotPasswordRequest(email: string, portalRole?: ResetPasswordDto['portalRole']) {
   return apiFetch<OtpRequestResponse>('/auth/password/forgot', {
     method: 'POST',
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, ...(portalRole ? { portalRole } : {}) }),
   });
 }
 

@@ -2206,6 +2206,20 @@
         ]
       }
     },
+    "/api/v1/admin/system-status": {
+      "get": {
+        "operationId": "AdminControlController_getSystemStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminControl"
+        ]
+      }
+    },
     "/api/v1/properties/{slugOrId}/availability": {
       "get": {
         "operationId": "AvailabilityController_getAvailability",
