@@ -36,6 +36,30 @@ export function rejectAdminOwner(ownerId: string, reason: string, token: string)
   });
 }
 
+export function reopenAdminOwner(ownerId: string, reason: string, token: string) {
+  return apiFetch(`/admin/owners/${encodeURIComponent(ownerId)}/reopen`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function suspendAdminOwner(ownerId: string, reason: string, token: string) {
+  return apiFetch(`/admin/owners/${encodeURIComponent(ownerId)}/suspend`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function reinstateAdminOwner(ownerId: string, reason: string | undefined, token: string) {
+  return apiFetch(`/admin/owners/${encodeURIComponent(ownerId)}/reinstate`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(reason ? { reason } : {}),
+  });
+}
+
 export function verifyAdminDocument(docId: string, status: 'VERIFIED' | 'REJECTED', token: string) {
   return apiFetch(`/admin/documents/${encodeURIComponent(docId)}/verify`, {
     method: 'PATCH',

@@ -12,6 +12,7 @@ import { useState } from 'react';
 
 export function PasswordField({
   id,
+  name,
   label,
   value,
   onChange,
@@ -24,6 +25,7 @@ export function PasswordField({
   error,
 }: {
   id: string;
+  name?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -70,6 +72,7 @@ export function PasswordField({
       <div className="relative">
         <input
           id={id}
+          name={name ?? id}
           type={visible ? 'text' : 'password'}
           required
           minLength={minLength}

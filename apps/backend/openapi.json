@@ -1243,6 +1243,105 @@
         ]
       }
     },
+    "/api/v1/admin/owners/{id}/reopen": {
+      "post": {
+        "operationId": "AdminController_reopenOwnerReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/owners/{id}/suspend": {
+      "post": {
+        "operationId": "AdminController_suspendOwner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/owners/{id}/reinstate": {
+      "post": {
+        "operationId": "AdminController_reinstateOwner",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionalReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/admin/properties/{id}/approve": {
       "patch": {
         "operationId": "AdminController_approveProperty",
@@ -2217,6 +2316,170 @@
         },
         "tags": [
           "AdminControl"
+        ]
+      }
+    },
+    "/api/v1/admin/team": {
+      "get": {
+        "operationId": "AdminTeamController_listTeam",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminTeam"
+        ]
+      },
+      "post": {
+        "operationId": "AdminTeamController_createAdmin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdminTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminTeam"
+        ]
+      }
+    },
+    "/api/v1/admin/team/{id}/status": {
+      "patch": {
+        "operationId": "AdminTeamController_setAdminStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTeamStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminTeam"
+        ]
+      }
+    },
+    "/api/v1/admin/team/email-change/request": {
+      "post": {
+        "operationId": "AdminTeamController_requestEmailChange",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminEmailChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminTeam"
+        ]
+      }
+    },
+    "/api/v1/admin/team/email-change/confirm": {
+      "post": {
+        "operationId": "AdminTeamController_confirmEmailChange",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminEmailChangeConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminTeam"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/unlock-login": {
+      "post": {
+        "operationId": "AdminTeamController_unlockUserLogin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminTeam"
+        ]
+      }
+    },
+    "/api/v1/admin/users/unlock-login": {
+      "post": {
+        "operationId": "AdminTeamController_unlockEmailLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUnlockEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminTeam"
         ]
       }
     },
@@ -3785,6 +4048,10 @@
         "type": "object",
         "properties": {}
       },
+      "OptionalReasonDto": {
+        "type": "object",
+        "properties": {}
+      },
       "VerifyDocumentDto": {
         "type": "object",
         "properties": {}
@@ -3862,6 +4129,26 @@
         "properties": {}
       },
       "AdminFeaturedOrderDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateAdminTeamDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminTeamStatusDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminEmailChangeRequestDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminEmailChangeConfirmDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdminUnlockEmailDto": {
         "type": "object",
         "properties": {}
       },

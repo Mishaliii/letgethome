@@ -118,8 +118,9 @@ export function AdminLoginForm({
           </label>
           <input
             id="admin-login-email"
+            name="admin-signin-email"
             type="email"
-            autoComplete="email"
+            autoComplete="section-admin-signin email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="admin@letgethome.com"
@@ -128,10 +129,11 @@ export function AdminLoginForm({
         </div>
         <PasswordField
           id="admin-login-password"
+          name="admin-signin-password"
           label="Admin password"
           value={password}
           onChange={setPassword}
-          autoComplete="current-password"
+          autoComplete="section-admin-signin current-password"
           minLength={1}
           minPolicyLength={PASSWORD_POLICY.ADMIN_MIN_LENGTH}
         />
@@ -188,8 +190,10 @@ export function AdminLoginForm({
         </label>
         <input
           id="admin-step2-otp"
+          name="admin-step2-otp"
           type="text"
           inputMode="numeric"
+          autoComplete="one-time-code"
           maxLength={6}
           value={otpCode}
           onChange={(e) => setOtpCode(e.target.value)}

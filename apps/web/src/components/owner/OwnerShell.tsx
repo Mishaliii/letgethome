@@ -9,17 +9,16 @@ import {
   FileText,
   IndianRupee,
   LayoutDashboard,
-  Lock,
   LogOut,
   MessageSquare,
   PhoneCall,
   UserRound,
 } from 'lucide-react';
-import Link from 'next/link';
 import { notFound, usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '../../lib/auth-store';
 import { fetchOwnerOverview } from '../../lib/owner-api';
+import { PortalAppShell } from '../layout/PortalAppShell';
 import { useSupport } from '../support/SupportContext';
 import { OwnerStageBanner } from './OwnerStageBanner';
 
@@ -48,7 +47,7 @@ export function OwnerShell({
 }) {
   const pathname = usePathname() || '/owner';
   const router = useRouter();
-  const { user, accessToken, authReady, signOut } = useAuth();
+  const { user, accessToken, authReady, sessionExpired, signOut } = useAuth();
   const { openCallbackModal } = useSupport();
   const [overview, setOverview] = useState<OwnerOverviewResponse | null>(null);
 
@@ -56,13 +55,17 @@ export function OwnerShell({
   const effectiveStatus = overview?.ownerStatus ?? user?.ownerStatus ?? 'PENDING';
   const isApproved = isOwner && effectiveStatus === 'APPROVED';
   const lockReason =
-    effectiveStatus === 'SUSPENDED' ? 'Suspended' : 'Pending approval';
+    effectiveStatus === 'REJECTED'
+      ? 'Rejected'
+      : effectiveStatus === 'SUSPENDED'
+        ? 'Suspended'
+        : 'Pending approval';
 
   useEffect(() => {
-    if (!authReady || user) return;
+    if (!authReady || user || sessionExpired) return;
     const qs = typeof window !== 'undefined' ? window.location.search : '';
     router.replace(`/signin?role=owner&redirect=${encodeURIComponent(`${pathname}${qs}`)}`);
-  }, [authReady, pathname, router, user]);
+  }, [authReady, pathname, router, sessionExpired, user]);
 
   useEffect(() => {
     if (!isOwner || !accessToken) return;
@@ -77,21 +80,22 @@ export function OwnerShell({
     };
   }, [accessToken, isOwner, pathname]);
 
-  if (!authReady || !user) return null;
-  if (!isOwner) notFound();
+  if (authReady && user && !isOwner) {
+    notFound();
+  }
 
-  return (
-    <section className="lgh-container py-8 sm:py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] px-5 py-4">
-        <div className="flex items-center gap-3">
-          <img src="/brand/logo.png" alt="Let Get Home" className="h-9 w-auto object-contain" />
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-brand-orange)]">
-              Partner Owner Panel
-            </p>
-            <h1 className="text-xl font-extrabold text-[var(--color-ink)] sm:text-2xl">{title}</h1>
-          </div>
+  const headerBar = (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-card-border)] bg-[var(--color-cream-page)] px-5 py-3.5">
+      <div className="flex items-center gap-3">
+        <img src="/brand/logo.png" alt="Let Get Home" className="h-9 w-auto object-contain" />
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-brand-orange)]">
+            Partner Owner Panel
+          </p>
+          <h1 className="text-xl font-extrabold text-[var(--color-ink)] sm:text-2xl">{title}</h1>
         </div>
+      </div>
+      {user && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-white px-3.5 py-1 text-xs font-bold text-[var(--color-ink)]">
             {user.name} · Account: {effectiveStatus}
@@ -118,75 +122,49 @@ export function OwnerShell({
             <span>Sign out</span>
           </button>
         </div>
-      </div>
+      )}
+    </div>
+  );
 
-      {subtitle && <p className="mb-4 text-sm text-[var(--color-ink-muted)]">{subtitle}</p>}
-      {overview && <OwnerStageBanner overview={overview} />}
+  const navItems = OWNER_TABS.map((tab) => ({
+    href: tab.href,
+    label: tab.label,
+    icon: tab.icon,
+    locked: isOwner && tab.requiresApproved && !isApproved,
+    lockReason,
+  }));
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr]">
-        <aside
-          aria-label="Owner panel sections"
-          className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto overscroll-y-contain"
-        >
-          <nav className="flex flex-row gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
-            {OWNER_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = pathname === tab.href;
-              const locked = tab.requiresApproved && !isApproved;
-              if (locked) {
-                return (
-                  <div
-                    key={tab.href}
-                    aria-disabled="true"
-                    title={`${tab.label} is locked (${lockReason})`}
-                    className="inline-flex min-h-[44px] shrink-0 cursor-not-allowed items-center justify-between gap-2 rounded-lg border border-dashed border-[var(--color-card-border)] bg-[var(--color-cream-page)]/60 px-3.5 text-sm font-medium text-[var(--color-ink-muted)]"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Icon className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
-                      <span>{tab.label}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase">
-                      <Lock className="h-3 w-3" aria-hidden="true" />
-                      {lockReason}
-                    </span>
-                  </div>
-                );
-              }
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  className={`lgh-interactive inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold ${
-                    active
-                      ? 'border-[var(--color-brand-orange)] bg-[var(--color-cream-chip)] text-[var(--color-brand-orange)]'
-                      : 'border-[var(--color-card-border)] bg-white text-[var(--color-ink)] hover:bg-[var(--color-cream-page)]'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </aside>
+  const showLoading = !authReady || (!user && !sessionExpired);
 
-        <div className="space-y-5">
-          {isApproved || allowPending ? (
-            children
-          ) : (
-            <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-6 text-sm text-[var(--color-ink-muted)]">
-              <p className="font-bold text-[var(--color-ink)]">
-                This section unlocks once your partner account is approved.
-              </p>
-              <p className="mt-1 text-xs">
-                {effectiveStatus === 'SUSPENDED'
+  return (
+    <PortalAppShell
+      headerBar={headerBar}
+      subtitle={subtitle}
+      bannerSlot={overview ? <OwnerStageBanner overview={overview} /> : undefined}
+      navLabel="Owner panel sections"
+      navItems={navItems}
+      isLoading={showLoading}
+      sessionExpired={sessionExpired}
+      signInHref={`/signin?role=owner&redirect=${encodeURIComponent(pathname)}`}
+    >
+      <div className="space-y-5">
+        {isApproved || allowPending ? (
+          children
+        ) : (
+          <div className="rounded-xl border border-[var(--color-card-border)] bg-white p-6 text-sm text-[var(--color-ink-muted)]">
+            <p className="font-bold text-[var(--color-ink)]">
+              This section unlocks once your partner account is approved.
+            </p>
+            <p className="mt-1 text-xs">
+              {effectiveStatus === 'REJECTED'
+                ? 'Your owner application was rejected. Upload updated KYC documents to reopen review.'
+                : effectiveStatus === 'SUSPENDED'
                   ? 'Your account is currently suspended. Use Support above to request a callback from our partner team.'
                   : 'Complete your business profile and upload KYC documents in the meantime.'}
-              </p>
-            </div>
-          )}
-        </div>
+            </p>
+          </div>
+        )}
       </div>
-    </section>
+    </PortalAppShell>
   );
 }

@@ -32,6 +32,7 @@ function SignInContent() {
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(initialMode);
   const [signinMethod, setSigninMethod] = useState<'password' | 'otp'>('password');
   const [email, setEmail] = useState('');
+  const [tabNonce, setTabNonce] = useState(0);
   const [otpSent, setOtpSent] = useState(false);
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
@@ -88,6 +89,15 @@ function SignInContent() {
     clearPendingOtpState();
   }
 
+  function resetTabFields() {
+    setEmail('');
+    setCooldown(0);
+    setError('');
+    setStatusMsg('');
+    handleClearOtp();
+    setTabNonce((n) => n + 1);
+  }
+
   function handleAuthSuccess(auth: AuthResponse) {
     if (auth.user.mustChangePassword) return;
     router.replace(getPostAuthDestination(auth.user));
@@ -125,49 +135,34 @@ function SignInContent() {
         <SignInRoleSwitch
           value={signInAs}
           onChange={(roleKey) => {
+            if (roleKey === signInAs) return;
             setSignInAs(roleKey);
             setMode('signin');
             setSigninMethod('password');
-            setError('');
-            setStatusMsg('');
-            handleClearOtp();
+            resetTabFields();
           }}
         />
 
         {isPortalSignupCapable && mode !== 'forgot' && (
           <div className="flex gap-2 rounded-lg bg-white p-1" role="tablist" aria-label="Authentication mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'signin'}
-              onClick={() => {
-                setMode('signin');
-                setError('');
-                setStatusMsg('');
-                handleClearOtp();
-              }}
-              className={`min-h-[40px] flex-1 rounded-md text-sm font-semibold ${
-                mode === 'signin' ? 'bg-[var(--color-brand-orange)] text-white' : 'text-[var(--color-ink)]'
-              }`}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'signup'}
-              onClick={() => {
-                setMode('signup');
-                setError('');
-                setStatusMsg('');
-                handleClearOtp();
-              }}
-              className={`min-h-[40px] flex-1 rounded-md text-sm font-semibold ${
-                mode === 'signup' ? 'bg-[var(--color-brand-orange)] text-white' : 'text-[var(--color-ink)]'
-              }`}
-            >
-              Create account
-            </button>
+            {([['signin', 'Sign in'], ['signup', 'Create account']] as const).map(([mKey, mLabel]) => (
+              <button
+                key={mKey}
+                type="button"
+                role="tab"
+                aria-selected={mode === mKey}
+                onClick={() => {
+                  if (mode === mKey) return;
+                  setMode(mKey);
+                  resetTabFields();
+                }}
+                className={`min-h-[40px] flex-1 rounded-md text-sm font-semibold ${
+                  mode === mKey ? 'bg-[var(--color-brand-orange)] text-white' : 'text-[var(--color-ink)]'
+                }`}
+              >
+                {mLabel}
+              </button>
+            ))}
           </div>
         )}
 
@@ -199,6 +194,7 @@ function SignInContent() {
               </p>
             </div>
             <AdminLoginForm
+              key={`admin-signin-${tabNonce}`}
               onSignedIn={handleAuthSuccess}
               onForgotClick={() => {
                 setMode('forgot');
@@ -240,6 +236,7 @@ function SignInContent() {
 
             {mode === 'signin' ? (
               <SigninForm
+                key={`${signInAs}-signin-${tabNonce}`}
                 role={signInAs}
                 email={email}
                 onEmailChange={setEmail}
@@ -261,6 +258,7 @@ function SignInContent() {
               />
             ) : (
               <SignupForm
+                key={`${signInAs}-signup-${tabNonce}`}
                 role={signInAs}
                 email={email}
                 onEmailChange={setEmail}

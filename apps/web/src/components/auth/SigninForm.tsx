@@ -48,6 +48,7 @@ export function SigninForm({
   useOtpCountdown(cooldown, onCooldownChange);
 
   const prefix = role === 'OWNER' ? 'owner-signin' : 'user-signin';
+  const acSection = role === 'OWNER' ? 'section-owner-signin' : 'section-user-signin';
 
   function validateEmail(raw: string): string | null {
     const trimmed = raw.trim();
@@ -145,8 +146,9 @@ export function SigninForm({
           </label>
           <input
             id={`${prefix}-email`}
+            name={`${prefix}-email`}
             type="email"
-            autoComplete="email"
+            autoComplete={`${acSection} email`}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
             placeholder={role === 'OWNER' ? 'partner@example.com' : 'you@example.com'}
@@ -155,10 +157,11 @@ export function SigninForm({
         </div>
         <PasswordField
           id={`${prefix}-password`}
+          name={`${prefix}-password`}
           label="Password"
           value={password}
           onChange={setPassword}
-          autoComplete="current-password"
+          autoComplete={`${acSection} current-password`}
         />
         <div className="flex items-center justify-between text-xs">
           <button type="button" onClick={onForgotClick} className="font-semibold text-[var(--color-brand-orange)] hover:underline">
@@ -195,8 +198,9 @@ export function SigninForm({
           </label>
           <input
             id={`${prefix}-otp-email`}
+            name={`${prefix}-otp-email`}
             type="email"
-            autoComplete="email"
+            autoComplete={`${acSection} email`}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
             placeholder={role === 'OWNER' ? 'partner@example.com' : 'you@example.com'}
@@ -232,8 +236,10 @@ export function SigninForm({
             </label>
             <input
               id={`${prefix}-otp-code`}
+              name={`${prefix}-otp-code`}
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
               maxLength={6}
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value)}

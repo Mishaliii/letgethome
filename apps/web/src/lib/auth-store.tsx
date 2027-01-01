@@ -10,6 +10,7 @@ interface AuthContextValue {
   accessToken: string | null;
   user: UserProfileResponse | null;
   authReady: boolean;
+  sessionExpired: boolean;
   setSession: (auth: AuthResponse) => void;
   updateUser: (user: UserProfileResponse) => void;
   clearSession: () => Promise<void>;
@@ -41,7 +42,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfileResponse | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const sessionEpochRef = useRef(0);
+
+  useEffect(() => {
+    const onExpired = () => {
+      sessionEpochRef.current += 1;
+      setAccessToken(null);
+      setUser(null);
+      setSessionExpired(true);
+      clearClientAuthArtifacts();
+    };
+    window.addEventListener('lgh:session-expired', onExpired);
+    return () => window.removeEventListener('lgh:session-expired', onExpired);
+  }, []);
 
   useEffect(() => {
     if (!hasSessionHintCookie()) {
@@ -52,12 +66,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const epoch = sessionEpochRef.current;
     refreshAuthSession()
       .then((res) => {
-        if (!active || !res || sessionEpochRef.current !== epoch) return;
+        if (!active || sessionEpochRef.current !== epoch) return;
+        if (!res) {
+          setSessionExpired(true);
+          clearClientAuthArtifacts();
+          return;
+        }
         setAccessToken(res.accessToken);
         setUser(res.user);
+        setSessionExpired(false);
       })
       .catch(() => {
-        // Not signed in yet
+        if (!active || sessionEpochRef.current !== epoch) return;
+        setSessionExpired(true);
+        clearClientAuthArtifacts();
       })
       .finally(() => {
         if (active) setAuthReady(true);
@@ -71,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionEpochRef.current += 1;
     setAccessToken(auth.accessToken);
     setUser(auth.user);
+    setSessionExpired(false);
     setAuthReady(true);
   }, []);
 
@@ -82,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionEpochRef.current += 1;
     setAccessToken(null);
     setUser(null);
+    setSessionExpired(false);
     clearClientAuthArtifacts();
     try {
       await logoutAuthSession();
@@ -96,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession, router]);
 
   return (
-    <AuthContext.Provider value={{ accessToken, user, authReady, setSession, updateUser, clearSession, signOut }}>
+    <AuthContext.Provider value={{ accessToken, user, authReady, sessionExpired, setSession, updateUser, clearSession, signOut }}>
       {children}
     </AuthContext.Provider>
   );

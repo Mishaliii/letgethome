@@ -61,6 +61,25 @@ export function OwnerStageBanner({ overview }: { overview: OwnerOverviewResponse
     );
   }
 
+  if (overview.ownerStatus === 'REJECTED') {
+    return (
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-300 bg-red-50 p-5 text-red-900" role="alert">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-extrabold">Owner application rejected</p>
+            <p className="mt-1 text-xs text-red-800">
+              {overview.rejectionReason || 'Your KYC documents or application details require updates.'} Upload updated KYC documents to reopen review automatically.
+            </p>
+          </div>
+        </div>
+        <Link href="/owner/documents" className="inline-flex min-h-[38px] items-center rounded-lg bg-red-700 px-4 text-xs font-semibold text-white">
+          Upload KYC docs
+        </Link>
+      </div>
+    );
+  }
+
   if (overview.stage === 'REJECTED') {
     return (
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-300 bg-red-50 p-5 text-red-900" role="alert">

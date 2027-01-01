@@ -16,6 +16,13 @@ export class AdminService {
   async approveOwner(adminUserId: string, ownerId: string) {
     const owner = await this.repo.findOwnerById(ownerId);
     if (!owner) throw new NotFoundException('Owner not found');
+    if (owner.status !== 'PENDING') {
+      throw new BadRequestException(
+        owner.status === 'REJECTED'
+          ? 'Rejected owners cannot be approved directly. Reopen review first.'
+          : `Cannot approve owner in ${owner.status} status.`,
+      );
+    }
     const updated = await this.repo.approveOwner(ownerId, adminUserId);
     await this.audit.record({ actorId: adminUserId, action: 'OWNER_APPROVED', entityType: 'OwnerProfile', entityId: ownerId });
     this.events.emit('owner.approved', { ownerId });
@@ -25,6 +32,9 @@ export class AdminService {
   async rejectOwner(adminUserId: string, ownerId: string, reason: string) {
     const owner = await this.repo.findOwnerById(ownerId);
     if (!owner) throw new NotFoundException('Owner not found');
+    if (owner.status !== 'PENDING') {
+      throw new BadRequestException(`Only PENDING owners can be rejected (current status: ${owner.status}).`);
+    }
     const cleanReason = sanitizePlainText(reason).slice(0, 500);
     if (cleanReason.length < 3) throw new BadRequestException('A valid rejection reason is required');
     const updated = await this.repo.rejectOwner(ownerId, cleanReason);
@@ -36,6 +46,9 @@ export class AdminService {
   async requestOwnerDocuments(adminUserId: string, ownerId: string, dto: RequestDocumentsDto) {
     const owner = await this.repo.findOwnerById(ownerId);
     if (!owner) throw new NotFoundException('Owner not found');
+    if (owner.status !== 'PENDING' && owner.status !== 'APPROVED') {
+      throw new BadRequestException(`Cannot request documents for an owner in ${owner.status} status.`);
+    }
     const docTypes = (dto.documentTypes ?? []).map((t) => sanitizePlainText(t)).filter(Boolean);
     const cleanReason = sanitizePlainText(dto.reason).slice(0, 420);
     if (cleanReason.length < 3) throw new BadRequestException('Reason is required when requesting more documents');
@@ -49,6 +62,66 @@ export class AdminService {
       metadata: { reason: cleanReason, documentTypes: docTypes },
     });
     this.events.emit('owner.docs_requested', { ownerId, reason: note });
+    return updated;
+  }
+
+  async reopenOwnerReview(adminUserId: string, ownerId: string, reason: string) {
+    const owner = await this.repo.findOwnerById(ownerId);
+    if (!owner) throw new NotFoundException('Owner not found');
+    if (owner.status !== 'REJECTED') {
+      throw new BadRequestException(`Only REJECTED owners can be reopened for review (current status: ${owner.status}).`);
+    }
+    const cleanReason = sanitizePlainText(reason).slice(0, 500);
+    if (cleanReason.length < 3) throw new BadRequestException('A valid reason is required to reopen review');
+    const note = `Review reopened: ${cleanReason}`.slice(0, 500);
+    const updated = await this.repo.reopenOwnerReview(ownerId, note);
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'OWNER_REVIEW_REOPENED',
+      entityType: 'OwnerProfile',
+      entityId: ownerId,
+      metadata: { reason: cleanReason },
+    });
+    this.events.emit('owner.docs_requested', { ownerId, reason: note });
+    return updated;
+  }
+
+  async suspendOwner(adminUserId: string, ownerId: string, reason: string) {
+    const owner = await this.repo.findOwnerById(ownerId);
+    if (!owner) throw new NotFoundException('Owner not found');
+    if (owner.status !== 'APPROVED') {
+      throw new BadRequestException(`Only APPROVED owners can be suspended (current status: ${owner.status}).`);
+    }
+    const cleanReason = sanitizePlainText(reason).slice(0, 500);
+    if (cleanReason.length < 3) throw new BadRequestException('A valid suspension reason is required');
+    const updated = await this.repo.suspendOwner(ownerId, cleanReason);
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'OWNER_SUSPENDED',
+      entityType: 'OwnerProfile',
+      entityId: ownerId,
+      metadata: { reason: cleanReason },
+    });
+    this.events.emit('owner.rejected', { ownerId, reason: cleanReason });
+    return updated;
+  }
+
+  async reinstateOwner(adminUserId: string, ownerId: string, reason?: string) {
+    const owner = await this.repo.findOwnerById(ownerId);
+    if (!owner) throw new NotFoundException('Owner not found');
+    if (owner.status !== 'SUSPENDED') {
+      throw new BadRequestException(`Only SUSPENDED owners can be reinstated (current status: ${owner.status}).`);
+    }
+    const cleanReason = reason ? sanitizePlainText(reason).slice(0, 500) : undefined;
+    const updated = await this.repo.reinstateOwner(ownerId, adminUserId);
+    await this.audit.record({
+      actorId: adminUserId,
+      action: 'OWNER_REINSTATED',
+      entityType: 'OwnerProfile',
+      entityId: ownerId,
+      metadata: cleanReason ? { reason: cleanReason } : undefined,
+    });
+    this.events.emit('owner.approved', { ownerId });
     return updated;
   }
 

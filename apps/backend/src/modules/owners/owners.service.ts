@@ -144,16 +144,36 @@ export class OwnersService {
         throw new ForbiddenException('Property does not belong to you');
       }
     }
-    const created = await this.prisma.client.document.create({
-      data: {
-        ownerId: owner.id,
-        propertyId: dto.propertyId ?? null,
-        docType: sanitizePlainText(dto.docType).slice(0, 60),
-        storageKey: dto.storageKey.trim(),
-      },
-      include: { property: { select: { name: true } } },
+    const reopenedNote =
+      owner.status === 'REJECTED'
+        ? owner.rejectionReason
+          ? `${owner.rejectionReason} (Owner resubmitted KYC document)`.slice(0, 500)
+          : 'Owner resubmitted KYC document'
+        : undefined;
+
+    const created = await this.prisma.client.$transaction(async (tx) => {
+      const doc = await tx.document.create({
+        data: {
+          ownerId: owner.id,
+          propertyId: dto.propertyId ?? null,
+          docType: sanitizePlainText(dto.docType).slice(0, 60),
+          storageKey: dto.storageKey.trim(),
+        },
+        include: { property: { select: { name: true } } },
+      });
+      if (reopenedNote) {
+        await tx.ownerProfile.update({
+          where: { id: owner.id },
+          data: { status: 'PENDING', rejectionReason: reopenedNote },
+        });
+      }
+      return doc;
     });
+
     await this.audit.record({ actorId: userId, action: 'OWNER_DOCUMENT_ADDED', entityType: 'Document', entityId: created.id });
+    if (reopenedNote) {
+      await this.audit.record({ actorId: userId, action: 'OWNER_REVIEW_REOPENED', entityType: 'OwnerProfile', entityId: owner.id, metadata: { trigger: 'KYC_RESUBMIT', documentId: created.id } });
+    }
     return {
       id: created.id,
       ownerId: created.ownerId,
@@ -254,10 +274,7 @@ export class OwnersService {
     const owner = await this.requireOwnerProfile(userId);
     const rows = await this.prisma.client.review.findMany({
       where: { property: { ownerId: owner.id } },
-      include: {
-        guest: { select: { name: true } },
-        property: { select: { name: true } },
-      },
+      include: { guest: { select: { name: true } }, property: { select: { name: true } } },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });

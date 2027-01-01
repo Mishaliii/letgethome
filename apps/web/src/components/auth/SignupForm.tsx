@@ -51,6 +51,7 @@ export function SignupForm({
   const isOwner = role === 'OWNER';
   const minPolicyLength = getMinPasswordLengthForRole(role);
   const prefix = isOwner ? 'owner-signup' : 'user-signup';
+  const acSection = isOwner ? 'section-owner-signup' : 'section-user-signup';
 
   async function handleSignup(e?: React.FormEvent) {
     e?.preventDefault();
@@ -142,7 +143,9 @@ export function SignupForm({
           </label>
           <input
             id={`${prefix}-name`}
+            name={`${prefix}-name`}
             type="text"
+            autoComplete={`${acSection} name`}
             maxLength={80}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -157,7 +160,9 @@ export function SignupForm({
             </label>
             <input
               id={`${prefix}-business`}
+              name={`${prefix}-business`}
               type="text"
+              autoComplete={`${acSection} organization`}
               maxLength={120}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
@@ -172,8 +177,9 @@ export function SignupForm({
           </label>
           <input
             id={`${prefix}-email`}
+            name={`${prefix}-email`}
             type="email"
-            autoComplete="email"
+            autoComplete={`${acSection} email`}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
             placeholder={isOwner ? 'partner@example.com' : 'you@example.com'}
@@ -187,7 +193,9 @@ export function SignupForm({
             </label>
             <input
               id={`${prefix}-phone`}
+              name={`${prefix}-phone`}
               type="tel"
+              autoComplete={`${acSection} tel`}
               maxLength={20}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -198,20 +206,22 @@ export function SignupForm({
         )}
         <PasswordField
           id={`${prefix}-password`}
+          name={`${prefix}-password`}
           label="Password"
           value={password}
           onChange={setPassword}
-          autoComplete="new-password"
+          autoComplete={`${acSection} new-password`}
           minLength={minPolicyLength}
           minPolicyLength={minPolicyLength}
           showStrengthHint
         />
         <PasswordField
           id={`${prefix}-confirm-password`}
+          name={`${prefix}-confirm-password`}
           label="Confirm password"
           value={confirmPassword}
           onChange={setConfirmPassword}
-          autoComplete="new-password"
+          autoComplete={`${acSection} new-password`}
           minLength={minPolicyLength}
           minPolicyLength={minPolicyLength}
         />
@@ -222,7 +232,9 @@ export function SignupForm({
             </label>
             <input
               id={`${prefix}-referral`}
+              name={`${prefix}-referral`}
               type="text"
+              autoComplete="off"
               value={referralCode}
               onChange={(e) => setReferralCode(e.target.value)}
               placeholder="Optional code"
@@ -249,11 +261,7 @@ export function SignupForm({
         </div>
       )}
       <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onClearOtp}
-          className="text-xs font-semibold text-[var(--color-ink-muted)] hover:underline"
-        >
+        <button type="button" onClick={onClearOtp} className="text-xs font-semibold text-[var(--color-ink-muted)] hover:underline">
           Edit details
         </button>
         <OtpResendButton secondsRemaining={cooldown} busy={busy} onResend={() => void handleSignup()} />
@@ -263,27 +271,10 @@ export function SignupForm({
           <label htmlFor={`${prefix}-otp`} className="mb-1 block text-xs font-semibold text-[var(--color-ink)]">
             6-digit OTP
           </label>
-          <input
-            id={`${prefix}-otp`}
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            value={otpCode}
-            onChange={(e) => setOtpCode(e.target.value)}
-            placeholder="123456"
-            className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm"
-          />
+          <input id={`${prefix}-otp`} name={`${prefix}-otp`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder="123456" className="min-h-[44px] w-full rounded-lg border border-[var(--color-input-border)] bg-white px-3 text-sm" />
         </div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white disabled:opacity-60"
-        >
-          {busy
-            ? 'Verifying...'
-            : isOwner
-              ? 'Verify & Register Owner account'
-              : 'Verify & Create account'}
+        <button type="submit" disabled={busy} className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white disabled:opacity-60">
+          {busy ? 'Verifying...' : isOwner ? 'Verify & Register Owner account' : 'Verify & Create account'}
         </button>
       </form>
     </div>

@@ -58,6 +58,7 @@ export function resolveOwnerStage(params: {
 }): OwnerJourneyStage {
   const { ownerStatus, profileComplete, kycSubmitted, properties } = params;
   if (ownerStatus === 'SUSPENDED') return 'SUSPENDED';
+  if (ownerStatus === 'REJECTED') return 'REJECTED';
   if (ownerStatus === 'PENDING') return 'AWAITING_APPROVAL';
   const hasActive = properties.some((p) => p.status === 'ACTIVE');
   const hasRejected = properties.some((p) => p.status === 'DRAFT' && Boolean(p.rejectionReason));
@@ -97,6 +98,8 @@ export function buildOwnerNotifications(params: {
   const items: OwnerNotificationItem[] = [];
   if (params.ownerStatus === 'SUSPENDED') {
     items.push({ id: 'acct-susp', kind: 'ACCOUNT', title: 'Owner account suspended', detail: params.rejectionReason || 'Contact Let Get Home support for assistance.', createdAt: new Date().toISOString(), href: '/owner' });
+  } else if (params.ownerStatus === 'REJECTED') {
+    items.push({ id: 'acct-rej', kind: 'ACCOUNT', title: 'Owner application rejected', detail: params.rejectionReason || 'Upload updated KYC documents to reopen review.', createdAt: new Date().toISOString(), href: '/owner/documents' });
   } else if (params.ownerStatus === 'PENDING') {
     items.push({ id: 'acct-pend', kind: 'ACCOUNT', title: 'Partner verification in progress', detail: 'Complete your business profile and KYC documents while awaiting approval.', createdAt: new Date().toISOString(), href: '/owner/documents' });
   }

@@ -258,12 +258,21 @@ describe('Auth Portals (Cross-role conflicts, Owner onboarding, and Server RBAC 
       await request(app.getHttpServer())[r.method](r.path).set('Authorization', `Bearer ${approvedOwnerToken}`).expect(403);
     }
 
-    // Admin rejects then approves owner -> queues rejection & approval emails
+    // Admin rejects -> cannot approve directly (400) -> reopens review -> approves owner
     await request(app.getHttpServer())
       .patch(`/api/v1/admin/owners/${pendingOwnerProfileId}/reject`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ reason: 'Missing ID proof' })
       .expect(200);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/owners/${pendingOwnerProfileId}/approve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(400);
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/owners/${pendingOwnerProfileId}/reopen`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Updated ID proof provided' })
+      .expect(201);
     await request(app.getHttpServer())
       .patch(`/api/v1/admin/owners/${pendingOwnerProfileId}/approve`)
       .set('Authorization', `Bearer ${adminToken}`)

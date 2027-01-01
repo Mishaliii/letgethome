@@ -8,6 +8,7 @@ import { AdminService } from './admin.service.js';
 import {
   ConfirmGooglePlaceDto,
   ConfirmStarClassDto,
+  OptionalReasonDto,
   RejectReasonDto,
   RequestDocumentsDto,
   VerifyDocumentDto,
@@ -41,6 +42,33 @@ export class AdminController {
     @Body() dto: RequestDocumentsDto,
   ) {
     return this.service.requestOwnerDocuments(admin.userId, id, dto);
+  }
+
+  @Post('owners/:id/reopen')
+  reopenOwnerReview(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: RejectReasonDto,
+  ) {
+    return this.service.reopenOwnerReview(admin.userId, id, dto.reason);
+  }
+
+  @Post('owners/:id/suspend')
+  suspendOwner(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: RejectReasonDto,
+  ) {
+    return this.service.suspendOwner(admin.userId, id, dto.reason);
+  }
+
+  @Post('owners/:id/reinstate')
+  reinstateOwner(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: OptionalReasonDto,
+  ) {
+    return this.service.reinstateOwner(admin.userId, id, dto.reason);
   }
 
   @Patch('properties/:id/approve')

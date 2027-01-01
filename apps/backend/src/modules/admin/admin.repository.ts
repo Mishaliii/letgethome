@@ -24,14 +24,40 @@ export class AdminRepository {
   rejectOwner(id: string, reason: string) {
     return this.prisma.client.ownerProfile.update({
       where: { id },
-      data: { status: 'SUSPENDED', rejectionReason: reason },
+      data: { status: 'REJECTED', rejectionReason: reason },
     });
   }
 
   requestOwnerDocuments(id: string, note: string) {
     return this.prisma.client.ownerProfile.update({
       where: { id },
+      data: { rejectionReason: note },
+    });
+  }
+
+  reopenOwnerReview(id: string, note: string) {
+    return this.prisma.client.ownerProfile.update({
+      where: { id },
       data: { status: 'PENDING', rejectionReason: note },
+    });
+  }
+
+  suspendOwner(id: string, reason: string) {
+    return this.prisma.client.ownerProfile.update({
+      where: { id },
+      data: { status: 'SUSPENDED', rejectionReason: reason },
+    });
+  }
+
+  reinstateOwner(id: string, adminUserId: string) {
+    return this.prisma.client.ownerProfile.update({
+      where: { id },
+      data: {
+        status: 'APPROVED',
+        rejectionReason: null,
+        approvedBy: adminUserId,
+        approvedAt: new Date(),
+      },
     });
   }
 

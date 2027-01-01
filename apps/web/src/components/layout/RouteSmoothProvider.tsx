@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { getPortalAreaKey, isPortalAppRoute } from '../../lib/portal-routes';
 
 const SCROLL_MAP_KEY = 'lgh_page_scroll_map_v1';
 const STAYS_SCROLL_KEY = 'lgh_stays_scroll';
@@ -76,7 +77,7 @@ function ScrollObserverInner() {
         } catch {
           // Ignore storage errors
         }
-        if (prevPathname !== pathname) {
+        if (prevPathname !== pathname && !(isPortalAppRoute(prevPathname) && isPortalAppRoute(pathname) && getPortalAreaKey(prevPathname) === getPortalAreaKey(pathname))) {
           window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
         }
       }
@@ -129,13 +130,14 @@ function ScrollObserverInner() {
 
 export function RouteSmoothProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '/';
+  const transitionKey = getPortalAreaKey(pathname);
 
   return (
     <>
       <Suspense fallback={null}>
         <ScrollObserverInner />
       </Suspense>
-      <div key={pathname} className="lgh-page-enter">
+      <div key={transitionKey} className="lgh-page-enter">
         {children}
       </div>
     </>

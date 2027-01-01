@@ -7,6 +7,7 @@ enum UserRole {
 enum OwnerStatus {
   PENDING
   APPROVED
+  REJECTED
   SUSPENDED
 }
 
@@ -129,4 +130,5 @@ enum OtpPurpose {
   LOGIN
   SIGNUP
   PASSWORD_RESET
+  EMAIL_CHANGE
 }
