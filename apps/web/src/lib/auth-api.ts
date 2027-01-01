@@ -32,10 +32,10 @@ export function fetchOtpStatus(email: string) {
   return apiFetch<OtpStatusResponse>(`/auth/otp/status?email=${encodeURIComponent(email)}`);
 }
 
-export function requestAuthOtp(email: string) {
+export function requestAuthOtp(email: string, clientRequestId?: string) {
   return apiFetch<OtpRequestResponse>('/auth/otp/request', {
     method: 'POST',
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, ...(clientRequestId ? { clientRequestId } : {}) }),
   });
 }
 
@@ -53,10 +53,18 @@ export function verifyAuthOtp(payload: {
   });
 }
 
-export function forgotPasswordRequest(email: string, portalRole?: ResetPasswordDto['portalRole']) {
+export function forgotPasswordRequest(
+  email: string,
+  portalRole?: ResetPasswordDto['portalRole'],
+  clientRequestId?: string,
+) {
   return apiFetch<OtpRequestResponse>('/auth/password/forgot', {
     method: 'POST',
-    body: JSON.stringify({ email, ...(portalRole ? { portalRole } : {}) }),
+    body: JSON.stringify({
+      email,
+      ...(portalRole ? { portalRole } : {}),
+      ...(clientRequestId ? { clientRequestId } : {}),
+    }),
   });
 }
 

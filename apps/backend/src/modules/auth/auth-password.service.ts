@@ -15,8 +15,10 @@ import {
 } from './auth-role-message.util.js';
 import { AuthSecurityRepository } from './auth-security.repository.js';
 import { AuthRepository } from './auth.repository.js';
+import { sendSignupNoticeMail } from './auth-otp.helper.js';
 import {
   AuthService,
+  isDemoAccountsEnabled,
   OTP_COOLDOWN_SECONDS,
   OTP_EXPIRY_MINUTES,
 } from './auth.service.js';
@@ -82,6 +84,13 @@ export class AuthPasswordService {
       }
     }
 
+    const signupReplay = await this.authService.findIdempotentOtpResponse(
+      email,
+      OtpPurpose.SIGNUP,
+      dto.clientRequestId,
+    );
+    if (signupReplay) return signupReplay;
+
     await this.authService.enforceOtpRateLimitsAndCooldown(email, requestIp);
     const passwordHash = await hashPassword(dto.password);
 
@@ -90,13 +99,8 @@ export class AuthPasswordService {
         email,
         requestIp,
         OtpPurpose.SIGNUP,
-        () =>
-          this.mailer.sendEmail(
-            email,
-            'Let Get Home sign-up attempt',
-            '<p>Someone attempted to create a Let Get Home account using your email. If this was you, sign in or use Forgot password.</p>',
-            'Someone attempted to create a Let Get Home account using your email. If this was you, sign in or use Forgot password.',
-          ),
+        () => sendSignupNoticeMail(this.mailer, email),
+        dto.clientRequestId,
       );
       return {
         message: 'Verification code sent to your email',
@@ -104,22 +108,18 @@ export class AuthPasswordService {
         retryAfterSeconds: OTP_COOLDOWN_SECONDS,
         cooldownSeconds: OTP_COOLDOWN_SECONDS,
         nextResendAt: marker.nextResendAt,
+        sentAt: marker.sentAt,
         mailerProvider: resolveActiveMailerKind(),
       };
     }
 
     await this.securityRepo.upsertPendingSignup({
-      email,
-      name,
-      phone,
-      passwordHash,
-      role,
-      businessName,
+      email, name, phone, passwordHash, role, businessName,
       referralCode: dto.referralCode?.trim().toUpperCase() || undefined,
       expiresAt: new Date(Date.now() + PENDING_SIGNUP_TTL_MINUTES * 60_000),
     });
 
-    return this.authService.createAndEmailOtp(email, requestIp, OtpPurpose.SIGNUP);
+    return this.authService.createAndEmailOtp(email, requestIp, OtpPurpose.SIGNUP, undefined, dto.clientRequestId);
   }
 
   async loginWithPassword(
@@ -147,9 +147,10 @@ export class AuthPasswordService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    if (!user.isActive) {
-      throw new UnauthorizedException('User account is disabled');
+    if (user.isDemo && !isDemoAccountsEnabled()) {
+      throw new UnauthorizedException('Demo accounts are disabled');
     }
+    if (!user.isActive) throw new UnauthorizedException('User account is disabled');
 
     if (user.role === UserRole.ADMIN) {
       throw new ConflictException(buildWrongPortalLoginMessage(UserRole.ADMIN));
@@ -164,30 +165,35 @@ export class AuthPasswordService {
 
   async forgotPassword(dto: ForgotPasswordDto, requestIp: string): Promise<OtpRequestResponse> {
     const email = dto.email.trim().toLowerCase();
-    await this.authService.enforceOtpRateLimitsAndCooldown(email, requestIp);
+    const replay = await this.authService.findIdempotentOtpResponse(
+      email,
+      OtpPurpose.PASSWORD_RESET,
+      dto.clientRequestId,
+    );
+    if (replay) {
+      return {
+        ...replay,
+        message: 'If an account exists for this email, a reset code has been sent.',
+      };
+    }
 
+    await this.authService.enforceOtpRateLimitsAndCooldown(email, requestIp);
     const user = await this.authRepo.findUserByEmail(email);
     if (!user || !user.isActive) {
-      const marker = await this.authService.createOpaqueOtpMarker(
-        email,
-        requestIp,
-        OtpPurpose.PASSWORD_RESET,
-      );
+      const marker = await this.authService.createOpaqueOtpMarker(email, requestIp, OtpPurpose.PASSWORD_RESET, undefined, dto.clientRequestId);
       return {
         message: 'If an account exists for this email, a reset code has been sent.',
         expiresInMinutes: OTP_EXPIRY_MINUTES,
         retryAfterSeconds: OTP_COOLDOWN_SECONDS,
         cooldownSeconds: OTP_COOLDOWN_SECONDS,
         nextResendAt: marker.nextResendAt,
+        sentAt: marker.sentAt,
         mailerProvider: resolveActiveMailerKind(),
       };
     }
 
-    const sent = await this.authService.createAndEmailOtp(email, requestIp, OtpPurpose.PASSWORD_RESET);
-    return {
-      ...sent,
-      message: 'If an account exists for this email, a reset code has been sent.',
-    };
+    const sent = await this.authService.createAndEmailOtp(email, requestIp, OtpPurpose.PASSWORD_RESET, undefined, dto.clientRequestId);
+    return { ...sent, message: 'If an account exists for this email, a reset code has been sent.' };
   }
 
   async resetPassword(dto: ResetPasswordDto): Promise<{ success: true; message: string }> {
@@ -209,7 +215,7 @@ export class AuthPasswordService {
     validatePasswordPolicy(dto.password, { role: policyRole, email: user.email, name: user.name });
     const passwordHash = await hashPassword(dto.password);
 
-    await this.authRepo.consumeOtp(otp.id);
+    await this.authRepo.consumeOtp(otp.id, email, [OtpPurpose.PASSWORD_RESET]);
     await this.authRepo.updateUserPasswordAndRevokeTokens(user.id, passwordHash);
     await this.lockoutService.clearEmailLockout(email);
 

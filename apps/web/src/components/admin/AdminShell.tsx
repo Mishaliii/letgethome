@@ -64,6 +64,14 @@ export function AdminShell({
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-white px-3.5 py-1 text-xs font-bold text-[var(--color-ink)]">
             Admin: {user.name} ({user.email})
+            {user.isDemo && (
+              <span
+                data-testid="demo-admin-badge"
+                className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900"
+              >
+                Demo
+              </span>
+            )}
           </span>
           <button
             type="button"

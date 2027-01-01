@@ -9,7 +9,7 @@ import { OtpPurpose } from '../../generated/prisma/enums.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AuthLockoutService } from './auth-lockout.service.js';
 import { AuthRepository } from './auth.repository.js';
-import { AuthService } from './auth.service.js';
+import { AuthService, isDemoAccountsEnabled } from './auth.service.js';
 import { signAdminChallengeToken, verifyAdminChallengeToken } from './auth-token.util.js';
 import type { AdminLoginStartDto, AdminLoginVerifyDto } from './dto/auth.dto.js';
 import { verifyDummyPassword, verifyPassword } from './password-policy.js';
@@ -55,6 +55,16 @@ export class AdminAuthService {
       user && user.passwordHash && user.role === UserRole.ADMIN && user.isActive && passwordMatches,
     );
 
+    if (user?.isDemo && !isDemoAccountsEnabled()) {
+      await this.lockoutService.recordFailure(
+        email,
+        requestIp,
+        user.id,
+        'demo_accounts_disabled',
+      );
+      throw new UnauthorizedException('Demo accounts are disabled');
+    }
+
     if (!isEligibleAdmin || !user) {
       await this.lockoutService.recordFailure(
         email,
@@ -72,14 +82,19 @@ export class AdminAuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    if (!isAdminOtpRequired()) {
+    if ((user.isDemo && isDemoAccountsEnabled()) || !isAdminOtpRequired()) {
       await this.lockoutService.clearEmailLockout(user.email);
       await this.auditService.record({
         actorId: user.id,
         action: 'AUTH_ADMIN_LOGIN',
         entityType: 'user',
         entityId: user.id,
-        metadata: { success: true, otpSkipped: true, mustChangePassword: user.mustChangePassword },
+        metadata: {
+          success: true,
+          otpSkipped: true,
+          demoPasswordOnly: Boolean(user.isDemo),
+          mustChangePassword: user.mustChangePassword,
+        },
       });
       const { auth, refreshToken } = await this.authService.issueSession(user);
       return {
@@ -91,13 +106,23 @@ export class AdminAuthService {
     }
 
     const deliveryEmail = resolveAdminOtpRecipient(user.email);
-    await this.authService.enforceOtpRateLimitsAndCooldown(user.email, requestIp);
-    const otpResponse = await this.authService.createAndEmailOtp(
+    const replay = await this.authService.findIdempotentOtpResponse(
       user.email,
-      requestIp,
       OtpPurpose.LOGIN,
-      deliveryEmail,
+      dto.clientRequestId,
     );
+    if (!replay) {
+      await this.authService.enforceOtpRateLimitsAndCooldown(user.email, requestIp);
+    }
+    const otpResponse =
+      replay ??
+      (await this.authService.createAndEmailOtp(
+        user.email,
+        requestIp,
+        OtpPurpose.LOGIN,
+        deliveryEmail,
+        dto.clientRequestId,
+      ));
     const challengeToken = signAdminChallengeToken({ id: user.id, email: user.email });
 
     return {
@@ -108,7 +133,7 @@ export class AdminAuthService {
     };
   }
 
-  async resendOtp(challengeToken: string, requestIp: string): Promise<OtpRequestResponse> {
+  async resendOtp(challengeToken: string, requestIp: string, clientRequestId?: string): Promise<OtpRequestResponse> {
     const claims = verifyAdminChallengeToken(challengeToken);
     if (!claims) {
       throw new UnauthorizedException('Admin verification session expired. Please sign in again.');
@@ -117,6 +142,16 @@ export class AdminAuthService {
     if (!user || user.id !== claims.sub || user.role !== UserRole.ADMIN || !user.isActive) {
       throw new UnauthorizedException('Admin verification session is invalid.');
     }
+    if (user.isDemo) {
+      throw new UnauthorizedException('Demo admins sign in with password only.');
+    }
+
+    const replay = await this.authService.findIdempotentOtpResponse(
+      user.email,
+      OtpPurpose.LOGIN,
+      clientRequestId,
+    );
+    if (replay) return replay;
 
     const deliveryEmail = resolveAdminOtpRecipient(user.email);
     await this.authService.enforceOtpRateLimitsAndCooldown(user.email, requestIp);
@@ -125,6 +160,7 @@ export class AdminAuthService {
       requestIp,
       OtpPurpose.LOGIN,
       deliveryEmail,
+      clientRequestId,
     );
   }
 
@@ -156,7 +192,7 @@ export class AdminAuthService {
       throw err;
     }
 
-    await this.authRepo.consumeOtp(otp.id);
+    await this.authRepo.consumeOtp(otp.id, user.email, [OtpPurpose.LOGIN]);
     await this.lockoutService.clearEmailLockout(user.email);
 
     await this.auditService.record({

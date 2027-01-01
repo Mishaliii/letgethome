@@ -37,9 +37,25 @@ export class AuthRepository {
     requestIp: string,
     expiresAt: Date,
     purpose: OtpPurpose = OtpPurpose.LOGIN,
+    clientRequestId?: string,
   ) {
     return this.prisma.client.otpCode.create({
-      data: { email, codeHash, requestIp, expiresAt, purpose },
+      data: {
+        email,
+        codeHash,
+        requestIp,
+        expiresAt,
+        purpose,
+        ...(clientRequestId ? { clientRequestId } : {}),
+      },
+    });
+  }
+
+  findOtpByClientRequestId(email: string, purpose: OtpPurpose, clientRequestId: string) {
+    return this.prisma.client.otpCode.findUnique({
+      where: {
+        email_purpose_clientRequestId: { email, purpose, clientRequestId },
+      },
     });
   }
 
@@ -47,10 +63,22 @@ export class AuthRepository {
     return this.prisma.client.otpCode.delete({ where: { id } }).catch(() => null);
   }
 
-  findLatestActiveOtp(email: string, purposes: OtpPurpose[] = [OtpPurpose.LOGIN, OtpPurpose.SIGNUP]) {
-    return this.prisma.client.otpCode.findFirst({
-      where: { email, consumedAt: null, purpose: { in: purposes } },
+  findRecentActiveOtps(
+    email: string,
+    purposes: OtpPurpose[] = [OtpPurpose.LOGIN, OtpPurpose.SIGNUP],
+    limit = 3,
+    since = new Date(Date.now() - 10 * 60_000),
+  ) {
+    return this.prisma.client.otpCode.findMany({
+      where: {
+        email,
+        consumedAt: null,
+        purpose: { in: purposes },
+        expiresAt: { gt: new Date() },
+        createdAt: { gte: since },
+      },
       orderBy: { createdAt: 'desc' },
+      take: limit,
     });
   }
 
@@ -61,10 +89,21 @@ export class AuthRepository {
     });
   }
 
-  consumeOtp(id: string) {
+  consumeOtp(id: string, email?: string, purposes?: OtpPurpose[]) {
+    const now = new Date();
+    if (email && purposes && purposes.length > 0) {
+      return this.prisma.client.otpCode.updateMany({
+        where: {
+          email,
+          consumedAt: null,
+          purpose: { in: purposes },
+        },
+        data: { consumedAt: now },
+      });
+    }
     return this.prisma.client.otpCode.update({
       where: { id },
-      data: { consumedAt: new Date() },
+      data: { consumedAt: now },
     });
   }
 

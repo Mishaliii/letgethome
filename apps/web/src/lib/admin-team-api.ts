@@ -40,7 +40,7 @@ export function setAdminTeamMemberStatus(
 }
 
 export function requestAdminEmailChange(
-  input: { newEmail: string; currentPassword: string },
+  input: { newEmail: string; currentPassword: string; clientRequestId?: string },
   token: string,
 ) {
   return apiFetch<AdminEmailChangeRequestResponse>('/admin/team/email-change/request', {

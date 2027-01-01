@@ -59,7 +59,11 @@ export class AuthSecurityRepository {
           if (checkRole && existing.role !== checkRole) {
             throw new ConflictException(buildCrossRoleSignupMessage(existing.role, checkRole));
           }
-          await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } });
+          await tx.otpCode.updateMany({
+            where: { email, purpose: 'SIGNUP', consumedAt: null },
+            data: { consumedAt: new Date() },
+          });
+          await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } }).catch(() => null);
           if (pending) await tx.pendingSignup.delete({ where: { email } });
           return { user: existing, referralCode: null as string | null, created: false };
         }
@@ -67,7 +71,11 @@ export class AuthSecurityRepository {
           throw new ConflictException(buildCrossRoleSignupMessage(pending.role, requestedRole));
         }
 
-        await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } });
+        await tx.otpCode.updateMany({
+          where: { email, purpose: 'SIGNUP', consumedAt: null },
+          data: { consumedAt: new Date() },
+        });
+        await tx.otpCode.update({ where: { id: otpId }, data: { consumedAt: new Date() } }).catch(() => null);
         if (!pending || pending.expiresAt.getTime() <= Date.now()) {
           return null;
         }

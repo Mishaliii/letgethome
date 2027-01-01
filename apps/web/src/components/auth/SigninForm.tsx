@@ -1,13 +1,13 @@
 'use client';
 
-import { UserRole, type AuthResponse } from '@letgethome/types';
-import { useState } from 'react';
+import { isValidEmail, UserRole, type AuthResponse } from '@letgethome/types';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { loginWithPassword, requestAuthOtp, verifyAuthOtp } from '../../lib/auth-api';
 import { useAuth } from '../../lib/auth-store';
 import { OtpResendButton, useOtpCountdown } from './OtpResendButton';
 import { PasswordField } from './PasswordField';
-import { formatOtpSentMessage } from './otp-message.util';
+import { createClientRequestId, formatOtpSentMessage, OTP_CHECK_SPAM_HINT } from './otp-message.util';
 
 export function SigninForm({
   role = 'GUEST',
@@ -44,32 +44,30 @@ export function SigninForm({
   const [password, setPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const inFlightRef = useRef(false);
+  const requestKeyRef = useRef<string | null>(null);
 
   useOtpCountdown(cooldown, onCooldownChange);
+
+  useEffect(() => {
+    if (cooldown === 0) requestKeyRef.current = null;
+  }, [cooldown]);
 
   const prefix = role === 'OWNER' ? 'owner-signin' : 'user-signin';
   const acSection = role === 'OWNER' ? 'section-owner-signin' : 'section-user-signin';
 
   function validateEmail(raw: string): string | null {
-    const trimmed = raw.trim();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      return 'Enter a valid email address.';
-    }
-    return null;
+    return isValidEmail(raw) ? null : 'Enter a valid email address.';
   }
 
   async function handlePasswordSignIn(e: React.FormEvent) {
     e.preventDefault();
+    if (inFlightRef.current) return;
     onError('');
     const emailErr = validateEmail(email);
-    if (emailErr) {
-      onError(emailErr);
-      return;
-    }
-    if (!password) {
-      onError('Enter your password.');
-      return;
-    }
+    if (emailErr) { onError(emailErr); return; }
+    if (!password) { onError('Enter your password.'); return; }
+    inFlightRef.current = true;
     setBusy(true);
     try {
       const auth = await loginWithPassword({
@@ -83,21 +81,23 @@ export function SigninForm({
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Unable to sign in.');
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
 
   async function handleRequestOtp(e?: React.FormEvent) {
     e?.preventDefault();
+    if (inFlightRef.current) return;
     onError('');
     const emailErr = validateEmail(email);
-    if (emailErr) {
-      onError(emailErr);
-      return;
-    }
+    if (emailErr) { onError(emailErr); return; }
+    inFlightRef.current = true;
     setBusy(true);
+    const reqId = requestKeyRef.current ?? createClientRequestId();
+    requestKeyRef.current = reqId;
     try {
-      const res = await requestAuthOtp(email.trim());
+      const res = await requestAuthOtp(email.trim(), reqId);
       onOtpSent(
         email.trim(),
         res.retryAfterSeconds ?? 60,
@@ -108,6 +108,7 @@ export function SigninForm({
       if (err instanceof ApiError && err.retryAfterSeconds) onCooldownChange(err.retryAfterSeconds);
       onError(err instanceof Error ? err.message : 'Unable to send OTP.');
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
@@ -254,6 +255,9 @@ export function SigninForm({
           >
             {busy ? 'Verifying...' : 'Verify & Sign in'}
           </button>
+          <p data-testid="otp-spam-hint" className="text-[11px] text-[var(--color-ink-muted)]">
+            {OTP_CHECK_SPAM_HINT}
+          </p>
         </form>
       )}
 

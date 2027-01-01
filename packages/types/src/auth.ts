@@ -2,8 +2,16 @@ import type { OwnerStatus, UserRole } from './index.js';
 
 export type MailerProviderKind = 'resend' | 'smtp' | 'console';
 
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function isValidEmail(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 254 && EMAIL_REGEX.test(trimmed);
+}
+
 export interface OtpRequestDto {
   email: string;
+  clientRequestId?: string;
 }
 
 export interface OtpRequestResponse {
@@ -12,6 +20,7 @@ export interface OtpRequestResponse {
   retryAfterSeconds: number;
   cooldownSeconds: number;
   nextResendAt: string;
+  sentAt?: string;
   mailerProvider?: MailerProviderKind;
   demoCode?: string;
 }
@@ -41,6 +50,7 @@ export interface SignupDto {
   referralCode?: string;
   role?: UserRole.GUEST | UserRole.OWNER;
   businessName?: string;
+  clientRequestId?: string;
 }
 
 export interface LoginPasswordDto {
@@ -71,6 +81,7 @@ export interface ChangePasswordDto {
 export interface AdminLoginStartDto {
   email: string;
   password: string;
+  clientRequestId?: string;
 }
 
 export interface AdminLoginStartResponse {
@@ -83,12 +94,14 @@ export interface AdminLoginStartResponse {
   retryAfterSeconds?: number;
   cooldownSeconds?: number;
   nextResendAt?: string;
+  sentAt?: string;
   mailerProvider?: MailerProviderKind;
   demoCode?: string;
 }
 
 export interface AdminLoginResendDto {
   challengeToken: string;
+  clientRequestId?: string;
 }
 
 export interface AdminLoginVerifyDto {
@@ -103,6 +116,7 @@ export interface UserProfileResponse {
   phone?: string | null;
   referralCode?: string;
   role: UserRole;
+  isDemo?: boolean;
   ownerStatus?: OwnerStatus;
   hasPassword?: boolean;
   needsPasswordSetup?: boolean;

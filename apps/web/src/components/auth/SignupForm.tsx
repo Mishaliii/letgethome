@@ -1,13 +1,13 @@
 'use client';
 
-import { getMinPasswordLengthForRole, UserRole, type AuthResponse } from '@letgethome/types';
-import { useState } from 'react';
+import { getMinPasswordLengthForRole, isValidEmail, UserRole, type AuthResponse } from '@letgethome/types';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { signupWithPassword, verifyAuthOtp } from '../../lib/auth-api';
 import { useAuth } from '../../lib/auth-store';
 import { OtpResendButton, useOtpCountdown } from './OtpResendButton';
 import { PasswordField } from './PasswordField';
-import { formatOtpSentMessage } from './otp-message.util';
+import { createClientRequestId, formatOtpSentMessage, OTP_CHECK_SPAM_HINT } from './otp-message.util';
 
 export function SignupForm({
   role = 'GUEST',
@@ -45,8 +45,14 @@ export function SignupForm({
   const [referralCode, setReferralCode] = useState(initialReferralCode);
   const [otpCode, setOtpCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const inFlightRef = useRef(false);
+  const requestKeyRef = useRef<string | null>(null);
 
   useOtpCountdown(cooldown, onCooldownChange);
+
+  useEffect(() => {
+    if (cooldown === 0) requestKeyRef.current = null;
+  }, [cooldown]);
 
   const isOwner = role === 'OWNER';
   const minPolicyLength = getMinPasswordLengthForRole(role);
@@ -55,34 +61,20 @@ export function SignupForm({
 
   async function handleSignup(e?: React.FormEvent) {
     e?.preventDefault();
+    if (inFlightRef.current) return;
     onError('');
 
-    if (name.trim().length < 2) {
-      onError('Enter your full name (at least 2 characters).');
-      return;
-    }
-    if (isOwner && businessName.trim().length < 2) {
-      onError('Enter your business or homestay name (at least 2 characters).');
-      return;
-    }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      onError('Enter a valid email address.');
-      return;
-    }
-    if (isOwner && !/^[+\d][\d\s()-]{6,19}$/.test(phone.trim())) {
-      onError('Enter a valid phone number.');
-      return;
-    }
-    if (password.length < minPolicyLength) {
-      onError(`Password must be at least ${minPolicyLength} characters.`);
-      return;
-    }
-    if (password !== confirmPassword) {
-      onError('Passwords do not match.');
-      return;
-    }
+    if (name.trim().length < 2) { onError('Enter your full name (at least 2 characters).'); return; }
+    if (isOwner && businessName.trim().length < 2) { onError('Enter your business or homestay name (at least 2 characters).'); return; }
+    if (!isValidEmail(email)) { onError('Enter a valid email address.'); return; }
+    if (isOwner && !/^[+\d][\d\s()-]{6,19}$/.test(phone.trim())) { onError('Enter a valid phone number.'); return; }
+    if (password.length < minPolicyLength) { onError(`Password must be at least ${minPolicyLength} characters.`); return; }
+    if (password !== confirmPassword) { onError('Passwords do not match.'); return; }
 
+    inFlightRef.current = true;
     setBusy(true);
+    const reqId = requestKeyRef.current ?? createClientRequestId();
+    requestKeyRef.current = reqId;
     try {
       const res = await signupWithPassword({
         role: role === 'OWNER' ? UserRole.OWNER : UserRole.GUEST,
@@ -92,6 +84,7 @@ export function SignupForm({
         password,
         confirmPassword,
         ...(!isOwner && referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
+        clientRequestId: reqId,
       });
       onOtpSent(
         email.trim(),
@@ -103,6 +96,7 @@ export function SignupForm({
       if (err instanceof ApiError && err.retryAfterSeconds) onCooldownChange(err.retryAfterSeconds);
       onError(err instanceof Error ? err.message : 'Unable to create account.');
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
@@ -276,6 +270,7 @@ export function SignupForm({
         <button type="submit" disabled={busy} className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand-orange)] text-sm font-bold text-white disabled:opacity-60">
           {busy ? 'Verifying...' : isOwner ? 'Verify & Register Owner account' : 'Verify & Create account'}
         </button>
+        <p data-testid="otp-spam-hint" className="text-[11px] text-[var(--color-ink-muted)]">{OTP_CHECK_SPAM_HINT}</p>
       </form>
     </div>
   );
