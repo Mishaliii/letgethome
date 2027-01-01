@@ -24,6 +24,9 @@ export class ApprovedOwnerGuard implements CanActivate {
     if (profile.ownerProfile.status === 'SUSPENDED') {
       throw new ForbiddenException('Owner account is suspended. Contact support.');
     }
+    if (profile.ownerProfile.status === 'REJECTED') {
+      throw new ForbiddenException('Owner application was rejected. Re-submit KYC documents to reopen review.');
+    }
     if (profile.ownerProfile.status !== 'APPROVED') {
       throw new ForbiddenException('Owner account is pending approval');
     }

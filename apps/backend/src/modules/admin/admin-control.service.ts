@@ -95,6 +95,9 @@ export class AdminControlService {
   }
 
   async setUserRole(adminUserId: string, targetUserId: string, role: UserRole, reason?: string) {
+    if (targetUserId === adminUserId && role !== 'ADMIN') {
+      throw new BadRequestException('You cannot remove your own admin role');
+    }
     const detail = await this.repo.findUserDetail(targetUserId);
     if (!detail) throw new NotFoundException('User not found');
     await this.assertNotLastActiveAdmin(targetUserId, detail.user.role, role !== 'ADMIN');

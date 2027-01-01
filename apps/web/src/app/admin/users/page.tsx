@@ -13,6 +13,7 @@ import {
   revokeAdminUserSessions,
   setAdminUserRole,
 } from '../../../lib/admin-control-api';
+import { unlockAdminUserLogin } from '../../../lib/admin-team-api';
 import { downloadCsvFile } from '../../../lib/admin-csv';
 import { useAuth } from '../../../lib/auth-store';
 
@@ -83,6 +84,18 @@ export default function AdminUsersPage() {
     await loadData();
     if (detail?.id === targetId) {
       setDetail(await fetchAdminUserDetail(targetId, accessToken));
+    }
+  }
+
+  async function handleUnlockLogin(targetId: string) {
+    if (!accessToken) return;
+    setError('');
+    setMsg('');
+    try {
+      const res = await unlockAdminUserLogin(targetId, accessToken);
+      setMsg(`Sign-in lockout cleared for ${res.email}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to clear sign-in lockout.');
     }
   }
 
@@ -180,6 +193,13 @@ export default function AdminUsersPage() {
                     className="min-h-[36px] rounded-lg border border-[var(--color-input-border)] px-3 font-semibold"
                   >
                     View details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleUnlockLogin(u.id)}
+                    className="min-h-[36px] rounded-lg border border-amber-400 bg-amber-50 px-3 font-semibold text-amber-900"
+                  >
+                    Unlock sign-in
                   </button>
                   <button
                     type="button"

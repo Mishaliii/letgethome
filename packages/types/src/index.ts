@@ -7,6 +7,7 @@ export enum UserRole {
 export enum OwnerStatus {
   PENDING = 'PENDING',
   APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
   SUSPENDED = 'SUSPENDED',
 }
 

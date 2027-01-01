@@ -88,7 +88,7 @@ function assertCsrfOrigin(req: Request): void {
   }
 }
 
-function setRefreshCookie(res: Response, token: string): void {
+export function setRefreshCookie(res: Response, token: string): void {
   const secure = process.env.NODE_ENV === 'production';
   res.cookie(REFRESH_COOKIE_NAME, token, {
     httpOnly: true,

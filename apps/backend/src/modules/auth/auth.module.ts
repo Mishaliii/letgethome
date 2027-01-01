@@ -45,6 +45,7 @@ import { SmtpMailerProvider } from './smtp-mailer.service.js';
   exports: [
     AuthService,
     AuthPasswordService,
+    AuthLockoutService,
     AdminAuthService,
     AuthRepository,
     JwtAuthGuard,

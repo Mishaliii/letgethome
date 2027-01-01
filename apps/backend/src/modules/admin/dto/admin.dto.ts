@@ -7,6 +7,13 @@ export class RejectReasonDto {
   reason!: string;
 }
 
+export class OptionalReasonDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
 export class RequestDocumentsDto {
   @IsString()
   @MinLength(3)

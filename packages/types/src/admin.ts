@@ -205,3 +205,34 @@ export interface AdminSystemStatusResponse {
   storageWritable: boolean;
   nodeEnv: string;
 }
+
+export interface AdminTeamMemberItem {
+  id: string;
+  name: string;
+  email: string;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  emailVerifiedAt: string | null;
+  passwordChangedAt: string | null;
+  createdAt: string;
+  activeSessionCount: number;
+}
+
+export interface CreateAdminTeamResponse {
+  admin: AdminTeamMemberItem;
+  temporaryPassword: string;
+}
+
+export interface AdminEmailChangeRequestResponse {
+  message: string;
+  newEmail: string;
+  expiresInMinutes: number;
+  retryAfterSeconds: number;
+  mailerProvider: 'console' | 'smtp' | 'resend';
+  demoCode?: string;
+}
+
+export interface AdminUnlockLoginResponse {
+  email: string;
+  unlocked: boolean;
+}

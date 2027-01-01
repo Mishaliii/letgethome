@@ -191,6 +191,9 @@ export class AdminOpsService {
   }
 
   async setUserStatus(adminUserId: string, userId: string, isActive: boolean, reason?: string) {
+    if (userId === adminUserId && !isActive) {
+      throw new BadRequestException('You cannot deactivate your own account');
+    }
     const target = await this.opsRepo.findUserBasic(userId);
     if (!target) throw new NotFoundException('User not found');
     await this.control.assertNotLastActiveAdmin(userId, target.role, !isActive);

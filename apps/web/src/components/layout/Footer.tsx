@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { isPortalAppRoute } from '../../lib/portal-routes';
 import { useSupport } from '../support/SupportContext';
 
 const FOOTER_COLUMNS = [
@@ -43,7 +45,12 @@ const FOOTER_COLUMNS = [
 ];
 
 export function Footer() {
+  const pathname = usePathname() || '/';
   const { openCallbackModal } = useSupport();
+
+  if (isPortalAppRoute(pathname)) {
+    return null;
+  }
 
   return (
     <footer className="border-t border-[var(--color-divider)] bg-[var(--color-footer-grey)] text-[var(--color-ink)]">

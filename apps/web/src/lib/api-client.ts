@@ -71,16 +71,21 @@ export class ApiError extends Error {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = (init?.headers ?? {}) as Record<string, string>;
+  const hasBearer = Boolean(headers.Authorization || headers.authorization);
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
+      ...headers,
     },
     cache: 'no-store',
   });
   if (!res.ok) {
+    if (res.status === 401 && hasBearer && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('lgh:session-expired'));
+    }
     let msg = `API ${res.status}: ${path}`;
     let fieldErrors: Record<string, string> | undefined;
     let retryAfterSeconds: number | undefined;
@@ -290,7 +295,5 @@ export function submitCallbackRequest(payload: {
 }
 
 export function fetchGoogleReviews(slugOrId: string) {
-  return apiFetch<GoogleReviewsResponse>(
-    `/properties/${encodeURIComponent(slugOrId)}/google-reviews`,
-  );
+  return apiFetch<GoogleReviewsResponse>(`/properties/${encodeURIComponent(slugOrId)}/google-reviews`);
 }
