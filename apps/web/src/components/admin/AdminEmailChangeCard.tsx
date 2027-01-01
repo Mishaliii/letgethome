@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { isValidEmail } from '@letgethome/types';
+import { useRef, useState } from 'react';
 import { confirmAdminEmailChange, requestAdminEmailChange } from '../../lib/admin-team-api';
 import { useAuth } from '../../lib/auth-store';
-import { formatOtpSentMessage } from '../auth/otp-message.util';
+import { createClientRequestId, formatOtpSentMessage, OTP_CHECK_SPAM_HINT } from '../auth/otp-message.util';
 import { PasswordField } from '../auth/PasswordField';
 
 export function AdminEmailChangeCard({
@@ -21,13 +22,15 @@ export function AdminEmailChangeCard({
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const inFlightRef = useRef(false);
+  const requestKeyRef = useRef<string | null>(null);
 
   async function handleRequest(e: React.FormEvent) {
     e.preventDefault();
-    if (!accessToken) return;
+    if (!accessToken || inFlightRef.current) return;
     onError('');
     setStatusNote('');
-    if (!newEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())) {
+    if (!isValidEmail(newEmail)) {
       onError('Enter a valid new email address.');
       return;
     }
@@ -35,10 +38,13 @@ export function AdminEmailChangeCard({
       onError('Enter your current admin password.');
       return;
     }
+    inFlightRef.current = true;
     setBusy(true);
+    const reqId = requestKeyRef.current ?? createClientRequestId();
+    requestKeyRef.current = reqId;
     try {
       const res = await requestAdminEmailChange(
-        { newEmail: newEmail.trim(), currentPassword },
+        { newEmail: newEmail.trim(), currentPassword, clientRequestId: reqId },
         accessToken,
       );
       setOtpSent(true);
@@ -56,6 +62,7 @@ export function AdminEmailChangeCard({
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Unable to send email change code.');
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
@@ -135,6 +142,7 @@ export function AdminEmailChangeCard({
       ) : (
         <form noValidate onSubmit={handleConfirm} className="mt-4 space-y-3">
           {statusNote && <p className="text-xs font-medium text-[var(--color-ink)]">{statusNote}</p>}
+          <p data-testid="otp-spam-hint" className="text-[11px] text-[var(--color-ink-muted)]">{OTP_CHECK_SPAM_HINT}</p>
           {demoCode && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
               <strong>Demo mode:</strong> your email change code is <code className="font-bold">{demoCode}</code>

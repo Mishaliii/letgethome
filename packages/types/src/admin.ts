@@ -211,6 +211,7 @@ export interface AdminTeamMemberItem {
   name: string;
   email: string;
   isActive: boolean;
+  isDemo?: boolean;
   mustChangePassword: boolean;
   emailVerifiedAt: string | null;
   passwordChangedAt: string | null;

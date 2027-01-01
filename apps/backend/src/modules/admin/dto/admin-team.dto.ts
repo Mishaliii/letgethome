@@ -28,6 +28,11 @@ export class AdminEmailChangeRequestDto {
   @MinLength(1)
   @MaxLength(128)
   currentPassword!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  clientRequestId?: string;
 }
 
 export class AdminEmailChangeConfirmDto {

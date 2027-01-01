@@ -59,7 +59,13 @@ export class AdminTeamController {
     @Req() req: Request,
   ) {
     const requestIp = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.team.requestEmailChange(admin.userId, dto.newEmail, dto.currentPassword, requestIp);
+    return this.team.requestEmailChange(
+      admin.userId,
+      dto.newEmail,
+      dto.currentPassword,
+      requestIp,
+      dto.clientRequestId,
+    );
   }
 
   @Post('team/email-change/confirm')

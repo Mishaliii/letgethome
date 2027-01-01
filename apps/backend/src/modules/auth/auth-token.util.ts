@@ -62,6 +62,7 @@ export interface AuthUserShape {
   mustChangePassword?: boolean;
   emailVerifiedAt?: Date | null;
   role: string;
+  isDemo?: boolean;
   ownerProfile?: { status: string } | null;
 }
 
@@ -74,6 +75,7 @@ export function formatUserProfile(user: AuthUserShape): UserProfileResponse {
     phone: user.phone ?? null,
     ...(user.referralCode ? { referralCode: user.referralCode } : {}),
     role: user.role as UserRole,
+    isDemo: Boolean(user.isDemo),
     ...(user.ownerProfile ? { ownerStatus: user.ownerProfile.status as OwnerStatus } : {}),
     hasPassword,
     needsPasswordSetup: !hasPassword,

@@ -33,7 +33,7 @@ export default defineConfig({
         {
           command: 'pnpm --filter @letgethome/backend start',
           port: 4000,
-          reuseExistingServer: true,
+          reuseExistingServer: false,
           timeout: 60_000,
           env: safePlaywrightEnv,
         },

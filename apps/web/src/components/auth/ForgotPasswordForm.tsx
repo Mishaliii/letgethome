@@ -1,12 +1,12 @@
 'use client';
 
-import { getMinPasswordLengthForRole, UserRole } from '@letgethome/types';
-import { useEffect, useState } from 'react';
+import { getMinPasswordLengthForRole, isValidEmail, UserRole } from '@letgethome/types';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { fetchOtpStatus, forgotPasswordRequest, resetPasswordWithOtp } from '../../lib/auth-api';
 import { OtpResendButton, useOtpCountdown } from './OtpResendButton';
 import { PasswordField } from './PasswordField';
-import { formatOtpSentMessage } from './otp-message.util';
+import { createClientRequestId, formatOtpSentMessage, OTP_CHECK_SPAM_HINT } from './otp-message.util';
 
 export function ForgotPasswordForm({
   initialEmail = '',
@@ -32,8 +32,14 @@ export function ForgotPasswordForm({
   const [statusMsg, setStatusMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const inFlightRef = useRef(false);
+  const requestKeyRef = useRef<string | null>(null);
 
   useOtpCountdown(cooldown, setCooldown);
+
+  useEffect(() => {
+    if (cooldown === 0) requestKeyRef.current = null;
+  }, [cooldown]);
 
   useEffect(() => {
     if (!email.includes('@')) return;
@@ -45,24 +51,29 @@ export function ForgotPasswordForm({
   }, [email]);
 
   async function sendResetCode() {
+    if (inFlightRef.current) return;
     setError('');
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!isValidEmail(email)) {
       setError('Enter a valid email address.');
       return;
     }
+    inFlightRef.current = true;
     setBusy(true);
+    const reqId = requestKeyRef.current ?? createClientRequestId();
+    requestKeyRef.current = reqId;
     try {
-      const res = await forgotPasswordRequest(email.trim(), portalRole);
+      const res = await forgotPasswordRequest(email.trim(), portalRole, reqId);
       setCodeSent(true);
       setCooldown(res.retryAfterSeconds ?? 60);
       setDemoCode(res.demoCode ?? null);
-      setStatusMsg(res.mailerProvider === 'console' ? formatOtpSentMessage(email.trim(), res) : res.message);
+      setStatusMsg(formatOtpSentMessage(email.trim(), res));
     } catch (err) {
       if (err instanceof ApiError && err.retryAfterSeconds) {
         setCooldown(err.retryAfterSeconds);
       }
       setError(err instanceof Error ? err.message : 'Unable to send reset code.');
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
@@ -189,6 +200,7 @@ export function ForgotPasswordForm({
           >
             {busy ? 'Updating...' : 'Reset password'}
           </button>
+          <p data-testid="otp-spam-hint" className="text-[11px] text-[var(--color-ink-muted)]">{OTP_CHECK_SPAM_HINT}</p>
         </form>
       )}
 

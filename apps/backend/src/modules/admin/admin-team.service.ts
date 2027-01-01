@@ -72,6 +72,7 @@ export class AdminTeamService {
       name: r.name,
       email: r.email,
       isActive: r.isActive,
+      isDemo: r.isDemo,
       mustChangePassword: r.mustChangePassword,
       emailVerifiedAt: r.emailVerifiedAt ? r.emailVerifiedAt.toISOString() : null,
       passwordChangedAt: r.passwordChangedAt ? r.passwordChangedAt.toISOString() : null,
@@ -153,10 +154,14 @@ export class AdminTeamService {
     rawNewEmail: string,
     currentPassword: string,
     requestIp: string,
+    clientRequestId?: string,
   ): Promise<AdminEmailChangeRequestResponse> {
     const user = await this.repo.findUserById(adminUserId);
     if (!user || user.role !== 'ADMIN' || !user.isActive) {
       throw new UnauthorizedException('Admin session is invalid');
+    }
+    if (user.isDemo) {
+      throw new BadRequestException('Demo admin email cannot be changed');
     }
     if (!user.passwordHash || !(await verifyPassword(user.passwordHash, currentPassword))) {
       throw new UnauthorizedException('Current password is incorrect');
@@ -171,13 +176,23 @@ export class AdminTeamService {
       throw new ConflictException(`Email ${newEmail} is already linked to another account`);
     }
 
-    await this.authService.enforceOtpRateLimitsAndCooldown(newEmail, requestIp);
-    const otpRes = await this.authService.createAndEmailOtp(
+    const replay = await this.authService.findIdempotentOtpResponse(
       newEmail,
-      requestIp,
       OtpPurpose.EMAIL_CHANGE,
-      newEmail,
+      clientRequestId,
     );
+    if (!replay) {
+      await this.authService.enforceOtpRateLimitsAndCooldown(newEmail, requestIp);
+    }
+    const otpRes =
+      replay ??
+      (await this.authService.createAndEmailOtp(
+        newEmail,
+        requestIp,
+        OtpPurpose.EMAIL_CHANGE,
+        newEmail,
+        clientRequestId,
+      ));
 
     await this.audit.record({
       actorId: adminUserId,

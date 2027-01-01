@@ -167,7 +167,7 @@ export class AuthController {
   @Post('admin/login/resend')
   @HttpCode(200)
   adminLoginResend(@Body() dto: AdminLoginResendDto, @Req() req: Request) {
-    return this.adminAuthService.resendOtp(dto.challengeToken, getClientIp(req));
+    return this.adminAuthService.resendOtp(dto.challengeToken, getClientIp(req), dto.clientRequestId);
   }
 
   @Post('admin/login/verify')
@@ -193,7 +193,7 @@ export class AuthController {
   @Post('otp/request')
   @HttpCode(200)
   requestOtp(@Body() dto: RequestOtpDto, @Req() req: Request) {
-    return this.authService.requestOtp(dto.email, getClientIp(req));
+    return this.authService.requestOtp(dto.email, getClientIp(req), dto.clientRequestId);
   }
 
   @Post('otp/verify')

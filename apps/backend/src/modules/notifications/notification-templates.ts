@@ -27,8 +27,8 @@ export function renderNotificationTemplate(
     case 'OTP': {
       const code = str(data.code);
       const mins = Number(data.expiresInMinutes ?? 10);
-      const text = `Your Let Get Home login code is ${code}. It expires in ${mins} minutes.`;
-      return { subject: 'Your Let Get Home login code', text, html: wrapHtml('Login Verification Code', text) };
+      const text = `Your Let Get Home verification code is ${code}. It expires in ${mins} minutes. If you did not request this, ignore this email.`;
+      return { subject: `Your Let Get Home code: ${code}`, text, html: wrapHtml('Verification Code', text) };
     }
     case 'BOOKING_CONFIRMED_GUEST': {
       const ref = str(data.referenceCode);

@@ -13,6 +13,11 @@ export class RequestOtpDto {
   @IsEmail()
   @MaxLength(254)
   email!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  clientRequestId?: string;
 }
 
 export class VerifyOtpDto {
@@ -83,6 +88,11 @@ export class SignupDto {
   @MinLength(2)
   @MaxLength(120)
   businessName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  clientRequestId?: string;
 }
 
 export class LoginPasswordDto {
@@ -108,6 +118,11 @@ export class ForgotPasswordDto {
   @IsOptional()
   @IsEnum(UserRole, { message: 'portalRole must be GUEST, OWNER, or ADMIN' })
   portalRole?: UserRole;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  clientRequestId?: string;
 }
 
 export class ResetPasswordDto {
@@ -172,6 +187,11 @@ export class AdminLoginStartDto {
   @MinLength(1)
   @MaxLength(128)
   password!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  clientRequestId?: string;
 }
 
 export class AdminLoginResendDto {
@@ -179,6 +199,11 @@ export class AdminLoginResendDto {
   @MinLength(20)
   @MaxLength(1024)
   challengeToken!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  clientRequestId?: string;
 }
 
 export class AdminLoginVerifyDto {

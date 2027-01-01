@@ -1,19 +1,28 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
-import { isReservedTestRecipient, type MailerProvider } from './mailer.interface.js';
+import {
+  buildOtpEmailContent,
+  formatFromAddress,
+  resolveReplyToAddress,
+  shouldSkipNonProdMail,
+  type MailerProvider,
+} from './mailer.interface.js';
 
 @Injectable()
 export class SmtpMailerProvider implements MailerProvider {
   private readonly logger = new Logger(SmtpMailerProvider.name);
   private readonly transporter: Transporter;
   private readonly fromAddress: string;
+  private readonly replyToAddress: string;
 
   constructor() {
     const host = process.env.SMTP_HOST?.trim() || '';
     const port = Number(process.env.SMTP_PORT || 587);
     const user = process.env.SMTP_USER?.trim() || '';
     const pass = process.env.SMTP_PASS || '';
-    this.fromAddress = process.env.SMTP_FROM?.trim() || (user ? `Let Get Home <${user}>` : 'Let Get Home <no-reply@letgethome.com>');
+    const rawFrom = process.env.SMTP_FROM?.trim() || process.env.MAIL_FROM?.trim() || user || 'no-reply@letgethome.com';
+    this.fromAddress = formatFromAddress(rawFrom);
+    this.replyToAddress = resolveReplyToAddress(this.fromAddress);
 
     this.transporter = nodemailer.createTransport({
       host,
@@ -27,9 +36,7 @@ export class SmtpMailerProvider implements MailerProvider {
   }
 
   async sendOtp(email: string, code: string, expiresInMinutes: number): Promise<void> {
-    const subject = 'Your Let Get Home verification code';
-    const text = `Your Let Get Home verification code is ${code}. It expires in ${expiresInMinutes} minutes. If you did not request this code, you can ignore this email.`;
-    const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px;color:#111"><h2 style="margin:0 0 12px;color:#FF8B00">Let Get Home</h2><p>Use this 6-digit code to continue:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:16px 0">${code}</p><p style="font-size:13px;color:#555">This code expires in ${expiresInMinutes} minutes. Never share it with anyone.</p></div>`;
+    const { subject, html, text } = buildOtpEmailContent(code, expiresInMinutes);
     await this.sendEmail(email, subject, html, text);
   }
 
@@ -37,14 +44,15 @@ export class SmtpMailerProvider implements MailerProvider {
     const amountInr = Math.round(amountPaise / 100);
     const subject = `You received a ₹${amountInr} Let Get Home gift card`;
     const text = `Your Let Get Home gift card code is ${code} (value ₹${amountInr}, expires ${expiresAt.toDateString()}).`;
-    const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px;color:#111"><h2 style="margin:0 0 12px;color:#FF8B00">Let Get Home Gift Card</h2><p>You received a <strong>₹${amountInr}</strong> gift card.</p><p style="font-size:22px;font-weight:700;letter-spacing:3px;margin:16px 0">${code}</p><p style="font-size:13px;color:#555">Valid until ${expiresAt.toDateString()}.</p></div>`;
+    const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px;color:#111"><h2 style="margin:0 0 12px;color:#C94F00">Let Get Home Gift Card</h2><p>You received a <strong>₹${amountInr}</strong> gift card.</p><p style="font-size:22px;font-weight:700;letter-spacing:3px;margin:16px 0">${code}</p><p style="font-size:13px;color:#555">Valid until ${expiresAt.toDateString()}.</p></div>`;
     await this.sendEmail(email, subject, html, text);
   }
 
   async sendEmail(to: string, subject: string, html: string, text: string): Promise<void> {
-    if (isReservedTestRecipient(to)) {
+    const gate = shouldSkipNonProdMail(to, this.fromAddress);
+    if (gate.skip) {
       const domain = to.trim().toLowerCase().split('@')[1] ?? 'unknown';
-      this.logger.warn(`Skipped SMTP email to reserved/test domain (${domain})`);
+      this.logger.warn(`Skipped SMTP email (${gate.reason}) to domain=${domain}`);
       return;
     }
 
@@ -54,6 +62,7 @@ export class SmtpMailerProvider implements MailerProvider {
     try {
       const info = await this.transporter.sendMail({
         from: this.fromAddress,
+        replyTo: resolveReplyToAddress(this.fromAddress),
         to,
         subject: safeSubject,
         text: safeText,

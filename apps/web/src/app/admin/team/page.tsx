@@ -178,6 +178,14 @@ export default function AdminTeamPage() {
                         You
                       </span>
                     )}
+                    {member.isDemo && (
+                      <span
+                        data-testid="demo-admin-badge"
+                        className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-900"
+                      >
+                        Demo
+                      </span>
+                    )}
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         member.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
